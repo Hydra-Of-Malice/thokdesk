@@ -43,6 +43,8 @@ class Settings(BaseSettings):
 
     # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
     owner_dashboard_token: str = ""
+    # Local, git-ignored JSON {customer_id: wa_id} mapping real demo phones onto synthetic shops
+    demo_contacts_path: str = "var/demo_contacts.json"
 
     # Signing secrets
     button_hmac_secret: str = "change-me-button-secret"
