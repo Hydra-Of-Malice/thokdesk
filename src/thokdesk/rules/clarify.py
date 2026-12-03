@@ -60,11 +60,14 @@ _DUPLICATE_OPTIONS: dict[Language, tuple[str, str]] = {
 def sku_question(
     line: OrderLine, skus: dict[str, Sku], *, with_candidates: bool, policy: RulesPolicy
 ) -> Clarification:
-    """Ask which product was meant. Candidates are offered only for ambiguous matches."""
+    """Ask which product was meant. Candidates are offered only with ``with_candidates`` (an
+    ambiguous or uncertain match), and only those with at least ``policy.min_option_share``."""
     ids: list[str] = []
     if with_candidates and line.match is not None:
         ranked = sorted(line.match.candidates, key=lambda c: c.score, reverse=True)
         for candidate in ranked:
+            if candidate.score < policy.min_option_share:
+                break
             if candidate.sku_id in skus and candidate.sku_id not in ids:
                 ids.append(candidate.sku_id)
     ids = ids[: policy.max_clarification_options]

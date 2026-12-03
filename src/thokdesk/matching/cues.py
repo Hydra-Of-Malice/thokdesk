@@ -179,15 +179,56 @@ class QueryCues:
     keys: frozenset[str]  # word keys of ``name``, for variant agreement
 
 
-def read_cues(product_text: str, price_point_paise: int | None = None) -> QueryCues:
+BARE_PRICE_MAX_PAISE = 5_000
+"""Largest bare number read as a price point (₹50). Shops say small packs by price ("parle g
+5", "vim bar 10"); larger bare numbers are usually grams ("pepsodent 100", "closeup 150")."""
+
+_BARE_PRICE_RE = re.compile(r"\s(?P<rupees>\d{1,3})$")
+
+
+def bare_price_point(text: str) -> int | None:
+    """A lone number ending cleaned ``text`` ("vim bar 10" -> 1000), else None.
+
+    Shops name packs by price without "wala" ("parle g 5", "vim bar 10"). A trailing word
+    ("maggi 12 pack") means no such number.
+    """
+    match = _BARE_PRICE_RE.search(text)
+    return int(match["rupees"]) * 100 if match else None
+
+
+def read_cues(
+    product_text: str,
+    price_point_paise: int | None = None,
+    *,
+    price_points: frozenset[int] = frozenset(),
+) -> QueryCues:
     """Build ``QueryCues`` from a product mention. A price point already extracted upstream
-    (``OrderLineDraft.price_point_paise``) wins over one read from the text."""
+    (``OrderLineDraft.price_point_paise``) wins over one read from the text.
+
+    A bare trailing number is read as a price point only if no pack size was written, it is
+    the name's only number, it is at most ``BARE_PRICE_MAX_PAISE`` and some catalogue SKU sells
+    at that price (``price_points``). It then leaves the name, like "10 wala" does. Otherwise
+    it stays a name word: "dettol cool 125" is the 125 g bar, "parle 20-20" a biscuit name.
+    """
     text = clean(product_text)
     name = name_text(text)
+    pack_amount = parse_pack_amount(text)
+    price = price_point_paise or parse_price_point(text)
+    if price is None and pack_amount is None:
+        bare = bare_price_point(text)
+        numbers = sum(tok.isdigit() for tok in name.split())
+        if (
+            bare is not None
+            and numbers == 1
+            and bare <= BARE_PRICE_MAX_PAISE
+            and bare in price_points
+        ):
+            price = bare
+            name = _BARE_PRICE_RE.sub("", " " + name).strip()
     return QueryCues(
         text=text,
         name=name,
-        pack_amount=parse_pack_amount(text),
-        price_paise=price_point_paise or parse_price_point(text),
+        pack_amount=pack_amount,
+        price_paise=price,
         keys=word_keys(name),
     )

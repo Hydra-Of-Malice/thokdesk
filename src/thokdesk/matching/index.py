@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cached_property
 
 import numpy as np
 from numpy.typing import NDArray
@@ -269,6 +270,11 @@ class CatalogueIndex:
     def has_dense(self) -> bool:
         """True when the index holds embedded documents."""
         return self._doc_matrix is not None
+
+    @cached_property
+    def price_points(self) -> frozenset[int]:
+        """Every indexed SKU's price point in paise (MRP where none is set)."""
+        return frozenset(e.price_paise for e in self.entries)
 
     def get(self, sku_id: str) -> IndexedSku | None:
         """The indexed entry for ``sku_id``, or None if unknown or inactive."""

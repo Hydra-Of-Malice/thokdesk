@@ -136,3 +136,25 @@ def test_read_cues_prefers_upstream_price_point():
     assert cues.price_paise == 1000
     assert cues.name == "parle g"
     assert read_cues("parle g 5 wala").price_paise == 500
+
+
+PRICES = frozenset({500, 1000, 2000, 10000})
+
+
+@pytest.mark.parametrize(
+    ("text", "price", "name"),
+    [
+        ("vim bar 10", 1000, "vim bar"),  # a small bare number the catalogue sells at: a price
+        ("parle g 5", 500, "parle g"),
+        ("lux 100", None, "lux 100"),  # above ₹50: usually grams, so it stays a name word
+        ("parle 20-20", None, "parle 20 20"),  # two numbers: a product name
+        ("maggi 12 pack", None, "maggi 12"),  # not the last word
+        ("surf 1kg 20", None, "surf 20"),  # a written pack size rules it out
+        ("kurkure 7", None, "kurkure 7"),  # nothing sells at ₹7
+    ],
+)
+def test_bare_trailing_number_is_a_price_only_when_it_fits(
+    text: str, price: int | None, name: str
+) -> None:
+    cues = read_cues(text, price_points=PRICES)
+    assert (cues.price_paise, cues.name) == (price, name)

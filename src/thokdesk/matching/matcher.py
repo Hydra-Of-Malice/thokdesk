@@ -135,7 +135,11 @@ class Matcher:
     ) -> MatchResult:
         """Match one draft line for ``customer``. Never raises on provider failure."""
         codes, text = self._buyer_codes(draft, customer)
-        cues = read_cues(text, draft.price_point_paise)
+        cues = read_cues(
+            text,
+            draft.price_point_paise,
+            price_points=self.index.price_points,
+        )
         learned = self._learned_alias_hits(cues, history)
         aliases = self.index.exact_alias(cues.name) if cues.name else set()
         signals = self._rerank(cues, self._candidates(cues, codes, learned, aliases))

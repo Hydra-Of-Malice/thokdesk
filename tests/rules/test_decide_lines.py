@@ -112,6 +112,33 @@ def test_no_match_says_so_without_guessing() -> None:
     assert "no catalogue product" in decision.explanation[0]
 
 
+def test_uncertain_best_fit_offers_the_likely_products_not_not_found() -> None:
+    raw = line(
+        1,
+        "2 peti lux sabun",
+        None,
+        "2",
+        UnitKind.CASE,
+        status=MatchStatus.NO_MATCH,
+        candidates=[(LUX_ROSE, 0.62), (LUX_JASMINE, 0.3), (PARLE, 0.01)],
+    )
+    assert raw.match is not None
+    uncertain = raw.model_copy(
+        update={
+            "match": raw.match.model_copy(
+                update={"confidence": 0.62, "reason_codes": [ReasonCode.LOW_MATCH_CONFIDENCE]}
+            )
+        }
+    )
+    decision = decide(order(uncertain), context(), StubQuoter(), CATALOGUE)
+
+    assert decision.action is OrderAction.ASK
+    (question,) = decision.clarifications
+    assert question.option_values == [LUX_ROSE, LUX_JASMINE]  # the near-zero one is not offered
+    assert ReasonCode.AMBIGUOUS_MATCH in decision.order.lines[0].reason_codes
+    assert ReasonCode.NO_MATCH not in decision.reason_codes
+
+
 def test_line_without_a_match_result_is_not_guessed() -> None:
     bare = line(1, "parle", PARLE, "1", UnitKind.CASE).model_copy(update={"match": None})
     decision = decide(order(bare), context(), StubQuoter(), CATALOGUE)

@@ -41,5 +41,9 @@ class RulesPolicy(BaseModel):
     max_clarification_options: int = Field(default=3, ge=1, le=3)
     """Options per clarification. WhatsApp allows at most three reply buttons."""
 
+    min_option_share: float = Field(default=0.05, ge=0.0, le=1.0)
+    """A candidate product is offered as an option only if the matcher gives it at least this
+    share; a near-zero candidate is noise, not a choice."""
+
     button_label_max_chars: int = Field(default=20, ge=4, le=20)
     """Longest option label. WhatsApp reply-button titles are limited to 20 characters."""

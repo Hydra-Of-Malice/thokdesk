@@ -108,9 +108,16 @@ def _match_gate(line: OrderLine, env: LineEnv) -> LineOutcome | None:
     if status in SKU_KNOWN_STATUSES and sku_id in env.skus:
         return None
     ambiguous = status is MatchStatus.AMBIGUOUS
-    question = clarify.sku_question(line, env.skus, with_candidates=ambiguous, policy=env.policy)
+    # A likely but uncertain best fit ("maggi": which pack?) is a choice to offer, not "not found".
+    uncertain = match is not None and R.LOW_MATCH_CONFIDENCE in match.reason_codes
+    question = clarify.sku_question(
+        line, env.skus, with_candidates=ambiguous or uncertain, policy=env.policy
+    )
     if ambiguous:
         note = "more than one product fits; asking the buyer to choose"
+        return _ask(line, R.AMBIGUOUS_MATCH, question, note)
+    if uncertain and question.options:
+        note = "the best fit is not certain enough; asking the buyer to choose"
         return _ask(line, R.AMBIGUOUS_MATCH, question, note)
     return _ask(line, R.NO_MATCH, question, "no catalogue product is close enough; asking")
 
