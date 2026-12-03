@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "generator": "scripts/make_eval_sets.py",
+  "world_seed": 7,
+  "world_sha256": "f7d09beaa46141f5b87e85a5395ce086514424ab889473963fbffb4057bf25e7",
+  "split": {
+    "dev": 0.6,
+    "test": 0.4,
+    "method": "stratified; sha256(case_id) order inside each stratum"
+  },
+  "files": {
+    "matching.jsonl": {
+      "sha256": "8f0ce90f1005dd5c02d1039dede653ffa0500620d95e9b18f3b7be3b74901aeb",
+      "cases": 463,
+      "dev": 277,
+      "test": 186,
+      "test_sha256": "16c612902832b658ae898aea1f4a70737febe46677d7e93d1399408b6c8b5b2d"
+    },
+    "orders.jsonl": {
+      "sha256": "a1786c20f5cc6b51efc25e03f801a6e6fa154aeef2bcc77321a1e28d9b46d9e3",
+      "cases": 178,
+      "dev": 105,
+      "test": 73,
+      "test_sha256": "910b8cb1bc3c706e060087eb8364707d979435bd1060b511683f083f292f333b"
+    },
+    "negotiation.jsonl": {
+      "sha256": "4c2bda57ff1f3dfbc3a5b4a07e5104854f3415d96560ebb4e2db0389a449f119",
+      "cases": 71,
+      "dev": 42,
+      "test": 29,
+      "test_sha256": "9a9f37e2705acfb295235d6c388d36616cb2b505ea4475279a04ff2ed4f3d4ed"
+    },
+    "guard.jsonl": {
+      "sha256": "528598b929f3d90720bd1081c4001de74770f19bf7857bfd10adf057b448c57d",
+      "cases": 151,
+      "dev": 91,
+      "test": 60,
+      "test_sha256": "c4c810ef6d28e798232c533f027fce1269c04830e0cb11427a333edd290b1879"
+    }
+  }
+}

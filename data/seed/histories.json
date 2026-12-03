@@ -1,0 +1,2170 @@
+[
+  {
+    "customer_id": "C001",
+    "items": {
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 6,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-25"
+      },
+      "NDL-MAGGI-MASALA-70": {
+        "sku_id": "NDL-MAGGI-MASALA-70",
+        "times_ordered": 18,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-04"
+      },
+      "DET-SURFEXCEL-EW-1KG": {
+        "sku_id": "DET-SURFEXCEL-EW-1KG",
+        "times_ordered": 18,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-12-02"
+      },
+      "SLT-TATA-SALT-1KG": {
+        "sku_id": "SLT-TATA-SALT-1KG",
+        "times_ordered": 4,
+        "median_qty_pieces": 25,
+        "max_qty_pieces": 50,
+        "last_ordered_on": "2026-11-21"
+      },
+      "OIL-FORTUNE-SOY-1L": {
+        "sku_id": "OIL-FORTUNE-SOY-1L",
+        "times_ordered": 15,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 30,
+        "last_ordered_on": "2026-11-02"
+      },
+      "SOP-LIFEBUOY-10": {
+        "sku_id": "SOP-LIFEBUOY-10",
+        "times_ordered": 24,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-15"
+      },
+      "TPS-COLGATE-ST-100": {
+        "sku_id": "TPS-COLGATE-ST-100",
+        "times_ordered": 16,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-16"
+      },
+      "TEA-REDLABEL-250": {
+        "sku_id": "TEA-REDLABEL-250",
+        "times_ordered": 5,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-19"
+      },
+      "SOP-CINTHOL-LIME-100": {
+        "sku_id": "SOP-CINTHOL-LIME-100",
+        "times_ordered": 18,
+        "median_qty_pieces": 216,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-11-09"
+      }
+    },
+    "learned_aliases": {
+      "pila maggi": "NDL-MAGGI-MASALA-70",
+      "hara sabun": "SOP-CINTHOL-LIME-100"
+    }
+  },
+  {
+    "customer_id": "C002",
+    "items": {
+      "BIS-PARLEG-10": {
+        "sku_id": "BIS-PARLEG-10",
+        "times_ordered": 5,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-12-02"
+      },
+      "SOP-LIFEBUOY-100": {
+        "sku_id": "SOP-LIFEBUOY-100",
+        "times_ordered": 18,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-11-14"
+      },
+      "DET-WHEEL-1KG": {
+        "sku_id": "DET-WHEEL-1KG",
+        "times_ordered": 4,
+        "median_qty_pieces": 15,
+        "max_qty_pieces": 30,
+        "last_ordered_on": "2026-11-29"
+      },
+      "TEA-TATA-PREMIUM-250": {
+        "sku_id": "TEA-TATA-PREMIUM-250",
+        "times_ordered": 16,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-23"
+      },
+      "STP-AASHIRVAAD-ATTA-5KG": {
+        "sku_id": "STP-AASHIRVAAD-ATTA-5KG",
+        "times_ordered": 5,
+        "median_qty_pieces": 8,
+        "max_qty_pieces": 16,
+        "last_ordered_on": "2026-11-12"
+      },
+      "OIL-FORTUNE-MUSTARD-1L": {
+        "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+        "times_ordered": 6,
+        "median_qty_pieces": 30,
+        "max_qty_pieces": 60,
+        "last_ordered_on": "2026-11-20"
+      },
+      "CHO-DAIRYMILK-10": {
+        "sku_id": "CHO-DAIRYMILK-10",
+        "times_ordered": 18,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 240,
+        "last_ordered_on": "2026-11-07"
+      },
+      "TPS-DABURRED-100": {
+        "sku_id": "TPS-DABURRED-100",
+        "times_ordered": 5,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-28"
+      },
+      "NDL-TOPRAMEN-CURRY-70": {
+        "sku_id": "NDL-TOPRAMEN-CURRY-70",
+        "times_ordered": 19,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-12-01"
+      },
+      "SOP-LUX-10": {
+        "sku_id": "SOP-LUX-10",
+        "times_ordered": 10,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 864,
+        "last_ordered_on": "2026-11-04"
+      }
+    },
+    "learned_aliases": {
+      "laal sabun": "SOP-LIFEBUOY-100",
+      "लाल साबुन": "SOP-LIFEBUOY-100"
+    }
+  },
+  {
+    "customer_id": "C003",
+    "items": {
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 13,
+        "median_qty_pieces": 432,
+        "max_qty_pieces": 864,
+        "last_ordered_on": "2026-11-15"
+      },
+      "DET-GHADI-1KG": {
+        "sku_id": "DET-GHADI-1KG",
+        "times_ordered": 10,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-29"
+      },
+      "OIL-FORTUNE-SOY-1L": {
+        "sku_id": "OIL-FORTUNE-SOY-1L",
+        "times_ordered": 7,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 20,
+        "last_ordered_on": "2026-11-27"
+      },
+      "SLT-TATA-SALT-1KG": {
+        "sku_id": "SLT-TATA-SALT-1KG",
+        "times_ordered": 15,
+        "median_qty_pieces": 50,
+        "max_qty_pieces": 100,
+        "last_ordered_on": "2026-11-18"
+      },
+      "SUG-MADHUR-1KG": {
+        "sku_id": "SUG-MADHUR-1KG",
+        "times_ordered": 22,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 40,
+        "last_ordered_on": "2026-11-05"
+      },
+      "BIS-DARKFANTASY-30": {
+        "sku_id": "BIS-DARKFANTASY-30",
+        "times_ordered": 8,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-29"
+      },
+      "TPS-CLOSEUP-80": {
+        "sku_id": "TPS-CLOSEUP-80",
+        "times_ordered": 6,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-30"
+      },
+      "SNK-LAYS-CREAMONION-10": {
+        "sku_id": "SNK-LAYS-CREAMONION-10",
+        "times_ordered": 20,
+        "median_qty_pieces": 180,
+        "max_qty_pieces": 360,
+        "last_ordered_on": "2026-12-05"
+      },
+      "SHP-CLINICPLUS-1": {
+        "sku_id": "SHP-CLINICPLUS-1",
+        "times_ordered": 23,
+        "median_qty_pieces": 960,
+        "max_qty_pieces": 1920,
+        "last_ordered_on": "2026-11-20"
+      },
+      "BIS-BOURBON-30": {
+        "sku_id": "BIS-BOURBON-30",
+        "times_ordered": 23,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-16"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C004",
+    "items": {
+      "OIL-FORTUNE-MUSTARD-1L": {
+        "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+        "times_ordered": 21,
+        "median_qty_pieces": 30,
+        "max_qty_pieces": 60,
+        "last_ordered_on": "2026-11-18"
+      },
+      "BIS-TIGER-5": {
+        "sku_id": "BIS-TIGER-5",
+        "times_ordered": 6,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-05"
+      },
+      "DET-WHEEL-1KG": {
+        "sku_id": "DET-WHEEL-1KG",
+        "times_ordered": 21,
+        "median_qty_pieces": 45,
+        "max_qty_pieces": 135,
+        "last_ordered_on": "2026-12-05"
+      },
+      "SOP-LUX-10": {
+        "sku_id": "SOP-LUX-10",
+        "times_ordered": 21,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-24"
+      },
+      "TEA-TATA-AGNI-250": {
+        "sku_id": "TEA-TATA-AGNI-250",
+        "times_ordered": 10,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-13"
+      },
+      "SNK-KURKURE-MASALA-5": {
+        "sku_id": "SNK-KURKURE-MASALA-5",
+        "times_ordered": 19,
+        "median_qty_pieces": 240,
+        "max_qty_pieces": 720,
+        "last_ordered_on": "2026-12-03"
+      },
+      "SOP-GODREJNO1-10": {
+        "sku_id": "SOP-GODREJNO1-10",
+        "times_ordered": 8,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-10"
+      },
+      "SOP-LIFEBUOY-100": {
+        "sku_id": "SOP-LIFEBUOY-100",
+        "times_ordered": 14,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-17"
+      },
+      "OIL-SAFFOLA-GOLD-5L": {
+        "sku_id": "OIL-SAFFOLA-GOLD-5L",
+        "times_ordered": 20,
+        "median_qty_pieces": 8,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-12-04"
+      },
+      "NDL-CHINGS-SCHEZWAN-60": {
+        "sku_id": "NDL-CHINGS-SCHEZWAN-60",
+        "times_ordered": 19,
+        "median_qty_pieces": 192,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-09"
+      },
+      "SNK-HALDIRAM-BHUJIA-400": {
+        "sku_id": "SNK-HALDIRAM-BHUJIA-400",
+        "times_ordered": 18,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-12-02"
+      }
+    },
+    "learned_aliases": {
+      "kachi ghani": "OIL-FORTUNE-MUSTARD-1L",
+      "sarson ka tel": "OIL-FORTUNE-MUSTARD-1L"
+    }
+  },
+  {
+    "customer_id": "C005",
+    "items": {
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 9,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 864,
+        "last_ordered_on": "2026-12-05"
+      },
+      "BIS-PARLEG-10": {
+        "sku_id": "BIS-PARLEG-10",
+        "times_ordered": 8,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-12-03"
+      },
+      "OIL-FORTUNE-SOY-5L": {
+        "sku_id": "OIL-FORTUNE-SOY-5L",
+        "times_ordered": 5,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 36,
+        "last_ordered_on": "2026-11-16"
+      },
+      "DET-SURFEXCEL-EW-500": {
+        "sku_id": "DET-SURFEXCEL-EW-500",
+        "times_ordered": 7,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-07"
+      },
+      "TEA-TATA-PREMIUM-500": {
+        "sku_id": "TEA-TATA-PREMIUM-500",
+        "times_ordered": 8,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-29"
+      },
+      "STP-FORTUNE-ATTA-10KG": {
+        "sku_id": "STP-FORTUNE-ATTA-10KG",
+        "times_ordered": 21,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 8,
+        "last_ordered_on": "2026-11-21"
+      },
+      "BEV-THUMSUP-750": {
+        "sku_id": "BEV-THUMSUP-750",
+        "times_ordered": 14,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-14"
+      },
+      "NDL-MAGGI-ATTA-75": {
+        "sku_id": "NDL-MAGGI-ATTA-75",
+        "times_ordered": 15,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-04"
+      },
+      "BIS-GOODDAY-BUTTER-10": {
+        "sku_id": "BIS-GOODDAY-BUTTER-10",
+        "times_ordered": 12,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-26"
+      },
+      "SHP-PANTENE-2": {
+        "sku_id": "SHP-PANTENE-2",
+        "times_ordered": 22,
+        "median_qty_pieces": 640,
+        "max_qty_pieces": 1920,
+        "last_ordered_on": "2026-12-01"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C006",
+    "items": {
+      "SNK-LAYS-MAGIC-10": {
+        "sku_id": "SNK-LAYS-MAGIC-10",
+        "times_ordered": 17,
+        "median_qty_pieces": 60,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-11-10"
+      },
+      "CHO-5STAR-10": {
+        "sku_id": "CHO-5STAR-10",
+        "times_ordered": 8,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 240,
+        "last_ordered_on": "2026-11-17"
+      },
+      "BIS-OREO-10": {
+        "sku_id": "BIS-OREO-10",
+        "times_ordered": 23,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-14"
+      },
+      "BEV-COKE-750": {
+        "sku_id": "BEV-COKE-750",
+        "times_ordered": 18,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-12-03"
+      },
+      "TPS-COLGATE-MAXFRESH-80": {
+        "sku_id": "TPS-COLGATE-MAXFRESH-80",
+        "times_ordered": 18,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-13"
+      },
+      "SHP-CLINICPLUS-2": {
+        "sku_id": "SHP-CLINICPLUS-2",
+        "times_ordered": 5,
+        "median_qty_pieces": 640,
+        "max_qty_pieces": 1920,
+        "last_ordered_on": "2026-11-23"
+      },
+      "SLT-AASHIRVAAD-SALT-1KG": {
+        "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+        "times_ordered": 17,
+        "median_qty_pieces": 50,
+        "max_qty_pieces": 150,
+        "last_ordered_on": "2026-12-04"
+      },
+      "BIS-BOURBON-30": {
+        "sku_id": "BIS-BOURBON-30",
+        "times_ordered": 3,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-20"
+      }
+    },
+    "learned_aliases": {
+      "neela lays": "SNK-LAYS-MAGIC-10",
+      "blue lays": "SNK-LAYS-MAGIC-10"
+    }
+  },
+  {
+    "customer_id": "C007",
+    "items": {
+      "BIS-MARIEGOLD-10": {
+        "sku_id": "BIS-MARIEGOLD-10",
+        "times_ordered": 6,
+        "median_qty_pieces": 216,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-11-24"
+      },
+      "DET-TIDE-PLUS-1KG": {
+        "sku_id": "DET-TIDE-PLUS-1KG",
+        "times_ordered": 8,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-09"
+      },
+      "OIL-SAFFOLA-GOLD-1L": {
+        "sku_id": "OIL-SAFFOLA-GOLD-1L",
+        "times_ordered": 14,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 40,
+        "last_ordered_on": "2026-11-17"
+      },
+      "TEA-TATA-PREMIUM-250": {
+        "sku_id": "TEA-TATA-PREMIUM-250",
+        "times_ordered": 18,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-25"
+      },
+      "STP-INDIAGATE-CLASSIC-1KG": {
+        "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+        "times_ordered": 10,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 40,
+        "last_ordered_on": "2026-11-17"
+      },
+      "BEV-COKE-750": {
+        "sku_id": "BEV-COKE-750",
+        "times_ordered": 21,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-10"
+      },
+      "NDL-CHINGS-SCHEZWAN-60": {
+        "sku_id": "NDL-CHINGS-SCHEZWAN-60",
+        "times_ordered": 9,
+        "median_qty_pieces": 192,
+        "max_qty_pieces": 384,
+        "last_ordered_on": "2026-11-12"
+      },
+      "OIL-FORTUNE-SOY-5L": {
+        "sku_id": "OIL-FORTUNE-SOY-5L",
+        "times_ordered": 11,
+        "median_qty_pieces": 8,
+        "max_qty_pieces": 16,
+        "last_ordered_on": "2026-11-11"
+      },
+      "SNK-BIKAJI-BHUJIA-200": {
+        "sku_id": "SNK-BIKAJI-BHUJIA-200",
+        "times_ordered": 11,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 360,
+        "last_ordered_on": "2026-11-22"
+      },
+      "SLT-AASHIRVAAD-SALT-1KG": {
+        "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+        "times_ordered": 15,
+        "median_qty_pieces": 75,
+        "max_qty_pieces": 150,
+        "last_ordered_on": "2026-12-04"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C008",
+    "items": {
+      "OIL-FORTUNE-SOY-1L": {
+        "sku_id": "OIL-FORTUNE-SOY-1L",
+        "times_ordered": 15,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 20,
+        "last_ordered_on": "2026-11-25"
+      },
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 7,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-25"
+      },
+      "SLT-TATA-SALT-1KG": {
+        "sku_id": "SLT-TATA-SALT-1KG",
+        "times_ordered": 11,
+        "median_qty_pieces": 50,
+        "max_qty_pieces": 100,
+        "last_ordered_on": "2026-11-19"
+      },
+      "DET-TIDE-PLUS-1KG": {
+        "sku_id": "DET-TIDE-PLUS-1KG",
+        "times_ordered": 8,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-22"
+      },
+      "SNK-HALDIRAM-BHUJIA-400": {
+        "sku_id": "SNK-HALDIRAM-BHUJIA-400",
+        "times_ordered": 24,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 216,
+        "last_ordered_on": "2026-12-03"
+      },
+      "OIL-SAFFOLA-GOLD-5L": {
+        "sku_id": "OIL-SAFFOLA-GOLD-5L",
+        "times_ordered": 9,
+        "median_qty_pieces": 8,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-13"
+      },
+      "TPS-PEPSODENT-150": {
+        "sku_id": "TPS-PEPSODENT-150",
+        "times_ordered": 23,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-13"
+      },
+      "SHP-CLINICPLUS-1": {
+        "sku_id": "SHP-CLINICPLUS-1",
+        "times_ordered": 13,
+        "median_qty_pieces": 2880,
+        "max_qty_pieces": 8640,
+        "last_ordered_on": "2026-11-13"
+      },
+      "BEV-COKE-2250": {
+        "sku_id": "BEV-COKE-2250",
+        "times_ordered": 7,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 36,
+        "last_ordered_on": "2026-12-04"
+      },
+      "TEA-REDLABEL-500": {
+        "sku_id": "TEA-REDLABEL-500",
+        "times_ordered": 3,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-24"
+      },
+      "SOP-HAMAM-100": {
+        "sku_id": "SOP-HAMAM-100",
+        "times_ordered": 21,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 216,
+        "last_ordered_on": "2026-11-10"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C009",
+    "items": {
+      "BIS-GOODDAY-BUTTER-30": {
+        "sku_id": "BIS-GOODDAY-BUTTER-30",
+        "times_ordered": 13,
+        "median_qty_pieces": 36,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-07"
+      },
+      "TEA-TAJMAHAL-250": {
+        "sku_id": "TEA-TAJMAHAL-250",
+        "times_ordered": 20,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-14"
+      },
+      "SOP-DETTOL-ORIGINAL-125": {
+        "sku_id": "SOP-DETTOL-ORIGINAL-125",
+        "times_ordered": 15,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-17"
+      },
+      "BEV-LIMCA-750": {
+        "sku_id": "BEV-LIMCA-750",
+        "times_ordered": 23,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-12-02"
+      },
+      "AGB-CYCLE-3IN1-10": {
+        "sku_id": "AGB-CYCLE-3IN1-10",
+        "times_ordered": 13,
+        "median_qty_pieces": 240,
+        "max_qty_pieces": 480,
+        "last_ordered_on": "2026-12-05"
+      },
+      "SOP-HAMAM-100": {
+        "sku_id": "SOP-HAMAM-100",
+        "times_ordered": 22,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-16"
+      },
+      "SNK-LAYS-MAGIC-10": {
+        "sku_id": "SNK-LAYS-MAGIC-10",
+        "times_ordered": 11,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 360,
+        "last_ordered_on": "2026-12-05"
+      },
+      "OIL-FORTUNE-MUSTARD-5L": {
+        "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+        "times_ordered": 16,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 8,
+        "last_ordered_on": "2026-11-04"
+      },
+      "STP-RAJDHANI-BESAN-500": {
+        "sku_id": "STP-RAJDHANI-BESAN-500",
+        "times_ordered": 8,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-25"
+      },
+      "NDL-MAGGI-MASALA-840": {
+        "sku_id": "NDL-MAGGI-MASALA-840",
+        "times_ordered": 4,
+        "median_qty_pieces": 6,
+        "max_qty_pieces": 18,
+        "last_ordered_on": "2026-11-09"
+      },
+      "STP-TATA-MOONG-1KG": {
+        "sku_id": "STP-TATA-MOONG-1KG",
+        "times_ordered": 5,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 40,
+        "last_ordered_on": "2026-11-11"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C010",
+    "items": {
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 17,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-09"
+      },
+      "SLT-TATA-SALT-1KG": {
+        "sku_id": "SLT-TATA-SALT-1KG",
+        "times_ordered": 9,
+        "median_qty_pieces": 25,
+        "max_qty_pieces": 50,
+        "last_ordered_on": "2026-11-28"
+      },
+      "DET-WHEEL-500": {
+        "sku_id": "DET-WHEEL-500",
+        "times_ordered": 22,
+        "median_qty_pieces": 60,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-11-26"
+      },
+      "BIS-DARKFANTASY-30": {
+        "sku_id": "BIS-DARKFANTASY-30",
+        "times_ordered": 14,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-09"
+      },
+      "BEV-COKE-2250": {
+        "sku_id": "BEV-COKE-2250",
+        "times_ordered": 19,
+        "median_qty_pieces": 6,
+        "max_qty_pieces": 12,
+        "last_ordered_on": "2026-11-16"
+      },
+      "DET-SURFEXCEL-EW-500": {
+        "sku_id": "DET-SURFEXCEL-EW-500",
+        "times_ordered": 12,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-02"
+      },
+      "CHO-KITKAT-10": {
+        "sku_id": "CHO-KITKAT-10",
+        "times_ordered": 9,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-02"
+      },
+      "CHO-MUNCH-10": {
+        "sku_id": "CHO-MUNCH-10",
+        "times_ordered": 24,
+        "median_qty_pieces": 80,
+        "max_qty_pieces": 240,
+        "last_ordered_on": "2026-11-18"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C011",
+    "items": {
+      "NDL-YIPPEE-MASALA-70": {
+        "sku_id": "NDL-YIPPEE-MASALA-70",
+        "times_ordered": 10,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-22"
+      },
+      "SNK-KURKURE-MASALA-10": {
+        "sku_id": "SNK-KURKURE-MASALA-10",
+        "times_ordered": 19,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 360,
+        "last_ordered_on": "2026-12-04"
+      },
+      "BEV-FROOTI-10": {
+        "sku_id": "BEV-FROOTI-10",
+        "times_ordered": 4,
+        "median_qty_pieces": 40,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-11-17"
+      },
+      "BEV-MOUNTAINDEW-750": {
+        "sku_id": "BEV-MOUNTAINDEW-750",
+        "times_ordered": 14,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-19"
+      },
+      "OIL-FORTUNE-SOY-1L": {
+        "sku_id": "OIL-FORTUNE-SOY-1L",
+        "times_ordered": 13,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 20,
+        "last_ordered_on": "2026-11-30"
+      },
+      "BIS-5050-10": {
+        "sku_id": "BIS-5050-10",
+        "times_ordered": 18,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-26"
+      },
+      "CHO-PERK-5": {
+        "sku_id": "CHO-PERK-5",
+        "times_ordered": 17,
+        "median_qty_pieces": 40,
+        "max_qty_pieces": 80,
+        "last_ordered_on": "2026-11-14"
+      },
+      "DET-TIDE-PLUS-500": {
+        "sku_id": "DET-TIDE-PLUS-500",
+        "times_ordered": 24,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-21"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C012",
+    "items": {
+      "BIS-MONACO-12": {
+        "sku_id": "BIS-MONACO-12",
+        "times_ordered": 18,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-26"
+      },
+      "OIL-DHARA-MUSTARD-1L": {
+        "sku_id": "OIL-DHARA-MUSTARD-1L",
+        "times_ordered": 15,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 30,
+        "last_ordered_on": "2026-11-05"
+      },
+      "TEA-WAGHBAKRI-250": {
+        "sku_id": "TEA-WAGHBAKRI-250",
+        "times_ordered": 15,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-12-04"
+      },
+      "TPS-COLGATE-ST-100": {
+        "sku_id": "TPS-COLGATE-ST-100",
+        "times_ordered": 11,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-15"
+      },
+      "NDL-MAGGI-MASALA-280": {
+        "sku_id": "NDL-MAGGI-MASALA-280",
+        "times_ordered": 12,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-27"
+      },
+      "STP-INDIAGATE-CLASSIC-5KG": {
+        "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+        "times_ordered": 10,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 36,
+        "last_ordered_on": "2026-11-26"
+      },
+      "DET-SURFEXCEL-EW-500": {
+        "sku_id": "DET-SURFEXCEL-EW-500",
+        "times_ordered": 5,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-18"
+      },
+      "CHO-MUNCH-10": {
+        "sku_id": "CHO-MUNCH-10",
+        "times_ordered": 3,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 240,
+        "last_ordered_on": "2026-11-20"
+      },
+      "OIL-FORTUNE-SOY-15L": {
+        "sku_id": "OIL-FORTUNE-SOY-15L",
+        "times_ordered": 16,
+        "median_qty_pieces": 1,
+        "max_qty_pieces": 3,
+        "last_ordered_on": "2026-11-02"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C013",
+    "items": {
+      "BIS-PARLEG-10": {
+        "sku_id": "BIS-PARLEG-10",
+        "times_ordered": 7,
+        "median_qty_pieces": 216,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-11-26"
+      },
+      "STP-FORTUNE-ATTA-5KG": {
+        "sku_id": "STP-FORTUNE-ATTA-5KG",
+        "times_ordered": 10,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 8,
+        "last_ordered_on": "2026-11-28"
+      },
+      "SOP-SANTOOR-SANDAL-100": {
+        "sku_id": "SOP-SANTOOR-SANDAL-100",
+        "times_ordered": 12,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-11-17"
+      },
+      "BIS-TIGER-5": {
+        "sku_id": "BIS-TIGER-5",
+        "times_ordered": 20,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 864,
+        "last_ordered_on": "2026-11-17"
+      },
+      "TEA-TATA-AGNI-250": {
+        "sku_id": "TEA-TATA-AGNI-250",
+        "times_ordered": 16,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-06"
+      },
+      "SNK-LAYS-CREAMONION-10": {
+        "sku_id": "SNK-LAYS-CREAMONION-10",
+        "times_ordered": 10,
+        "median_qty_pieces": 60,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-11-23"
+      },
+      "SNK-BINGO-MADANGLES-10": {
+        "sku_id": "SNK-BINGO-MADANGLES-10",
+        "times_ordered": 21,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 240,
+        "last_ordered_on": "2026-12-02"
+      },
+      "STP-DAAWAT-ROZANA-5KG": {
+        "sku_id": "STP-DAAWAT-ROZANA-5KG",
+        "times_ordered": 4,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-25"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C014",
+    "items": {
+      "DET-WHEEL-1KG": {
+        "sku_id": "DET-WHEEL-1KG",
+        "times_ordered": 15,
+        "median_qty_pieces": 45,
+        "max_qty_pieces": 90,
+        "last_ordered_on": "2026-11-26"
+      },
+      "DET-GHADI-1KG": {
+        "sku_id": "DET-GHADI-1KG",
+        "times_ordered": 8,
+        "median_qty_pieces": 36,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-04"
+      },
+      "BIS-TIGER-5": {
+        "sku_id": "BIS-TIGER-5",
+        "times_ordered": 15,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-24"
+      },
+      "SLT-TATA-SALT-1KG": {
+        "sku_id": "SLT-TATA-SALT-1KG",
+        "times_ordered": 8,
+        "median_qty_pieces": 25,
+        "max_qty_pieces": 50,
+        "last_ordered_on": "2026-11-16"
+      },
+      "STP-FORTUNE-BESAN-500": {
+        "sku_id": "STP-FORTUNE-BESAN-500",
+        "times_ordered": 23,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-12-05"
+      },
+      "CHO-DAIRYMILK-40": {
+        "sku_id": "CHO-DAIRYMILK-40",
+        "times_ordered": 24,
+        "median_qty_pieces": 36,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-02"
+      },
+      "NDL-MAGGI-MASALA-280": {
+        "sku_id": "NDL-MAGGI-MASALA-280",
+        "times_ordered": 6,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-06"
+      },
+      "CHO-KITKAT-10": {
+        "sku_id": "CHO-KITKAT-10",
+        "times_ordered": 24,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-15"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C015",
+    "items": {
+      "BIS-DARKFANTASY-30": {
+        "sku_id": "BIS-DARKFANTASY-30",
+        "times_ordered": 11,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-21"
+      },
+      "BEV-REAL-MIXED-1L": {
+        "sku_id": "BEV-REAL-MIXED-1L",
+        "times_ordered": 14,
+        "median_qty_pieces": 36,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-09"
+      },
+      "OIL-SAFFOLA-GOLD-1L": {
+        "sku_id": "OIL-SAFFOLA-GOLD-1L",
+        "times_ordered": 8,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 30,
+        "last_ordered_on": "2026-11-19"
+      },
+      "DET-WHEELBAR-10": {
+        "sku_id": "DET-WHEELBAR-10",
+        "times_ordered": 10,
+        "median_qty_pieces": 200,
+        "max_qty_pieces": 400,
+        "last_ordered_on": "2026-11-21"
+      },
+      "DET-TIDE-PLUS-1KG": {
+        "sku_id": "DET-TIDE-PLUS-1KG",
+        "times_ordered": 24,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-17"
+      },
+      "SHP-HEADSHOULDERS-2": {
+        "sku_id": "SHP-HEADSHOULDERS-2",
+        "times_ordered": 10,
+        "median_qty_pieces": 640,
+        "max_qty_pieces": 1920,
+        "last_ordered_on": "2026-11-09"
+      },
+      "BEV-LIMCA-750": {
+        "sku_id": "BEV-LIMCA-750",
+        "times_ordered": 21,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-18"
+      },
+      "STP-TATA-TOOR-1KG": {
+        "sku_id": "STP-TATA-TOOR-1KG",
+        "times_ordered": 15,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 40,
+        "last_ordered_on": "2026-11-25"
+      },
+      "NDL-MAGGI-MASALA-70": {
+        "sku_id": "NDL-MAGGI-MASALA-70",
+        "times_ordered": 4,
+        "median_qty_pieces": 192,
+        "max_qty_pieces": 384,
+        "last_ordered_on": "2026-11-02"
+      },
+      "SOP-SANTOOR-SANDAL-100": {
+        "sku_id": "SOP-SANTOOR-SANDAL-100",
+        "times_ordered": 12,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-20"
+      },
+      "NDL-TOPRAMEN-CURRY-70": {
+        "sku_id": "NDL-TOPRAMEN-CURRY-70",
+        "times_ordered": 20,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-05"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C016",
+    "items": {
+      "STP-AASHIRVAAD-ATTA-10KG": {
+        "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+        "times_ordered": 9,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 12,
+        "last_ordered_on": "2026-11-23"
+      },
+      "OIL-FORTUNE-MUSTARD-5L": {
+        "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+        "times_ordered": 12,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 12,
+        "last_ordered_on": "2026-12-04"
+      },
+      "SUG-MADHUR-5KG": {
+        "sku_id": "SUG-MADHUR-5KG",
+        "times_ordered": 15,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 12,
+        "last_ordered_on": "2026-11-26"
+      },
+      "SHP-HEADSHOULDERS-2": {
+        "sku_id": "SHP-HEADSHOULDERS-2",
+        "times_ordered": 16,
+        "median_qty_pieces": 1280,
+        "max_qty_pieces": 2560,
+        "last_ordered_on": "2026-11-29"
+      },
+      "TEA-TATA-PREMIUM-250": {
+        "sku_id": "TEA-TATA-PREMIUM-250",
+        "times_ordered": 12,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-23"
+      },
+      "AGB-CYCLE-WOODS-50": {
+        "sku_id": "AGB-CYCLE-WOODS-50",
+        "times_ordered": 13,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-03"
+      },
+      "NDL-MAGGI-MASALA-140": {
+        "sku_id": "NDL-MAGGI-MASALA-140",
+        "times_ordered": 11,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-12-04"
+      },
+      "TPS-COLGATE-ST-200": {
+        "sku_id": "TPS-COLGATE-ST-200",
+        "times_ordered": 10,
+        "median_qty_pieces": 6,
+        "max_qty_pieces": 18,
+        "last_ordered_on": "2026-11-17"
+      },
+      "OIL-DHARA-MUSTARD-1L": {
+        "sku_id": "OIL-DHARA-MUSTARD-1L",
+        "times_ordered": 16,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 20,
+        "last_ordered_on": "2026-11-09"
+      },
+      "SNK-LAYS-CLASSIC-20": {
+        "sku_id": "SNK-LAYS-CLASSIC-20",
+        "times_ordered": 24,
+        "median_qty_pieces": 108,
+        "max_qty_pieces": 216,
+        "last_ordered_on": "2026-11-21"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C017",
+    "items": {
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 14,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-05"
+      },
+      "SHP-CLINICPLUS-1": {
+        "sku_id": "SHP-CLINICPLUS-1",
+        "times_ordered": 13,
+        "median_qty_pieces": 1920,
+        "max_qty_pieces": 3840,
+        "last_ordered_on": "2026-11-08"
+      },
+      "SOP-LIFEBUOY-10": {
+        "sku_id": "SOP-LIFEBUOY-10",
+        "times_ordered": 20,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-03"
+      },
+      "STP-FORTUNE-BESAN-500": {
+        "sku_id": "STP-FORTUNE-BESAN-500",
+        "times_ordered": 17,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-18"
+      },
+      "NDL-MAGGI-MASALA-840": {
+        "sku_id": "NDL-MAGGI-MASALA-840",
+        "times_ordered": 13,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-06"
+      },
+      "OIL-SAFFOLA-GOLD-5L": {
+        "sku_id": "OIL-SAFFOLA-GOLD-5L",
+        "times_ordered": 18,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 8,
+        "last_ordered_on": "2026-12-04"
+      },
+      "CHO-DAIRYMILK-40": {
+        "sku_id": "CHO-DAIRYMILK-40",
+        "times_ordered": 23,
+        "median_qty_pieces": 36,
+        "max_qty_pieces": 108,
+        "last_ordered_on": "2026-11-02"
+      },
+      "BIS-MARIELIGHT-10": {
+        "sku_id": "BIS-MARIELIGHT-10",
+        "times_ordered": 17,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-20"
+      },
+      "SHP-PANTENE-2": {
+        "sku_id": "SHP-PANTENE-2",
+        "times_ordered": 3,
+        "median_qty_pieces": 1280,
+        "max_qty_pieces": 2560,
+        "last_ordered_on": "2026-12-02"
+      },
+      "CHO-KITKAT-20": {
+        "sku_id": "CHO-KITKAT-20",
+        "times_ordered": 22,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-11"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C018",
+    "items": {
+      "OIL-FORTUNE-SOY-1L": {
+        "sku_id": "OIL-FORTUNE-SOY-1L",
+        "times_ordered": 17,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 20,
+        "last_ordered_on": "2026-11-29"
+      },
+      "STP-DAAWAT-ROZANA-5KG": {
+        "sku_id": "STP-DAAWAT-ROZANA-5KG",
+        "times_ordered": 15,
+        "median_qty_pieces": 8,
+        "max_qty_pieces": 16,
+        "last_ordered_on": "2026-11-15"
+      },
+      "BIS-BOURBON-10": {
+        "sku_id": "BIS-BOURBON-10",
+        "times_ordered": 4,
+        "median_qty_pieces": 216,
+        "max_qty_pieces": 648,
+        "last_ordered_on": "2026-11-16"
+      },
+      "SLT-AASHIRVAAD-SALT-1KG": {
+        "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+        "times_ordered": 4,
+        "median_qty_pieces": 75,
+        "max_qty_pieces": 225,
+        "last_ordered_on": "2026-12-03"
+      },
+      "BIS-DARKFANTASY-30": {
+        "sku_id": "BIS-DARKFANTASY-30",
+        "times_ordered": 17,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-19"
+      },
+      "BEV-COKE-750": {
+        "sku_id": "BEV-COKE-750",
+        "times_ordered": 22,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-25"
+      },
+      "DET-RIN-POWDER-1KG": {
+        "sku_id": "DET-RIN-POWDER-1KG",
+        "times_ordered": 16,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 36,
+        "last_ordered_on": "2026-11-20"
+      },
+      "DET-SURFEXCEL-EW-1KG": {
+        "sku_id": "DET-SURFEXCEL-EW-1KG",
+        "times_ordered": 13,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-05"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C019",
+    "items": {
+      "SNK-HALDIRAM-BHUJIA-1KG": {
+        "sku_id": "SNK-HALDIRAM-BHUJIA-1KG",
+        "times_ordered": 22,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-15"
+      },
+      "CHO-DAIRYMILK-20": {
+        "sku_id": "CHO-DAIRYMILK-20",
+        "times_ordered": 5,
+        "median_qty_pieces": 90,
+        "max_qty_pieces": 180,
+        "last_ordered_on": "2026-11-18"
+      },
+      "TPS-PEPSODENT-150": {
+        "sku_id": "TPS-PEPSODENT-150",
+        "times_ordered": 20,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-26"
+      },
+      "STP-AASHIRVAAD-ATTA-10KG": {
+        "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+        "times_ordered": 4,
+        "median_qty_pieces": 6,
+        "max_qty_pieces": 12,
+        "last_ordered_on": "2026-11-02"
+      },
+      "BEV-MOUNTAINDEW-750": {
+        "sku_id": "BEV-MOUNTAINDEW-750",
+        "times_ordered": 10,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-19"
+      },
+      "BIS-GOODDAY-BUTTER-10": {
+        "sku_id": "BIS-GOODDAY-BUTTER-10",
+        "times_ordered": 16,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-15"
+      },
+      "SNK-LAYS-MAGIC-10": {
+        "sku_id": "SNK-LAYS-MAGIC-10",
+        "times_ordered": 17,
+        "median_qty_pieces": 60,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-12-05"
+      },
+      "AGB-CYCLE-WOODS-50": {
+        "sku_id": "AGB-CYCLE-WOODS-50",
+        "times_ordered": 17,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-23"
+      },
+      "OIL-FORTUNE-MUSTARD-1L": {
+        "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+        "times_ordered": 5,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 20,
+        "last_ordered_on": "2026-11-23"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C020",
+    "items": {
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 9,
+        "median_qty_pieces": 432,
+        "max_qty_pieces": 864,
+        "last_ordered_on": "2026-11-20"
+      },
+      "TEA-TATA-AGNI-250": {
+        "sku_id": "TEA-TATA-AGNI-250",
+        "times_ordered": 9,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-28"
+      },
+      "SLT-AASHIRVAAD-SALT-1KG": {
+        "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+        "times_ordered": 13,
+        "median_qty_pieces": 25,
+        "max_qty_pieces": 50,
+        "last_ordered_on": "2026-11-04"
+      },
+      "BEV-THUMSUP-750": {
+        "sku_id": "BEV-THUMSUP-750",
+        "times_ordered": 6,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-03"
+      },
+      "DET-TIDE-PLUS-500": {
+        "sku_id": "DET-TIDE-PLUS-500",
+        "times_ordered": 16,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-30"
+      },
+      "SHP-DOVE-3": {
+        "sku_id": "SHP-DOVE-3",
+        "times_ordered": 15,
+        "median_qty_pieces": 1440,
+        "max_qty_pieces": 2880,
+        "last_ordered_on": "2026-11-30"
+      },
+      "SNK-LAYS-MAGIC-20": {
+        "sku_id": "SNK-LAYS-MAGIC-20",
+        "times_ordered": 9,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-19"
+      },
+      "SLT-TATA-SALT-1KG": {
+        "sku_id": "SLT-TATA-SALT-1KG",
+        "times_ordered": 5,
+        "median_qty_pieces": 50,
+        "max_qty_pieces": 150,
+        "last_ordered_on": "2026-12-01"
+      },
+      "BIS-GOODDAY-BUTTER-10": {
+        "sku_id": "BIS-GOODDAY-BUTTER-10",
+        "times_ordered": 14,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-04"
+      },
+      "SOP-LIFEBUOY-10": {
+        "sku_id": "SOP-LIFEBUOY-10",
+        "times_ordered": 10,
+        "median_qty_pieces": 432,
+        "max_qty_pieces": 864,
+        "last_ordered_on": "2026-11-06"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C021",
+    "items": {
+      "NDL-MAGGI-MASALA-280": {
+        "sku_id": "NDL-MAGGI-MASALA-280",
+        "times_ordered": 21,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-09"
+      },
+      "SNK-LAYS-CLASSIC-10": {
+        "sku_id": "SNK-LAYS-CLASSIC-10",
+        "times_ordered": 22,
+        "median_qty_pieces": 180,
+        "max_qty_pieces": 540,
+        "last_ordered_on": "2026-11-13"
+      },
+      "BEV-SPRITE-750": {
+        "sku_id": "BEV-SPRITE-750",
+        "times_ordered": 5,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-10"
+      },
+      "STP-INDIAGATE-CLASSIC-5KG": {
+        "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+        "times_ordered": 21,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 8,
+        "last_ordered_on": "2026-11-06"
+      },
+      "CHO-5STAR-10": {
+        "sku_id": "CHO-5STAR-10",
+        "times_ordered": 9,
+        "median_qty_pieces": 40,
+        "max_qty_pieces": 80,
+        "last_ordered_on": "2026-11-10"
+      },
+      "OIL-DHARA-MUSTARD-1L": {
+        "sku_id": "OIL-DHARA-MUSTARD-1L",
+        "times_ordered": 15,
+        "median_qty_pieces": 10,
+        "max_qty_pieces": 20,
+        "last_ordered_on": "2026-11-19"
+      },
+      "BIS-MONACO-12": {
+        "sku_id": "BIS-MONACO-12",
+        "times_ordered": 18,
+        "median_qty_pieces": 36,
+        "max_qty_pieces": 108,
+        "last_ordered_on": "2026-11-28"
+      },
+      "BEV-MAAZA-600": {
+        "sku_id": "BEV-MAAZA-600",
+        "times_ordered": 17,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-24"
+      },
+      "OIL-FORTUNE-MUSTARD-1L": {
+        "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+        "times_ordered": 14,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 40,
+        "last_ordered_on": "2026-11-11"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C022",
+    "items": {
+      "STP-TATA-TOOR-1KG": {
+        "sku_id": "STP-TATA-TOOR-1KG",
+        "times_ordered": 3,
+        "median_qty_pieces": 30,
+        "max_qty_pieces": 90,
+        "last_ordered_on": "2026-11-03"
+      },
+      "SUG-DHAMPURE-1KG": {
+        "sku_id": "SUG-DHAMPURE-1KG",
+        "times_ordered": 20,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 40,
+        "last_ordered_on": "2026-11-22"
+      },
+      "AGB-CYCLE-3IN1-10": {
+        "sku_id": "AGB-CYCLE-3IN1-10",
+        "times_ordered": 23,
+        "median_qty_pieces": 480,
+        "max_qty_pieces": 960,
+        "last_ordered_on": "2026-11-12"
+      },
+      "NDL-CHINGS-SCHEZWAN-60": {
+        "sku_id": "NDL-CHINGS-SCHEZWAN-60",
+        "times_ordered": 23,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 864,
+        "last_ordered_on": "2026-12-03"
+      },
+      "DET-WHEEL-1KG": {
+        "sku_id": "DET-WHEEL-1KG",
+        "times_ordered": 10,
+        "median_qty_pieces": 45,
+        "max_qty_pieces": 90,
+        "last_ordered_on": "2026-11-27"
+      },
+      "DET-TIDE-PLUS-1KG": {
+        "sku_id": "DET-TIDE-PLUS-1KG",
+        "times_ordered": 24,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-11-28"
+      },
+      "BIS-MONACO-12": {
+        "sku_id": "BIS-MONACO-12",
+        "times_ordered": 23,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-27"
+      },
+      "SOP-LUX-10": {
+        "sku_id": "SOP-LUX-10",
+        "times_ordered": 21,
+        "median_qty_pieces": 432,
+        "max_qty_pieces": 864,
+        "last_ordered_on": "2026-11-03"
+      },
+      "SNK-HALDIRAM-MOONGDAL-200": {
+        "sku_id": "SNK-HALDIRAM-MOONGDAL-200",
+        "times_ordered": 13,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 240,
+        "last_ordered_on": "2026-12-01"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C023",
+    "items": {
+      "BIS-GOODDAY-CASHEW-10": {
+        "sku_id": "BIS-GOODDAY-CASHEW-10",
+        "times_ordered": 13,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 216,
+        "last_ordered_on": "2026-11-02"
+      },
+      "TPS-CLOSEUP-80": {
+        "sku_id": "TPS-CLOSEUP-80",
+        "times_ordered": 21,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-06"
+      },
+      "SHP-SUNSILK-BLACK-2": {
+        "sku_id": "SHP-SUNSILK-BLACK-2",
+        "times_ordered": 16,
+        "median_qty_pieces": 1280,
+        "max_qty_pieces": 2560,
+        "last_ordered_on": "2026-11-29"
+      },
+      "BEV-COKE-750": {
+        "sku_id": "BEV-COKE-750",
+        "times_ordered": 8,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-11-07"
+      },
+      "BIS-MARIELIGHT-10": {
+        "sku_id": "BIS-MARIELIGHT-10",
+        "times_ordered": 21,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-12-04"
+      },
+      "TEA-TATA-PREMIUM-1KG": {
+        "sku_id": "TEA-TATA-PREMIUM-1KG",
+        "times_ordered": 21,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 36,
+        "last_ordered_on": "2026-12-02"
+      },
+      "SOP-SANTOOR-WHITE-100": {
+        "sku_id": "SOP-SANTOOR-WHITE-100",
+        "times_ordered": 11,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-27"
+      },
+      "STP-RAJDHANI-BESAN-500": {
+        "sku_id": "STP-RAJDHANI-BESAN-500",
+        "times_ordered": 22,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 72,
+        "last_ordered_on": "2026-12-03"
+      },
+      "AGB-CYCLE-WOODS-50": {
+        "sku_id": "AGB-CYCLE-WOODS-50",
+        "times_ordered": 19,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-21"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C024",
+    "items": {
+      "STP-AASHIRVAAD-ATTA-5KG": {
+        "sku_id": "STP-AASHIRVAAD-ATTA-5KG",
+        "times_ordered": 11,
+        "median_qty_pieces": 4,
+        "max_qty_pieces": 8,
+        "last_ordered_on": "2026-11-22"
+      },
+      "OIL-FORTUNE-SOY-5L": {
+        "sku_id": "OIL-FORTUNE-SOY-5L",
+        "times_ordered": 10,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-11"
+      },
+      "DET-SURFEXCEL-EW-1KG": {
+        "sku_id": "DET-SURFEXCEL-EW-1KG",
+        "times_ordered": 4,
+        "median_qty_pieces": 24,
+        "max_qty_pieces": 48,
+        "last_ordered_on": "2026-12-02"
+      },
+      "NDL-MAGGI-MASALA-70": {
+        "sku_id": "NDL-MAGGI-MASALA-70",
+        "times_ordered": 19,
+        "median_qty_pieces": 192,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-13"
+      },
+      "SOP-DETTOL-COOL-75": {
+        "sku_id": "SOP-DETTOL-COOL-75",
+        "times_ordered": 6,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-30"
+      },
+      "AGB-ZEDBLACK-3IN1-10": {
+        "sku_id": "AGB-ZEDBLACK-3IN1-10",
+        "times_ordered": 16,
+        "median_qty_pieces": 240,
+        "max_qty_pieces": 720,
+        "last_ordered_on": "2026-11-06"
+      },
+      "OIL-DALDA-1L": {
+        "sku_id": "OIL-DALDA-1L",
+        "times_ordered": 6,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 60,
+        "last_ordered_on": "2026-11-17"
+      },
+      "DET-RIN-POWDER-1KG": {
+        "sku_id": "DET-RIN-POWDER-1KG",
+        "times_ordered": 5,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 36,
+        "last_ordered_on": "2026-11-26"
+      },
+      "NDL-TOPRAMEN-CURRY-70": {
+        "sku_id": "NDL-TOPRAMEN-CURRY-70",
+        "times_ordered": 7,
+        "median_qty_pieces": 192,
+        "max_qty_pieces": 384,
+        "last_ordered_on": "2026-11-22"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C025",
+    "items": {
+      "STP-AASHIRVAAD-ATTA-10KG": {
+        "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+        "times_ordered": 18,
+        "median_qty_pieces": 40,
+        "max_qty_pieces": 80,
+        "last_ordered_on": "2026-11-09"
+      },
+      "OIL-FORTUNE-SOY-1L": {
+        "sku_id": "OIL-FORTUNE-SOY-1L",
+        "times_ordered": 15,
+        "median_qty_pieces": 100,
+        "max_qty_pieces": 200,
+        "last_ordered_on": "2026-11-17"
+      },
+      "SUG-MADHUR-5KG": {
+        "sku_id": "SUG-MADHUR-5KG",
+        "times_ordered": 24,
+        "median_qty_pieces": 32,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-13"
+      },
+      "SLT-TATA-SALT-1KG": {
+        "sku_id": "SLT-TATA-SALT-1KG",
+        "times_ordered": 14,
+        "median_qty_pieces": 200,
+        "max_qty_pieces": 600,
+        "last_ordered_on": "2026-11-26"
+      },
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 21,
+        "median_qty_pieces": 2160,
+        "max_qty_pieces": 4320,
+        "last_ordered_on": "2026-11-13"
+      },
+      "DET-WHEEL-1KG": {
+        "sku_id": "DET-WHEEL-1KG",
+        "times_ordered": 4,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 240,
+        "last_ordered_on": "2026-12-04"
+      },
+      "SOP-DETTOL-COOL-75": {
+        "sku_id": "SOP-DETTOL-COOL-75",
+        "times_ordered": 20,
+        "median_qty_pieces": 1080,
+        "max_qty_pieces": 3240,
+        "last_ordered_on": "2026-11-19"
+      },
+      "TEA-TATA-AGNI-250": {
+        "sku_id": "TEA-TATA-AGNI-250",
+        "times_ordered": 17,
+        "median_qty_pieces": 384,
+        "max_qty_pieces": 768,
+        "last_ordered_on": "2026-11-21"
+      },
+      "SNK-LAYS-CREAMONION-10": {
+        "sku_id": "SNK-LAYS-CREAMONION-10",
+        "times_ordered": 10,
+        "median_qty_pieces": 900,
+        "max_qty_pieces": 2700,
+        "last_ordered_on": "2026-11-17"
+      },
+      "BIS-OREO-30": {
+        "sku_id": "BIS-OREO-30",
+        "times_ordered": 23,
+        "median_qty_pieces": 384,
+        "max_qty_pieces": 768,
+        "last_ordered_on": "2026-11-18"
+      },
+      "SOP-LIFEBUOY-100": {
+        "sku_id": "SOP-LIFEBUOY-100",
+        "times_ordered": 8,
+        "median_qty_pieces": 1080,
+        "max_qty_pieces": 3240,
+        "last_ordered_on": "2026-11-22"
+      },
+      "SNK-UNCLECHIPPS-10": {
+        "sku_id": "SNK-UNCLECHIPPS-10",
+        "times_ordered": 19,
+        "median_qty_pieces": 900,
+        "max_qty_pieces": 1800,
+        "last_ordered_on": "2026-11-08"
+      },
+      "DET-VIMBAR-10": {
+        "sku_id": "DET-VIMBAR-10",
+        "times_ordered": 3,
+        "median_qty_pieces": 1800,
+        "max_qty_pieces": 3600,
+        "last_ordered_on": "2026-11-10"
+      },
+      "DET-TIDE-PLUS-1KG": {
+        "sku_id": "DET-TIDE-PLUS-1KG",
+        "times_ordered": 20,
+        "median_qty_pieces": 180,
+        "max_qty_pieces": 360,
+        "last_ordered_on": "2026-11-04"
+      },
+      "BEV-REAL-MIXED-1L": {
+        "sku_id": "BEV-REAL-MIXED-1L",
+        "times_ordered": 7,
+        "median_qty_pieces": 240,
+        "max_qty_pieces": 480,
+        "last_ordered_on": "2026-12-05"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C026",
+    "items": {
+      "STP-FORTUNE-ATTA-10KG": {
+        "sku_id": "STP-FORTUNE-ATTA-10KG",
+        "times_ordered": 21,
+        "median_qty_pieces": 16,
+        "max_qty_pieces": 32,
+        "last_ordered_on": "2026-11-22"
+      },
+      "OIL-FORTUNE-MUSTARD-5L": {
+        "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+        "times_ordered": 13,
+        "median_qty_pieces": 20,
+        "max_qty_pieces": 40,
+        "last_ordered_on": "2026-11-14"
+      },
+      "TEA-TATA-PREMIUM-1KG": {
+        "sku_id": "TEA-TATA-PREMIUM-1KG",
+        "times_ordered": 17,
+        "median_qty_pieces": 120,
+        "max_qty_pieces": 240,
+        "last_ordered_on": "2026-11-22"
+      },
+      "DET-SURFEXCEL-EW-1KG": {
+        "sku_id": "DET-SURFEXCEL-EW-1KG",
+        "times_ordered": 17,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-11"
+      },
+      "BIS-GOODDAY-BUTTER-10": {
+        "sku_id": "BIS-GOODDAY-BUTTER-10",
+        "times_ordered": 18,
+        "median_qty_pieces": 576,
+        "max_qty_pieces": 1152,
+        "last_ordered_on": "2026-11-19"
+      },
+      "NDL-MAGGI-MASALA-70": {
+        "sku_id": "NDL-MAGGI-MASALA-70",
+        "times_ordered": 19,
+        "median_qty_pieces": 960,
+        "max_qty_pieces": 1920,
+        "last_ordered_on": "2026-12-04"
+      },
+      "SHP-SUNSILK-PINK-2": {
+        "sku_id": "SHP-SUNSILK-PINK-2",
+        "times_ordered": 19,
+        "median_qty_pieces": 5120,
+        "max_qty_pieces": 10240,
+        "last_ordered_on": "2026-12-03"
+      },
+      "SHP-CLINICPLUS-1": {
+        "sku_id": "SHP-CLINICPLUS-1",
+        "times_ordered": 4,
+        "median_qty_pieces": 14400,
+        "max_qty_pieces": 28800,
+        "last_ordered_on": "2026-11-13"
+      },
+      "BIS-PARLEGGOLD-10": {
+        "sku_id": "BIS-PARLEGGOLD-10",
+        "times_ordered": 3,
+        "median_qty_pieces": 300,
+        "max_qty_pieces": 600,
+        "last_ordered_on": "2026-11-30"
+      },
+      "SNK-HALDIRAM-NAVRATTAN-200": {
+        "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+        "times_ordered": 19,
+        "median_qty_pieces": 200,
+        "max_qty_pieces": 400,
+        "last_ordered_on": "2026-12-02"
+      },
+      "TPS-PEPSODENT-150": {
+        "sku_id": "TPS-PEPSODENT-150",
+        "times_ordered": 22,
+        "median_qty_pieces": 480,
+        "max_qty_pieces": 1440,
+        "last_ordered_on": "2026-11-14"
+      },
+      "SNK-LAYS-CLASSIC-10": {
+        "sku_id": "SNK-LAYS-CLASSIC-10",
+        "times_ordered": 4,
+        "median_qty_pieces": 480,
+        "max_qty_pieces": 960,
+        "last_ordered_on": "2026-11-17"
+      },
+      "DET-VIMBAR-10": {
+        "sku_id": "DET-VIMBAR-10",
+        "times_ordered": 16,
+        "median_qty_pieces": 1800,
+        "max_qty_pieces": 3600,
+        "last_ordered_on": "2026-11-21"
+      },
+      "AGB-CYCLE-WOODS-50": {
+        "sku_id": "AGB-CYCLE-WOODS-50",
+        "times_ordered": 24,
+        "median_qty_pieces": 1080,
+        "max_qty_pieces": 2160,
+        "last_ordered_on": "2026-11-16"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C027",
+    "items": {
+      "BIS-PARLEG-5": {
+        "sku_id": "BIS-PARLEG-5",
+        "times_ordered": 24,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-02"
+      },
+      "BIS-OREO-30": {
+        "sku_id": "BIS-OREO-30",
+        "times_ordered": 9,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-11-23"
+      },
+      "NDL-MAGGI-MASALA-280": {
+        "sku_id": "NDL-MAGGI-MASALA-280",
+        "times_ordered": 22,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-18"
+      },
+      "SNK-LAYS-CLASSIC-10": {
+        "sku_id": "SNK-LAYS-CLASSIC-10",
+        "times_ordered": 23,
+        "median_qty_pieces": 240,
+        "max_qty_pieces": 480,
+        "last_ordered_on": "2026-11-17"
+      },
+      "SNK-HALDIRAM-BHUJIA-400": {
+        "sku_id": "SNK-HALDIRAM-BHUJIA-400",
+        "times_ordered": 14,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 96,
+        "last_ordered_on": "2026-11-26"
+      },
+      "DET-SURFEXCEL-EW-1KG": {
+        "sku_id": "DET-SURFEXCEL-EW-1KG",
+        "times_ordered": 19,
+        "median_qty_pieces": 48,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-03"
+      },
+      "SOP-DETTOL-ORIGINAL-75": {
+        "sku_id": "SOP-DETTOL-ORIGINAL-75",
+        "times_ordered": 4,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-12-03"
+      },
+      "TPS-COLGATE-ST-200": {
+        "sku_id": "TPS-COLGATE-ST-200",
+        "times_ordered": 14,
+        "median_qty_pieces": 192,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-15"
+      },
+      "SHP-DOVE-3": {
+        "sku_id": "SHP-DOVE-3",
+        "times_ordered": 14,
+        "median_qty_pieces": 960,
+        "max_qty_pieces": 1920,
+        "last_ordered_on": "2026-11-22"
+      },
+      "OIL-SAFFOLA-GOLD-1L": {
+        "sku_id": "OIL-SAFFOLA-GOLD-1L",
+        "times_ordered": 3,
+        "median_qty_pieces": 50,
+        "max_qty_pieces": 100,
+        "last_ordered_on": "2026-11-11"
+      },
+      "STP-INDIAGATE-CLASSIC-5KG": {
+        "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+        "times_ordered": 23,
+        "median_qty_pieces": 8,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-10"
+      },
+      "TEA-TATA-PREMIUM-500": {
+        "sku_id": "TEA-TATA-PREMIUM-500",
+        "times_ordered": 24,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-12"
+      },
+      "SLT-TATA-SALTLITE-1KG": {
+        "sku_id": "SLT-TATA-SALTLITE-1KG",
+        "times_ordered": 14,
+        "median_qty_pieces": 40,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-12-03"
+      },
+      "BEV-COKE-2250": {
+        "sku_id": "BEV-COKE-2250",
+        "times_ordered": 4,
+        "median_qty_pieces": 18,
+        "max_qty_pieces": 36,
+        "last_ordered_on": "2026-11-30"
+      },
+      "CHO-KITKAT-10": {
+        "sku_id": "CHO-KITKAT-10",
+        "times_ordered": 7,
+        "median_qty_pieces": 1728,
+        "max_qty_pieces": 3456,
+        "last_ordered_on": "2026-11-24"
+      }
+    },
+    "learned_aliases": {}
+  },
+  {
+    "customer_id": "C028",
+    "items": {
+      "BIS-MARIELIGHT-10": {
+        "sku_id": "BIS-MARIELIGHT-10",
+        "times_ordered": 23,
+        "median_qty_pieces": 288,
+        "max_qty_pieces": 576,
+        "last_ordered_on": "2026-11-24"
+      },
+      "BIS-BOURBON-30": {
+        "sku_id": "BIS-BOURBON-30",
+        "times_ordered": 7,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 288,
+        "last_ordered_on": "2026-11-16"
+      },
+      "NDL-MAGGI-MASALA-840": {
+        "sku_id": "NDL-MAGGI-MASALA-840",
+        "times_ordered": 20,
+        "median_qty_pieces": 12,
+        "max_qty_pieces": 24,
+        "last_ordered_on": "2026-11-14"
+      },
+      "SNK-BIKAJI-BHUJIA-1KG": {
+        "sku_id": "SNK-BIKAJI-BHUJIA-1KG",
+        "times_ordered": 6,
+        "median_qty_pieces": 60,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-11-19"
+      },
+      "SNK-LAYS-MAGIC-20": {
+        "sku_id": "SNK-LAYS-MAGIC-20",
+        "times_ordered": 5,
+        "median_qty_pieces": 180,
+        "max_qty_pieces": 360,
+        "last_ordered_on": "2026-11-25"
+      },
+      "DET-TIDE-PLUS-1KG": {
+        "sku_id": "DET-TIDE-PLUS-1KG",
+        "times_ordered": 5,
+        "median_qty_pieces": 36,
+        "max_qty_pieces": 108,
+        "last_ordered_on": "2026-11-13"
+      },
+      "SOP-LUX-100": {
+        "sku_id": "SOP-LUX-100",
+        "times_ordered": 20,
+        "median_qty_pieces": 144,
+        "max_qty_pieces": 432,
+        "last_ordered_on": "2026-11-25"
+      },
+      "TPS-PEPSODENT-100": {
+        "sku_id": "TPS-PEPSODENT-100",
+        "times_ordered": 22,
+        "median_qty_pieces": 216,
+        "max_qty_pieces": 648,
+        "last_ordered_on": "2026-11-15"
+      },
+      "SHP-PANTENE-2": {
+        "sku_id": "SHP-PANTENE-2",
+        "times_ordered": 9,
+        "median_qty_pieces": 3200,
+        "max_qty_pieces": 9600,
+        "last_ordered_on": "2026-11-17"
+      },
+      "OIL-FORTUNE-SUNFLOWER-1L": {
+        "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+        "times_ordered": 23,
+        "median_qty_pieces": 40,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-11-07"
+      },
+      "STP-TATA-MOONG-1KG": {
+        "sku_id": "STP-TATA-MOONG-1KG",
+        "times_ordered": 7,
+        "median_qty_pieces": 40,
+        "max_qty_pieces": 120,
+        "last_ordered_on": "2026-11-18"
+      },
+      "TEA-REDLABEL-500": {
+        "sku_id": "TEA-REDLABEL-500",
+        "times_ordered": 19,
+        "median_qty_pieces": 96,
+        "max_qty_pieces": 192,
+        "last_ordered_on": "2026-11-27"
+      },
+      "SUG-DHAMPURE-1KG": {
+        "sku_id": "SUG-DHAMPURE-1KG",
+        "times_ordered": 15,
+        "median_qty_pieces": 40,
+        "max_qty_pieces": 80,
+        "last_ordered_on": "2026-11-14"
+      },
+      "BEV-MAAZA-600": {
+        "sku_id": "BEV-MAAZA-600",
+        "times_ordered": 15,
+        "median_qty_pieces": 72,
+        "max_qty_pieces": 144,
+        "last_ordered_on": "2026-11-21"
+      },
+      "CHO-DAIRYMILK-40": {
+        "sku_id": "CHO-DAIRYMILK-40",
+        "times_ordered": 22,
+        "median_qty_pieces": 432,
+        "max_qty_pieces": 1296,
+        "last_ordered_on": "2026-11-25"
+      }
+    },
+    "learned_aliases": {}
+  }
+]

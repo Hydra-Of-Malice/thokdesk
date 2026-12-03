@@ -1,0 +1,6284 @@
+{
+  "price_lists": [
+    {
+      "price_list_id": "PL-STD-RETAIL",
+      "name": "Standard retail",
+      "entries": [
+        {
+          "sku_id": "BIS-PARLEG-5",
+          "unit": "case",
+          "price_paise": 65350
+        },
+        {
+          "sku_id": "BIS-PARLEG-5",
+          "unit": "piece",
+          "price_paise": 456
+        },
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "case",
+          "price_paise": 64700
+        },
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "piece",
+          "price_paise": 903
+        },
+        {
+          "sku_id": "BIS-PARLEG-20",
+          "unit": "case",
+          "price_paise": 85000
+        },
+        {
+          "sku_id": "BIS-PARLEG-20",
+          "unit": "piece",
+          "price_paise": 1780
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "case",
+          "price_paise": 54250
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "piece",
+          "price_paise": 909
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "case",
+          "price_paise": 13000
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "piece",
+          "price_paise": 1074
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "case",
+          "price_paise": 63850
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "piece",
+          "price_paise": 891
+        },
+        {
+          "sku_id": "BIS-HIDESEEK-30",
+          "unit": "case",
+          "price_paise": 128250
+        },
+        {
+          "sku_id": "BIS-HIDESEEK-30",
+          "unit": "piece",
+          "price_paise": 2685
+        },
+        {
+          "sku_id": "BIS-2020-10",
+          "unit": "case",
+          "price_paise": 63950
+        },
+        {
+          "sku_id": "BIS-2020-10",
+          "unit": "piece",
+          "price_paise": 893
+        },
+        {
+          "sku_id": "BIS-GOODDAY-BUTTER-10",
+          "unit": "case",
+          "price_paise": 64700
+        },
+        {
+          "sku_id": "BIS-GOODDAY-BUTTER-10",
+          "unit": "piece",
+          "price_paise": 903
+        },
+        {
+          "sku_id": "BIS-GOODDAY-BUTTER-30",
+          "unit": "case",
+          "price_paise": 97050
+        },
+        {
+          "sku_id": "BIS-GOODDAY-BUTTER-30",
+          "unit": "piece",
+          "price_paise": 2709
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "case",
+          "price_paise": 64050
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "piece",
+          "price_paise": 894
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-10",
+          "unit": "case",
+          "price_paise": 64100
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-10",
+          "unit": "piece",
+          "price_paise": 895
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "case",
+          "price_paise": 97700
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "piece",
+          "price_paise": 2728
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "case",
+          "price_paise": 64500
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "piece",
+          "price_paise": 450
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "case",
+          "price_paise": 64500
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "piece",
+          "price_paise": 900
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "case",
+          "price_paise": 130150
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "piece",
+          "price_paise": 2725
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "case",
+          "price_paise": 65050
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "piece",
+          "price_paise": 908
+        },
+        {
+          "sku_id": "BIS-NICETIME-10",
+          "unit": "case",
+          "price_paise": 64600
+        },
+        {
+          "sku_id": "BIS-NICETIME-10",
+          "unit": "piece",
+          "price_paise": 902
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "case",
+          "price_paise": 128600
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "piece",
+          "price_paise": 2693
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "case",
+          "price_paise": 65500
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "piece",
+          "price_paise": 914
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "case",
+          "price_paise": 63700
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "piece",
+          "price_paise": 889
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "case",
+          "price_paise": 126850
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "piece",
+          "price_paise": 2656
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-70",
+          "unit": "case",
+          "price_paise": 102700
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-70",
+          "unit": "piece",
+          "price_paise": 1075
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "case",
+          "price_paise": 104850
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "piece",
+          "price_paise": 2195
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "case",
+          "price_paise": 103300
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "piece",
+          "price_paise": 4325
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "case",
+          "price_paise": 74350
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "piece",
+          "price_paise": 12451
+        },
+        {
+          "sku_id": "NDL-MAGGI-ATTA-75",
+          "unit": "case",
+          "price_paise": 174600
+        },
+        {
+          "sku_id": "NDL-MAGGI-ATTA-75",
+          "unit": "piece",
+          "price_paise": 1828
+        },
+        {
+          "sku_id": "NDL-MAGGI-CHICKEN-71",
+          "unit": "case",
+          "price_paise": 131050
+        },
+        {
+          "sku_id": "NDL-MAGGI-CHICKEN-71",
+          "unit": "piece",
+          "price_paise": 1372
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "case",
+          "price_paise": 103950
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "piece",
+          "price_paise": 1088
+        },
+        {
+          "sku_id": "NDL-TOPRAMEN-CURRY-70",
+          "unit": "case",
+          "price_paise": 101900
+        },
+        {
+          "sku_id": "NDL-TOPRAMEN-CURRY-70",
+          "unit": "piece",
+          "price_paise": 1067
+        },
+        {
+          "sku_id": "NDL-CHINGS-SCHEZWAN-60",
+          "unit": "case",
+          "price_paise": 129050
+        },
+        {
+          "sku_id": "NDL-CHINGS-SCHEZWAN-60",
+          "unit": "piece",
+          "price_paise": 1351
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "case",
+          "price_paise": 50250
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "piece",
+          "price_paise": 421
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-10",
+          "unit": "case",
+          "price_paise": 50400
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-10",
+          "unit": "piece",
+          "price_paise": 844
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "case",
+          "price_paise": 61050
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "piece",
+          "price_paise": 1705
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "case",
+          "price_paise": 50450
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "piece",
+          "price_paise": 845
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-10",
+          "unit": "case",
+          "price_paise": 50250
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-10",
+          "unit": "piece",
+          "price_paise": 842
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "case",
+          "price_paise": 61550
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "piece",
+          "price_paise": 1719
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-10",
+          "unit": "case",
+          "price_paise": 50200
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-10",
+          "unit": "piece",
+          "price_paise": 841
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "case",
+          "price_paise": 60750
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "piece",
+          "price_paise": 1696
+        },
+        {
+          "sku_id": "SNK-LAYS-CREAMONION-10",
+          "unit": "case",
+          "price_paise": 50050
+        },
+        {
+          "sku_id": "SNK-LAYS-CREAMONION-10",
+          "unit": "piece",
+          "price_paise": 838
+        },
+        {
+          "sku_id": "SNK-UNCLECHIPPS-10",
+          "unit": "case",
+          "price_paise": 50750
+        },
+        {
+          "sku_id": "SNK-UNCLECHIPPS-10",
+          "unit": "piece",
+          "price_paise": 850
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "case",
+          "price_paise": 51100
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "piece",
+          "price_paise": 856
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-200",
+          "unit": "case",
+          "price_paise": 186150
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-200",
+          "unit": "piece",
+          "price_paise": 4677
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-400",
+          "unit": "case",
+          "price_paise": 214350
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-400",
+          "unit": "piece",
+          "price_paise": 8977
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-1KG",
+          "unit": "case",
+          "price_paise": 245800
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-1KG",
+          "unit": "piece",
+          "price_paise": 20587
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-MOONGDAL-200",
+          "unit": "case",
+          "price_paise": 186500
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-MOONGDAL-200",
+          "unit": "piece",
+          "price_paise": 4686
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "case",
+          "price_paise": 183650
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "piece",
+          "price_paise": 4614
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "case",
+          "price_paise": 172050
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "piece",
+          "price_paise": 4323
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-1KG",
+          "unit": "case",
+          "price_paise": 230050
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-1KG",
+          "unit": "piece",
+          "price_paise": 19269
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "case",
+          "price_paise": 554650
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "piece",
+          "price_paise": 871
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-20",
+          "unit": "case",
+          "price_paise": 628300
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-20",
+          "unit": "piece",
+          "price_paise": 1754
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "case",
+          "price_paise": 749450
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "piece",
+          "price_paise": 3487
+        },
+        {
+          "sku_id": "CHO-5STAR-5",
+          "unit": "case",
+          "price_paise": 424100
+        },
+        {
+          "sku_id": "CHO-5STAR-5",
+          "unit": "piece",
+          "price_paise": 444
+        },
+        {
+          "sku_id": "CHO-5STAR-10",
+          "unit": "case",
+          "price_paise": 554650
+        },
+        {
+          "sku_id": "CHO-5STAR-10",
+          "unit": "piece",
+          "price_paise": 871
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "case",
+          "price_paise": 504350
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "piece",
+          "price_paise": 880
+        },
+        {
+          "sku_id": "CHO-KITKAT-20",
+          "unit": "case",
+          "price_paise": 512100
+        },
+        {
+          "sku_id": "CHO-KITKAT-20",
+          "unit": "piece",
+          "price_paise": 1787
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "case",
+          "price_paise": 423150
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "piece",
+          "price_paise": 443
+        },
+        {
+          "sku_id": "CHO-MUNCH-10",
+          "unit": "case",
+          "price_paise": 555300
+        },
+        {
+          "sku_id": "CHO-MUNCH-10",
+          "unit": "piece",
+          "price_paise": 872
+        },
+        {
+          "sku_id": "CHO-PERK-5",
+          "unit": "case",
+          "price_paise": 416450
+        },
+        {
+          "sku_id": "CHO-PERK-5",
+          "unit": "piece",
+          "price_paise": 436
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "case",
+          "price_paise": 136650
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "piece",
+          "price_paise": 13735
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "case",
+          "price_paise": 261250
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "piece",
+          "price_paise": 65646
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "case",
+          "price_paise": 196250
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "piece",
+          "price_paise": 197251
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "case",
+          "price_paise": 162900
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "piece",
+          "price_paise": 16374
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "case",
+          "price_paise": 316400
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "piece",
+          "price_paise": 79492
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "case",
+          "price_paise": 182200
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "piece",
+          "price_paise": 18310
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "case",
+          "price_paise": 345400
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "piece",
+          "price_paise": 86778
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "case",
+          "price_paise": 161150
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "piece",
+          "price_paise": 16197
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "case",
+          "price_paise": 167700
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "piece",
+          "price_paise": 16854
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "case",
+          "price_paise": 150250
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "piece",
+          "price_paise": 15099
+        },
+        {
+          "sku_id": "OIL-DALDA-1L",
+          "unit": "case",
+          "price_paise": 143650
+        },
+        {
+          "sku_id": "OIL-DALDA-1L",
+          "unit": "piece",
+          "price_paise": 14439
+        },
+        {
+          "sku_id": "STP-AASHIRVAAD-ATTA-5KG",
+          "unit": "case",
+          "price_paise": 109050
+        },
+        {
+          "sku_id": "STP-AASHIRVAAD-ATTA-5KG",
+          "unit": "piece",
+          "price_paise": 27405
+        },
+        {
+          "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+          "unit": "case",
+          "price_paise": 100600
+        },
+        {
+          "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+          "unit": "piece",
+          "price_paise": 50565
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "case",
+          "price_paise": 99650
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "piece",
+          "price_paise": 25039
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "case",
+          "price_paise": 95150
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "piece",
+          "price_paise": 47807
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "case",
+          "price_paise": 212500
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "piece",
+          "price_paise": 21359
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "case",
+          "price_paise": 400900
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "piece",
+          "price_paise": 100731
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "case",
+          "price_paise": 170650
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "piece",
+          "price_paise": 42881
+        },
+        {
+          "sku_id": "STP-TATA-TOOR-1KG",
+          "unit": "case",
+          "price_paise": 175250
+        },
+        {
+          "sku_id": "STP-TATA-TOOR-1KG",
+          "unit": "piece",
+          "price_paise": 17612
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "case",
+          "price_paise": 155400
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "piece",
+          "price_paise": 15617
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "case",
+          "price_paise": 138200
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "piece",
+          "price_paise": 5787
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "case",
+          "price_paise": 134500
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "piece",
+          "price_paise": 11264
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "case",
+          "price_paise": 129700
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "piece",
+          "price_paise": 5431
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "case",
+          "price_paise": 616400
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "piece",
+          "price_paise": 12906
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-500",
+          "unit": "case",
+          "price_paise": 589700
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-500",
+          "unit": "piece",
+          "price_paise": 24695
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "case",
+          "price_paise": 589350
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "piece",
+          "price_paise": 49358
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "case",
+          "price_paise": 399800
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "piece",
+          "price_paise": 8371
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "case",
+          "price_paise": 592300
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "piece",
+          "price_paise": 12402
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "case",
+          "price_paise": 575650
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "piece",
+          "price_paise": 24106
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "case",
+          "price_paise": 802000
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "piece",
+          "price_paise": 16792
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "case",
+          "price_paise": 630200
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "piece",
+          "price_paise": 13195
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "case",
+          "price_paise": 63500
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "piece",
+          "price_paise": 2553
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "case",
+          "price_paise": 87150
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "piece",
+          "price_paise": 4379
+        },
+        {
+          "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+          "unit": "case",
+          "price_paise": 63350
+        },
+        {
+          "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+          "unit": "piece",
+          "price_paise": 2546
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "case",
+          "price_paise": 114600
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "piece",
+          "price_paise": 5759
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "case",
+          "price_paise": 108050
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "piece",
+          "price_paise": 27145
+        },
+        {
+          "sku_id": "SUG-DHAMPURE-1KG",
+          "unit": "case",
+          "price_paise": 125400
+        },
+        {
+          "sku_id": "SUG-DHAMPURE-1KG",
+          "unit": "piece",
+          "price_paise": 6302
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "case",
+          "price_paise": 41200
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "piece",
+          "price_paise": 1726
+        },
+        {
+          "sku_id": "BEV-THUMSUP-750",
+          "unit": "case",
+          "price_paise": 79950
+        },
+        {
+          "sku_id": "BEV-THUMSUP-750",
+          "unit": "piece",
+          "price_paise": 3348
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "case",
+          "price_paise": 50800
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "piece",
+          "price_paise": 8509
+        },
+        {
+          "sku_id": "BEV-COKE-750",
+          "unit": "case",
+          "price_paise": 81800
+        },
+        {
+          "sku_id": "BEV-COKE-750",
+          "unit": "piece",
+          "price_paise": 3426
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "case",
+          "price_paise": 50500
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "piece",
+          "price_paise": 8455
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "case",
+          "price_paise": 80900
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "piece",
+          "price_paise": 3388
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "case",
+          "price_paise": 80450
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "piece",
+          "price_paise": 3368
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "case",
+          "price_paise": 81550
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "piece",
+          "price_paise": 3414
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "case",
+          "price_paise": 34400
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "piece",
+          "price_paise": 864
+        },
+        {
+          "sku_id": "BEV-FROOTI-600",
+          "unit": "case",
+          "price_paise": 81750
+        },
+        {
+          "sku_id": "BEV-FROOTI-600",
+          "unit": "piece",
+          "price_paise": 3424
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "case",
+          "price_paise": 50550
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "piece",
+          "price_paise": 1694
+        },
+        {
+          "sku_id": "BEV-MAAZA-600",
+          "unit": "case",
+          "price_paise": 79900
+        },
+        {
+          "sku_id": "BEV-MAAZA-600",
+          "unit": "piece",
+          "price_paise": 3346
+        },
+        {
+          "sku_id": "BEV-REAL-MIXED-1L",
+          "unit": "case",
+          "price_paise": 121250
+        },
+        {
+          "sku_id": "BEV-REAL-MIXED-1L",
+          "unit": "piece",
+          "price_paise": 10156
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "case",
+          "price_paise": 154450
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "piece",
+          "price_paise": 6468
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-1KG",
+          "unit": "case",
+          "price_paise": 149050
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-1KG",
+          "unit": "piece",
+          "price_paise": 12484
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-1KG",
+          "unit": "case",
+          "price_paise": 134900
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-1KG",
+          "unit": "piece",
+          "price_paise": 11297
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "case",
+          "price_paise": 137550
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "piece",
+          "price_paise": 5760
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "case",
+          "price_paise": 93850
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "piece",
+          "price_paise": 6288
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "case",
+          "price_paise": 95650
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "piece",
+          "price_paise": 3205
+        },
+        {
+          "sku_id": "DET-GHADI-1KG",
+          "unit": "case",
+          "price_paise": 65600
+        },
+        {
+          "sku_id": "DET-GHADI-1KG",
+          "unit": "piece",
+          "price_paise": 5493
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "case",
+          "price_paise": 93050
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "piece",
+          "price_paise": 7792
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "case",
+          "price_paise": 86250
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "piece",
+          "price_paise": 2167
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "case",
+          "price_paise": 88250
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "piece",
+          "price_paise": 887
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "case",
+          "price_paise": 106400
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "piece",
+          "price_paise": 1782
+        },
+        {
+          "sku_id": "DET-VIMBAR-10",
+          "unit": "case",
+          "price_paise": 108050
+        },
+        {
+          "sku_id": "DET-VIMBAR-10",
+          "unit": "piece",
+          "price_paise": 905
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "case",
+          "price_paise": 124100
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "piece",
+          "price_paise": 866
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-100",
+          "unit": "case",
+          "price_paise": 218950
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-100",
+          "unit": "piece",
+          "price_paise": 3056
+        },
+        {
+          "sku_id": "SOP-LUX-10",
+          "unit": "case",
+          "price_paise": 127500
+        },
+        {
+          "sku_id": "SOP-LUX-10",
+          "unit": "piece",
+          "price_paise": 890
+        },
+        {
+          "sku_id": "SOP-LUX-100",
+          "unit": "case",
+          "price_paise": 236900
+        },
+        {
+          "sku_id": "SOP-LUX-100",
+          "unit": "piece",
+          "price_paise": 3307
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "case",
+          "price_paise": 252750
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "piece",
+          "price_paise": 3528
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-125",
+          "unit": "case",
+          "price_paise": 264800
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-125",
+          "unit": "piece",
+          "price_paise": 5544
+        },
+        {
+          "sku_id": "SOP-DETTOL-COOL-75",
+          "unit": "case",
+          "price_paise": 249300
+        },
+        {
+          "sku_id": "SOP-DETTOL-COOL-75",
+          "unit": "piece",
+          "price_paise": 3480
+        },
+        {
+          "sku_id": "SOP-DETTOL-COOL-125",
+          "unit": "case",
+          "price_paise": 259500
+        },
+        {
+          "sku_id": "SOP-DETTOL-COOL-125",
+          "unit": "piece",
+          "price_paise": 5433
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "case",
+          "price_paise": 230300
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "piece",
+          "price_paise": 3215
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "case",
+          "price_paise": 248000
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "piece",
+          "price_paise": 3462
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "case",
+          "price_paise": 229900
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "piece",
+          "price_paise": 3209
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "case",
+          "price_paise": 125250
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "piece",
+          "price_paise": 874
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "case",
+          "price_paise": 236850
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "piece",
+          "price_paise": 3306
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-10",
+          "unit": "case",
+          "price_paise": 124650
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-10",
+          "unit": "piece",
+          "price_paise": 870
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-100",
+          "unit": "case",
+          "price_paise": 363450
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-100",
+          "unit": "piece",
+          "price_paise": 5073
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-200",
+          "unit": "case",
+          "price_paise": 457600
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-200",
+          "unit": "piece",
+          "price_paise": 9581
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "case",
+          "price_paise": 416250
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "piece",
+          "price_paise": 5810
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "case",
+          "price_paise": 329350
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "piece",
+          "price_paise": 4597
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "case",
+          "price_paise": 325450
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "piece",
+          "price_paise": 6814
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "case",
+          "price_paise": 342600
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "piece",
+          "price_paise": 4782
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "case",
+          "price_paise": 401500
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "piece",
+          "price_paise": 8407
+        },
+        {
+          "sku_id": "TPS-DABURRED-100",
+          "unit": "case",
+          "price_paise": 371450
+        },
+        {
+          "sku_id": "TPS-DABURRED-100",
+          "unit": "piece",
+          "price_paise": 5185
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "case",
+          "price_paise": 459500
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "piece",
+          "price_paise": 9621
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-1",
+          "unit": "case",
+          "price_paise": 81200
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-1",
+          "unit": "piece",
+          "price_paise": 85
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "case",
+          "price_paise": 106350
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "piece",
+          "price_paise": 167
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "case",
+          "price_paise": 107600
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "piece",
+          "price_paise": 169
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "case",
+          "price_paise": 109550
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "piece",
+          "price_paise": 172
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "case",
+          "price_paise": 108900
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "piece",
+          "price_paise": 171
+        },
+        {
+          "sku_id": "SHP-CHIK-1",
+          "unit": "case",
+          "price_paise": 102700
+        },
+        {
+          "sku_id": "SHP-CHIK-1",
+          "unit": "piece",
+          "price_paise": 86
+        },
+        {
+          "sku_id": "SHP-DOVE-3",
+          "unit": "case",
+          "price_paise": 121300
+        },
+        {
+          "sku_id": "SHP-DOVE-3",
+          "unit": "piece",
+          "price_paise": 254
+        },
+        {
+          "sku_id": "SHP-PANTENE-2",
+          "unit": "case",
+          "price_paise": 107600
+        },
+        {
+          "sku_id": "SHP-PANTENE-2",
+          "unit": "piece",
+          "price_paise": 169
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "case",
+          "price_paise": 178400
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "piece",
+          "price_paise": 747
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "case",
+          "price_paise": 270100
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "piece",
+          "price_paise": 3770
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-10",
+          "unit": "case",
+          "price_paise": 181250
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-10",
+          "unit": "piece",
+          "price_paise": 759
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "case",
+          "price_paise": 213850
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "piece",
+          "price_paise": 2239
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "case",
+          "price_paise": 177900
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "piece",
+          "price_paise": 745
+        }
+      ],
+      "slabs": [
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 64200
+        },
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63900
+        },
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 63400
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 53850
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 53550
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 53150
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 12850
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 12750
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 12650
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 63350
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63050
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62550
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 63550
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63250
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62750
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 96950
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 96500
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 95750
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 64000
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63700
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 63200
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 64000
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63700
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 63200
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 129150
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 128500
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 127550
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 64550
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 64250
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 63750
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 127650
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 127000
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 126050
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 65000
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 64700
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 64200
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 63200
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 62900
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62450
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 125900
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 125250
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 124300
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 104050
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 103550
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 102750
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 102550
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 102000
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 101250
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 73800
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 73400
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 72850
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 103150
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 102650
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 101850
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 49850
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49600
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49250
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 60600
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 60300
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 59850
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 50050
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49800
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49450
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 61100
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 60800
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 60300
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 60300
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 60000
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 59550
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 50700
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 50450
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 50100
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 182250
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 181350
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 180000
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 170750
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 169900
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 168600
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 550500
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 547700
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 543550
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 743850
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 740100
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 734450
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 500550
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 498050
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 494250
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 420000
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 417850
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 414700
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 135650
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 134950
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 133900
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 259300
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 258000
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 256050
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 194800
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 193800
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 192350
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 161700
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 160850
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 159650
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 314050
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 312450
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 310050
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 180850
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 179900
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 178550
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 342800
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 341100
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 338500
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 159950
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 159150
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 157950
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 166450
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 165600
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 164350
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 149100
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 148350
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 147250
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 98900
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 98400
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 97650
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 94450
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 93950
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 93250
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 210900
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 209850
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 208250
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 397900
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 395900
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 392900
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 169350
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 168500
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 167250
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 154250
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 153450
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 152300
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 137150
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 136450
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 135450
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 133500
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 132800
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 131800
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 128750
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 128100
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 127100
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 611800
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 608700
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 604050
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 584950
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 582000
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 577550
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 396800
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 394800
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 391800
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 587850
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 584900
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 580450
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 571350
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 568450
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 564150
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 796000
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 792000
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 785950
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 625450
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 622300
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 617600
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 63000
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 62700
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62250
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 86500
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 86050
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 85400
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 113750
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 113150
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 112300
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 107250
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 106700
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 105900
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 40900
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 40700
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 40400
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 50400
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 50150
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49800
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 50100
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49850
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49500
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 80300
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 79900
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 79300
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 79850
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 79450
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 78850
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 80950
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 80550
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 79900
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 34150
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 33950
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 33700
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 50150
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49900
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49550
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 153300
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 152500
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 151350
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 136500
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 135850
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 134800
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 93150
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 92700
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 91950
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 94950
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 94450
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 93750
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 92350
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 91900
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 91200
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 85600
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 85150
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 84550
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 87600
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 87150
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 86500
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 105600
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 105050
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 104250
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 123150
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 122550
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 121600
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 250850
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 249600
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 247700
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 228550
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 227400
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 225700
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 246150
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 244900
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 243050
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 228200
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 227050
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 225300
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 124300
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 123700
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 122750
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 235050
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 233900
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 232100
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 413150
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 411050
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 407950
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 326900
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 325250
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 322750
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 323000
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 321400
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 318950
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 340050
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 338300
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 335750
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 398500
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 396500
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 393450
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 456050
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 453750
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 450300
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 105550
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 105000
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 104200
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 106800
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 106250
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 105450
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 108750
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 108200
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 107350
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 108100
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 107550
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 106700
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 177050
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 176150
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 174850
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 268050
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 266700
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 264700
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 212250
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 211200
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 209550
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "case",
+          "min_qty": 10,
+          "price_paise": 176550
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 175700
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 174350
+        }
+      ]
+    },
+    {
+      "price_list_id": "PL-WHOLESALE",
+      "name": "Wholesale",
+      "entries": [
+        {
+          "sku_id": "BIS-PARLEG-5",
+          "unit": "case",
+          "price_paise": 64350
+        },
+        {
+          "sku_id": "BIS-PARLEG-5",
+          "unit": "piece",
+          "price_paise": 449
+        },
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "case",
+          "price_paise": 63750
+        },
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "piece",
+          "price_paise": 889
+        },
+        {
+          "sku_id": "BIS-PARLEG-20",
+          "unit": "case",
+          "price_paise": 83750
+        },
+        {
+          "sku_id": "BIS-PARLEG-20",
+          "unit": "piece",
+          "price_paise": 1753
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "case",
+          "price_paise": 53450
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "piece",
+          "price_paise": 895
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "case",
+          "price_paise": 12800
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "piece",
+          "price_paise": 1057
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "case",
+          "price_paise": 62900
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "piece",
+          "price_paise": 877
+        },
+        {
+          "sku_id": "BIS-HIDESEEK-30",
+          "unit": "case",
+          "price_paise": 126350
+        },
+        {
+          "sku_id": "BIS-HIDESEEK-30",
+          "unit": "piece",
+          "price_paise": 2644
+        },
+        {
+          "sku_id": "BIS-2020-10",
+          "unit": "case",
+          "price_paise": 63000
+        },
+        {
+          "sku_id": "BIS-2020-10",
+          "unit": "piece",
+          "price_paise": 879
+        },
+        {
+          "sku_id": "BIS-GOODDAY-BUTTER-10",
+          "unit": "case",
+          "price_paise": 63750
+        },
+        {
+          "sku_id": "BIS-GOODDAY-BUTTER-10",
+          "unit": "piece",
+          "price_paise": 889
+        },
+        {
+          "sku_id": "BIS-GOODDAY-BUTTER-30",
+          "unit": "case",
+          "price_paise": 95600
+        },
+        {
+          "sku_id": "BIS-GOODDAY-BUTTER-30",
+          "unit": "piece",
+          "price_paise": 2668
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "case",
+          "price_paise": 63100
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "piece",
+          "price_paise": 880
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-10",
+          "unit": "case",
+          "price_paise": 63150
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-10",
+          "unit": "piece",
+          "price_paise": 881
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "case",
+          "price_paise": 96250
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "piece",
+          "price_paise": 2687
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "case",
+          "price_paise": 63550
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "piece",
+          "price_paise": 443
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "case",
+          "price_paise": 63550
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "piece",
+          "price_paise": 886
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "case",
+          "price_paise": 128200
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "piece",
+          "price_paise": 2684
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "case",
+          "price_paise": 64050
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "piece",
+          "price_paise": 894
+        },
+        {
+          "sku_id": "BIS-NICETIME-10",
+          "unit": "case",
+          "price_paise": 63650
+        },
+        {
+          "sku_id": "BIS-NICETIME-10",
+          "unit": "piece",
+          "price_paise": 888
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "case",
+          "price_paise": 126650
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "piece",
+          "price_paise": 2652
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "case",
+          "price_paise": 64500
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "piece",
+          "price_paise": 900
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "case",
+          "price_paise": 62750
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "piece",
+          "price_paise": 875
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "case",
+          "price_paise": 124950
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "piece",
+          "price_paise": 2616
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-70",
+          "unit": "case",
+          "price_paise": 101150
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-70",
+          "unit": "piece",
+          "price_paise": 1058
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "case",
+          "price_paise": 103300
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "piece",
+          "price_paise": 2162
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "case",
+          "price_paise": 101750
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "piece",
+          "price_paise": 4260
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "case",
+          "price_paise": 73250
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "piece",
+          "price_paise": 12264
+        },
+        {
+          "sku_id": "NDL-MAGGI-ATTA-75",
+          "unit": "case",
+          "price_paise": 172000
+        },
+        {
+          "sku_id": "NDL-MAGGI-ATTA-75",
+          "unit": "piece",
+          "price_paise": 1800
+        },
+        {
+          "sku_id": "NDL-MAGGI-CHICKEN-71",
+          "unit": "case",
+          "price_paise": 129100
+        },
+        {
+          "sku_id": "NDL-MAGGI-CHICKEN-71",
+          "unit": "piece",
+          "price_paise": 1351
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "case",
+          "price_paise": 102400
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "piece",
+          "price_paise": 1071
+        },
+        {
+          "sku_id": "NDL-TOPRAMEN-CURRY-70",
+          "unit": "case",
+          "price_paise": 100350
+        },
+        {
+          "sku_id": "NDL-TOPRAMEN-CURRY-70",
+          "unit": "piece",
+          "price_paise": 1050
+        },
+        {
+          "sku_id": "NDL-CHINGS-SCHEZWAN-60",
+          "unit": "case",
+          "price_paise": 127100
+        },
+        {
+          "sku_id": "NDL-CHINGS-SCHEZWAN-60",
+          "unit": "piece",
+          "price_paise": 1330
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "case",
+          "price_paise": 49500
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "piece",
+          "price_paise": 414
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-10",
+          "unit": "case",
+          "price_paise": 49650
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-10",
+          "unit": "piece",
+          "price_paise": 831
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "case",
+          "price_paise": 60150
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "piece",
+          "price_paise": 1679
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "case",
+          "price_paise": 49700
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "piece",
+          "price_paise": 832
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-10",
+          "unit": "case",
+          "price_paise": 49500
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-10",
+          "unit": "piece",
+          "price_paise": 829
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "case",
+          "price_paise": 60650
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "piece",
+          "price_paise": 1693
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-10",
+          "unit": "case",
+          "price_paise": 49450
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-10",
+          "unit": "piece",
+          "price_paise": 828
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "case",
+          "price_paise": 59850
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "piece",
+          "price_paise": 1670
+        },
+        {
+          "sku_id": "SNK-LAYS-CREAMONION-10",
+          "unit": "case",
+          "price_paise": 49300
+        },
+        {
+          "sku_id": "SNK-LAYS-CREAMONION-10",
+          "unit": "piece",
+          "price_paise": 825
+        },
+        {
+          "sku_id": "SNK-UNCLECHIPPS-10",
+          "unit": "case",
+          "price_paise": 50000
+        },
+        {
+          "sku_id": "SNK-UNCLECHIPPS-10",
+          "unit": "piece",
+          "price_paise": 837
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "case",
+          "price_paise": 50350
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "piece",
+          "price_paise": 843
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-200",
+          "unit": "case",
+          "price_paise": 183350
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-200",
+          "unit": "piece",
+          "price_paise": 4606
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-400",
+          "unit": "case",
+          "price_paise": 211150
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-400",
+          "unit": "piece",
+          "price_paise": 8842
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-1KG",
+          "unit": "case",
+          "price_paise": 242100
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-BHUJIA-1KG",
+          "unit": "piece",
+          "price_paise": 20278
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-MOONGDAL-200",
+          "unit": "case",
+          "price_paise": 183700
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-MOONGDAL-200",
+          "unit": "piece",
+          "price_paise": 4615
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "case",
+          "price_paise": 180900
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "piece",
+          "price_paise": 4544
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "case",
+          "price_paise": 169450
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "piece",
+          "price_paise": 4258
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-1KG",
+          "unit": "case",
+          "price_paise": 226600
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-1KG",
+          "unit": "piece",
+          "price_paise": 18979
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "case",
+          "price_paise": 546350
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "piece",
+          "price_paise": 857
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-20",
+          "unit": "case",
+          "price_paise": 618900
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-20",
+          "unit": "piece",
+          "price_paise": 1727
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "case",
+          "price_paise": 738200
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "piece",
+          "price_paise": 3434
+        },
+        {
+          "sku_id": "CHO-5STAR-5",
+          "unit": "case",
+          "price_paise": 417750
+        },
+        {
+          "sku_id": "CHO-5STAR-5",
+          "unit": "piece",
+          "price_paise": 437
+        },
+        {
+          "sku_id": "CHO-5STAR-10",
+          "unit": "case",
+          "price_paise": 546350
+        },
+        {
+          "sku_id": "CHO-5STAR-10",
+          "unit": "piece",
+          "price_paise": 857
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "case",
+          "price_paise": 496800
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "piece",
+          "price_paise": 866
+        },
+        {
+          "sku_id": "CHO-KITKAT-20",
+          "unit": "case",
+          "price_paise": 504400
+        },
+        {
+          "sku_id": "CHO-KITKAT-20",
+          "unit": "piece",
+          "price_paise": 1760
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "case",
+          "price_paise": 416800
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "piece",
+          "price_paise": 436
+        },
+        {
+          "sku_id": "CHO-MUNCH-10",
+          "unit": "case",
+          "price_paise": 546950
+        },
+        {
+          "sku_id": "CHO-MUNCH-10",
+          "unit": "piece",
+          "price_paise": 858
+        },
+        {
+          "sku_id": "CHO-PERK-5",
+          "unit": "case",
+          "price_paise": 410200
+        },
+        {
+          "sku_id": "CHO-PERK-5",
+          "unit": "piece",
+          "price_paise": 429
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "case",
+          "price_paise": 134600
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "piece",
+          "price_paise": 13528
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "case",
+          "price_paise": 257350
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "piece",
+          "price_paise": 64661
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "case",
+          "price_paise": 193300
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "piece",
+          "price_paise": 194292
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "case",
+          "price_paise": 160450
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "piece",
+          "price_paise": 16128
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "case",
+          "price_paise": 311650
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "piece",
+          "price_paise": 78299
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "case",
+          "price_paise": 179450
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "piece",
+          "price_paise": 18035
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "case",
+          "price_paise": 340200
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "piece",
+          "price_paise": 85476
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "case",
+          "price_paise": 158750
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "piece",
+          "price_paise": 15954
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "case",
+          "price_paise": 165200
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "piece",
+          "price_paise": 16601
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "case",
+          "price_paise": 148000
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "piece",
+          "price_paise": 14872
+        },
+        {
+          "sku_id": "OIL-DALDA-1L",
+          "unit": "case",
+          "price_paise": 141500
+        },
+        {
+          "sku_id": "OIL-DALDA-1L",
+          "unit": "piece",
+          "price_paise": 14222
+        },
+        {
+          "sku_id": "STP-AASHIRVAAD-ATTA-5KG",
+          "unit": "case",
+          "price_paise": 107400
+        },
+        {
+          "sku_id": "STP-AASHIRVAAD-ATTA-5KG",
+          "unit": "piece",
+          "price_paise": 26993
+        },
+        {
+          "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+          "unit": "case",
+          "price_paise": 99100
+        },
+        {
+          "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+          "unit": "piece",
+          "price_paise": 49806
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "case",
+          "price_paise": 98150
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "piece",
+          "price_paise": 24663
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "case",
+          "price_paise": 93700
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "piece",
+          "price_paise": 47089
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "case",
+          "price_paise": 209300
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "piece",
+          "price_paise": 21038
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "case",
+          "price_paise": 394900
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "piece",
+          "price_paise": 99220
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "case",
+          "price_paise": 168100
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "piece",
+          "price_paise": 42237
+        },
+        {
+          "sku_id": "STP-TATA-TOOR-1KG",
+          "unit": "case",
+          "price_paise": 172600
+        },
+        {
+          "sku_id": "STP-TATA-TOOR-1KG",
+          "unit": "piece",
+          "price_paise": 17347
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "case",
+          "price_paise": 153050
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "piece",
+          "price_paise": 15382
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "case",
+          "price_paise": 136150
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "piece",
+          "price_paise": 5700
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "case",
+          "price_paise": 132500
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "piece",
+          "price_paise": 11095
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "case",
+          "price_paise": 127750
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "piece",
+          "price_paise": 5349
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "case",
+          "price_paise": 607150
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "piece",
+          "price_paise": 12712
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-500",
+          "unit": "case",
+          "price_paise": 580850
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-500",
+          "unit": "piece",
+          "price_paise": 24324
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "case",
+          "price_paise": 580500
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "piece",
+          "price_paise": 48617
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "case",
+          "price_paise": 393800
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "piece",
+          "price_paise": 8245
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "case",
+          "price_paise": 583400
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "piece",
+          "price_paise": 12215
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "case",
+          "price_paise": 567000
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "piece",
+          "price_paise": 23744
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "case",
+          "price_paise": 789950
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "piece",
+          "price_paise": 16540
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "case",
+          "price_paise": 620750
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "piece",
+          "price_paise": 12997
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "case",
+          "price_paise": 62550
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "piece",
+          "price_paise": 2514
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "case",
+          "price_paise": 85850
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "piece",
+          "price_paise": 4313
+        },
+        {
+          "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+          "unit": "case",
+          "price_paise": 62400
+        },
+        {
+          "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+          "unit": "piece",
+          "price_paise": 2507
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "case",
+          "price_paise": 112900
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "piece",
+          "price_paise": 5672
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "case",
+          "price_paise": 106450
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "piece",
+          "price_paise": 26737
+        },
+        {
+          "sku_id": "SUG-DHAMPURE-1KG",
+          "unit": "case",
+          "price_paise": 123500
+        },
+        {
+          "sku_id": "SUG-DHAMPURE-1KG",
+          "unit": "piece",
+          "price_paise": 6207
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "case",
+          "price_paise": 40600
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "piece",
+          "price_paise": 1700
+        },
+        {
+          "sku_id": "BEV-THUMSUP-750",
+          "unit": "case",
+          "price_paise": 78750
+        },
+        {
+          "sku_id": "BEV-THUMSUP-750",
+          "unit": "piece",
+          "price_paise": 3297
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "case",
+          "price_paise": 50050
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "piece",
+          "price_paise": 8381
+        },
+        {
+          "sku_id": "BEV-COKE-750",
+          "unit": "case",
+          "price_paise": 80550
+        },
+        {
+          "sku_id": "BEV-COKE-750",
+          "unit": "piece",
+          "price_paise": 3374
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "case",
+          "price_paise": 49750
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "piece",
+          "price_paise": 8328
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "case",
+          "price_paise": 79700
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "piece",
+          "price_paise": 3337
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "case",
+          "price_paise": 79250
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "piece",
+          "price_paise": 3317
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "case",
+          "price_paise": 80350
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "piece",
+          "price_paise": 3362
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "case",
+          "price_paise": 33900
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "piece",
+          "price_paise": 851
+        },
+        {
+          "sku_id": "BEV-FROOTI-600",
+          "unit": "case",
+          "price_paise": 80500
+        },
+        {
+          "sku_id": "BEV-FROOTI-600",
+          "unit": "piece",
+          "price_paise": 3372
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "case",
+          "price_paise": 49800
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "piece",
+          "price_paise": 1668
+        },
+        {
+          "sku_id": "BEV-MAAZA-600",
+          "unit": "case",
+          "price_paise": 78700
+        },
+        {
+          "sku_id": "BEV-MAAZA-600",
+          "unit": "piece",
+          "price_paise": 3295
+        },
+        {
+          "sku_id": "BEV-REAL-MIXED-1L",
+          "unit": "case",
+          "price_paise": 119450
+        },
+        {
+          "sku_id": "BEV-REAL-MIXED-1L",
+          "unit": "piece",
+          "price_paise": 10003
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "case",
+          "price_paise": 152150
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "piece",
+          "price_paise": 6370
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-1KG",
+          "unit": "case",
+          "price_paise": 146800
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-1KG",
+          "unit": "piece",
+          "price_paise": 12296
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-1KG",
+          "unit": "case",
+          "price_paise": 132900
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-1KG",
+          "unit": "piece",
+          "price_paise": 11127
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "case",
+          "price_paise": 135500
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "piece",
+          "price_paise": 5673
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "case",
+          "price_paise": 92450
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "piece",
+          "price_paise": 6193
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "case",
+          "price_paise": 94200
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "piece",
+          "price_paise": 3156
+        },
+        {
+          "sku_id": "DET-GHADI-1KG",
+          "unit": "case",
+          "price_paise": 64600
+        },
+        {
+          "sku_id": "DET-GHADI-1KG",
+          "unit": "piece",
+          "price_paise": 5410
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "case",
+          "price_paise": 91650
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "piece",
+          "price_paise": 7675
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "case",
+          "price_paise": 84950
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "piece",
+          "price_paise": 2134
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "case",
+          "price_paise": 86950
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "piece",
+          "price_paise": 873
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "case",
+          "price_paise": 104800
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "piece",
+          "price_paise": 1755
+        },
+        {
+          "sku_id": "DET-VIMBAR-10",
+          "unit": "case",
+          "price_paise": 106450
+        },
+        {
+          "sku_id": "DET-VIMBAR-10",
+          "unit": "piece",
+          "price_paise": 891
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "case",
+          "price_paise": 122250
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "piece",
+          "price_paise": 853
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-100",
+          "unit": "case",
+          "price_paise": 215650
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-100",
+          "unit": "piece",
+          "price_paise": 3010
+        },
+        {
+          "sku_id": "SOP-LUX-10",
+          "unit": "case",
+          "price_paise": 125600
+        },
+        {
+          "sku_id": "SOP-LUX-10",
+          "unit": "piece",
+          "price_paise": 876
+        },
+        {
+          "sku_id": "SOP-LUX-100",
+          "unit": "case",
+          "price_paise": 233350
+        },
+        {
+          "sku_id": "SOP-LUX-100",
+          "unit": "piece",
+          "price_paise": 3257
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "case",
+          "price_paise": 248950
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "piece",
+          "price_paise": 3475
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-125",
+          "unit": "case",
+          "price_paise": 260850
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-125",
+          "unit": "piece",
+          "price_paise": 5460
+        },
+        {
+          "sku_id": "SOP-DETTOL-COOL-75",
+          "unit": "case",
+          "price_paise": 245550
+        },
+        {
+          "sku_id": "SOP-DETTOL-COOL-75",
+          "unit": "piece",
+          "price_paise": 3427
+        },
+        {
+          "sku_id": "SOP-DETTOL-COOL-125",
+          "unit": "case",
+          "price_paise": 255600
+        },
+        {
+          "sku_id": "SOP-DETTOL-COOL-125",
+          "unit": "piece",
+          "price_paise": 5351
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "case",
+          "price_paise": 226850
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "piece",
+          "price_paise": 3166
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "case",
+          "price_paise": 244300
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "piece",
+          "price_paise": 3410
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "case",
+          "price_paise": 226450
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "piece",
+          "price_paise": 3160
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "case",
+          "price_paise": 123350
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "piece",
+          "price_paise": 860
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "case",
+          "price_paise": 233300
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "piece",
+          "price_paise": 3256
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-10",
+          "unit": "case",
+          "price_paise": 122800
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-10",
+          "unit": "piece",
+          "price_paise": 856
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-100",
+          "unit": "case",
+          "price_paise": 358000
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-100",
+          "unit": "piece",
+          "price_paise": 4996
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-200",
+          "unit": "case",
+          "price_paise": 450750
+        },
+        {
+          "sku_id": "TPS-COLGATE-ST-200",
+          "unit": "piece",
+          "price_paise": 9437
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "case",
+          "price_paise": 410000
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "piece",
+          "price_paise": 5722
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "case",
+          "price_paise": 324400
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "piece",
+          "price_paise": 4528
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "case",
+          "price_paise": 320550
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "piece",
+          "price_paise": 6711
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "case",
+          "price_paise": 337450
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "piece",
+          "price_paise": 4710
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "case",
+          "price_paise": 395500
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "piece",
+          "price_paise": 8280
+        },
+        {
+          "sku_id": "TPS-DABURRED-100",
+          "unit": "case",
+          "price_paise": 365900
+        },
+        {
+          "sku_id": "TPS-DABURRED-100",
+          "unit": "piece",
+          "price_paise": 5107
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "case",
+          "price_paise": 452600
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "piece",
+          "price_paise": 9476
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-1",
+          "unit": "case",
+          "price_paise": 80000
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-1",
+          "unit": "piece",
+          "price_paise": 83
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "case",
+          "price_paise": 104750
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "piece",
+          "price_paise": 164
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "case",
+          "price_paise": 106000
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "piece",
+          "price_paise": 166
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "case",
+          "price_paise": 107900
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "piece",
+          "price_paise": 169
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "case",
+          "price_paise": 107250
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "piece",
+          "price_paise": 168
+        },
+        {
+          "sku_id": "SHP-CHIK-1",
+          "unit": "case",
+          "price_paise": 101150
+        },
+        {
+          "sku_id": "SHP-CHIK-1",
+          "unit": "piece",
+          "price_paise": 84
+        },
+        {
+          "sku_id": "SHP-DOVE-3",
+          "unit": "case",
+          "price_paise": 119500
+        },
+        {
+          "sku_id": "SHP-DOVE-3",
+          "unit": "piece",
+          "price_paise": 250
+        },
+        {
+          "sku_id": "SHP-PANTENE-2",
+          "unit": "case",
+          "price_paise": 106000
+        },
+        {
+          "sku_id": "SHP-PANTENE-2",
+          "unit": "piece",
+          "price_paise": 166
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "case",
+          "price_paise": 175700
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "piece",
+          "price_paise": 735
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "case",
+          "price_paise": 266050
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "piece",
+          "price_paise": 3713
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-10",
+          "unit": "case",
+          "price_paise": 178550
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-10",
+          "unit": "piece",
+          "price_paise": 747
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "case",
+          "price_paise": 210650
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "piece",
+          "price_paise": 2205
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "case",
+          "price_paise": 175250
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "piece",
+          "price_paise": 733
+        }
+      ],
+      "slabs": [
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63250
+        },
+        {
+          "sku_id": "BIS-PARLEG-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62950
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 53050
+        },
+        {
+          "sku_id": "BIS-PARLEGGOLD-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 52800
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 12700
+        },
+        {
+          "sku_id": "BIS-MONACO-12",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 12650
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 62450
+        },
+        {
+          "sku_id": "BIS-KRACKJACK-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62100
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 62650
+        },
+        {
+          "sku_id": "BIS-GOODDAY-CASHEW-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62300
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 95550
+        },
+        {
+          "sku_id": "BIS-MARIEGOLD-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 95050
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63050
+        },
+        {
+          "sku_id": "BIS-TIGER-5",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62750
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63050
+        },
+        {
+          "sku_id": "BIS-BOURBON-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 62750
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 127250
+        },
+        {
+          "sku_id": "BIS-BOURBON-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 126600
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 63550
+        },
+        {
+          "sku_id": "BIS-5050-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 63250
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 125700
+        },
+        {
+          "sku_id": "BIS-DARKFANTASY-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 125050
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 64000
+        },
+        {
+          "sku_id": "BIS-MARIELIGHT-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 63700
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 62300
+        },
+        {
+          "sku_id": "BIS-OREO-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 61950
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 124000
+        },
+        {
+          "sku_id": "BIS-OREO-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 123400
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 102550
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-140",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 102000
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 101000
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-280",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 100500
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 72700
+        },
+        {
+          "sku_id": "NDL-MAGGI-MASALA-840",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 72350
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 101650
+        },
+        {
+          "sku_id": "NDL-YIPPEE-MASALA-70",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 101100
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49150
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-5",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 48900
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 59700
+        },
+        {
+          "sku_id": "SNK-KURKURE-MASALA-20",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 59400
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49350
+        },
+        {
+          "sku_id": "SNK-KURKURE-CHILLI-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49100
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 60200
+        },
+        {
+          "sku_id": "SNK-LAYS-CLASSIC-20",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 59900
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 59400
+        },
+        {
+          "sku_id": "SNK-LAYS-MAGIC-20",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 59100
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49950
+        },
+        {
+          "sku_id": "SNK-BINGO-MADANGLES-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49700
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 179550
+        },
+        {
+          "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 178650
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 168200
+        },
+        {
+          "sku_id": "SNK-BIKAJI-BHUJIA-200",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 167350
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 542250
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 539500
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 732650
+        },
+        {
+          "sku_id": "CHO-DAIRYMILK-40",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 728950
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 493050
+        },
+        {
+          "sku_id": "CHO-KITKAT-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 490600
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 413650
+        },
+        {
+          "sku_id": "CHO-MUNCH-5",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 411600
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 133600
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 132900
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 255400
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-5L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 254150
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 191850
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SOY-15L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 190900
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 159250
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 158450
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 309300
+        },
+        {
+          "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 307750
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 178100
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 177200
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 337650
+        },
+        {
+          "sku_id": "OIL-SAFFOLA-GOLD-5L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 335950
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 157550
+        },
+        {
+          "sku_id": "OIL-DHARA-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 156750
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 163950
+        },
+        {
+          "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 163150
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 146900
+        },
+        {
+          "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 146150
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 97400
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-5KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 96900
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 93000
+        },
+        {
+          "sku_id": "STP-FORTUNE-ATTA-10KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 92550
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 207750
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 206700
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 391950
+        },
+        {
+          "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 389950
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 166850
+        },
+        {
+          "sku_id": "STP-DAAWAT-ROZANA-5KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 166000
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 151900
+        },
+        {
+          "sku_id": "STP-TATA-MOONG-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 151150
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 135150
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 134450
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 131500
+        },
+        {
+          "sku_id": "STP-FORTUNE-BESAN-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 130850
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 126800
+        },
+        {
+          "sku_id": "STP-RAJDHANI-BESAN-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 126150
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 602600
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 599550
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 576150
+        },
+        {
+          "sku_id": "TEA-TATA-PREMIUM-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 573250
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 390850
+        },
+        {
+          "sku_id": "TEA-TATA-AGNI-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 388900
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 579000
+        },
+        {
+          "sku_id": "TEA-REDLABEL-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 576100
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 562750
+        },
+        {
+          "sku_id": "TEA-REDLABEL-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 559900
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 784050
+        },
+        {
+          "sku_id": "TEA-TAJMAHAL-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 780100
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 616100
+        },
+        {
+          "sku_id": "TEA-WAGHBAKRI-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 613000
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 62100
+        },
+        {
+          "sku_id": "SLT-TATA-SALT-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 61750
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 85200
+        },
+        {
+          "sku_id": "SLT-TATA-SALTLITE-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 84800
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 112050
+        },
+        {
+          "sku_id": "SUG-MADHUR-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 111500
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 105650
+        },
+        {
+          "sku_id": "SUG-MADHUR-5KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 105100
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 40300
+        },
+        {
+          "sku_id": "BEV-THUMSUP-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 40100
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49650
+        },
+        {
+          "sku_id": "BEV-THUMSUP-2250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49400
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49400
+        },
+        {
+          "sku_id": "BEV-COKE-2250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49150
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 79100
+        },
+        {
+          "sku_id": "BEV-SPRITE-750",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 78700
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 78650
+        },
+        {
+          "sku_id": "BEV-LIMCA-750",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 78250
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 79750
+        },
+        {
+          "sku_id": "BEV-MOUNTAINDEW-750",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 79350
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 33650
+        },
+        {
+          "sku_id": "BEV-FROOTI-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 33500
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 49450
+        },
+        {
+          "sku_id": "BEV-MAAZA-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 49200
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 151000
+        },
+        {
+          "sku_id": "DET-SURFEXCEL-EW-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 150250
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 134500
+        },
+        {
+          "sku_id": "DET-TIDE-PLUS-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 133800
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 91750
+        },
+        {
+          "sku_id": "DET-WHEEL-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 91300
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 93500
+        },
+        {
+          "sku_id": "DET-WHEEL-500",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 93000
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 90950
+        },
+        {
+          "sku_id": "DET-RIN-POWDER-1KG",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 90500
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 84300
+        },
+        {
+          "sku_id": "DET-RIN-BAR-250",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 83900
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 86300
+        },
+        {
+          "sku_id": "DET-WHEELBAR-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 85850
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 104000
+        },
+        {
+          "sku_id": "DET-VIMBAR-200",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 103500
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 121350
+        },
+        {
+          "sku_id": "SOP-LIFEBUOY-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 120700
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 247100
+        },
+        {
+          "sku_id": "SOP-DETTOL-ORIGINAL-75",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 245850
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 225150
+        },
+        {
+          "sku_id": "SOP-SANTOOR-SANDAL-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 224000
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 242450
+        },
+        {
+          "sku_id": "SOP-SANTOOR-WHITE-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 241250
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 224750
+        },
+        {
+          "sku_id": "SOP-CINTHOL-LIME-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 223600
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 122400
+        },
+        {
+          "sku_id": "SOP-GODREJNO1-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 121800
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 231550
+        },
+        {
+          "sku_id": "SOP-HAMAM-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 230400
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 406950
+        },
+        {
+          "sku_id": "TPS-COLGATE-MAXFRESH-80",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 404900
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 321950
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-100",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 320350
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 318150
+        },
+        {
+          "sku_id": "TPS-PEPSODENT-150",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 316550
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 334900
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-80",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 333250
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 392550
+        },
+        {
+          "sku_id": "TPS-CLOSEUP-150",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 390550
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 449200
+        },
+        {
+          "sku_id": "TPS-DABURRED-200",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 446950
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 103950
+        },
+        {
+          "sku_id": "SHP-CLINICPLUS-2",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 103450
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 105200
+        },
+        {
+          "sku_id": "SHP-SUNSILK-BLACK-2",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 104700
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 107100
+        },
+        {
+          "sku_id": "SHP-SUNSILK-PINK-2",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 106550
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 106450
+        },
+        {
+          "sku_id": "SHP-HEADSHOULDERS-2",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 105900
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 174400
+        },
+        {
+          "sku_id": "AGB-CYCLE-3IN1-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 173500
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 264050
+        },
+        {
+          "sku_id": "AGB-CYCLE-WOODS-50",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 262700
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 209050
+        },
+        {
+          "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 208000
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "case",
+          "min_qty": 50,
+          "price_paise": 173950
+        },
+        {
+          "sku_id": "AGB-ZEDBLACK-3IN1-10",
+          "unit": "case",
+          "min_qty": 100,
+          "price_paise": 173050
+        }
+      ]
+    }
+  ],
+  "overrides": [
+    {
+      "customer_id": "C001",
+      "sku_id": "DET-SURFEXCEL-EW-1KG",
+      "unit": "case",
+      "price_paise": 147550,
+      "valid_until": "2027-01-31"
+    },
+    {
+      "customer_id": "C001",
+      "sku_id": "OIL-FORTUNE-SOY-1L",
+      "unit": "case",
+      "price_paise": 135300,
+      "valid_until": "2027-01-31"
+    },
+    {
+      "customer_id": "C005",
+      "sku_id": "TEA-TATA-PREMIUM-500",
+      "unit": "case",
+      "price_paise": 583800,
+      "valid_until": "2027-01-15"
+    },
+    {
+      "customer_id": "C006",
+      "sku_id": "BEV-COKE-750",
+      "unit": "case",
+      "price_paise": 81000,
+      "valid_until": "2027-01-31"
+    },
+    {
+      "customer_id": "C008",
+      "sku_id": "DET-TIDE-PLUS-1KG",
+      "unit": "case",
+      "price_paise": 133550,
+      "valid_until": "2026-11-30"
+    },
+    {
+      "customer_id": "C012",
+      "sku_id": "BIS-MONACO-12",
+      "unit": "case",
+      "price_paise": 12850,
+      "valid_until": "2027-01-31"
+    },
+    {
+      "customer_id": "C019",
+      "sku_id": "SNK-HALDIRAM-BHUJIA-1KG",
+      "unit": "case",
+      "price_paise": 243350,
+      "valid_until": "2027-02-28"
+    },
+    {
+      "customer_id": "C025",
+      "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+      "unit": "case",
+      "price_paise": 98100,
+      "valid_until": "2027-02-28"
+    }
+  ],
+  "moqs": [
+    {
+      "sku_id": "BIS-PARLEG-5",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-PARLEG-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-PARLEGGOLD-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-MONACO-12",
+      "unit": "case",
+      "min_qty": 5
+    },
+    {
+      "sku_id": "BIS-KRACKJACK-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-2020-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-GOODDAY-BUTTER-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-GOODDAY-CASHEW-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-MARIEGOLD-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-TIGER-5",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-BOURBON-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-5050-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-NICETIME-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-MARIELIGHT-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BIS-OREO-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-THUMSUP-250",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-THUMSUP-750",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-THUMSUP-2250",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-COKE-750",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-COKE-2250",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-SPRITE-750",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-LIMCA-750",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-MOUNTAINDEW-750",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-FROOTI-10",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-FROOTI-600",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-MAAZA-250",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-MAAZA-600",
+      "unit": "case",
+      "min_qty": 2
+    },
+    {
+      "sku_id": "BEV-REAL-MIXED-1L",
+      "unit": "case",
+      "min_qty": 2
+    }
+  ],
+  "policy": {
+    "agent_band_bp": 100,
+    "agent_conditions": [
+      "upi_on_delivery",
+      "full_case_quantity"
+    ],
+    "mov_paise_by_tier": {
+      "retailer": 300000,
+      "wholesaler": 1000000,
+      "modern_trade": 500000
+    },
+    "offer_validity_hours": 24,
+    "max_negotiation_rounds": 3
+  }
+}

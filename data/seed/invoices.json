@@ -1,0 +1,690 @@
+[
+  {
+    "invoice_id": "INV-2627-0001",
+    "customer_id": "C030",
+    "issued_on": "2026-08-09",
+    "due_on": "2026-08-09",
+    "amount_paise": 2750000,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0002",
+    "customer_id": "C013",
+    "issued_on": "2026-09-25",
+    "due_on": "2026-10-09",
+    "amount_paise": 2747200,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0003",
+    "customer_id": "C027",
+    "issued_on": "2026-09-30",
+    "due_on": "2026-10-30",
+    "amount_paise": 4914100,
+    "paid_paise": 4914100
+  },
+  {
+    "invoice_id": "INV-2627-0004",
+    "customer_id": "C027",
+    "issued_on": "2026-10-01",
+    "due_on": "2026-10-31",
+    "amount_paise": 2956600,
+    "paid_paise": 2956600
+  },
+  {
+    "invoice_id": "INV-2627-0005",
+    "customer_id": "C018",
+    "issued_on": "2026-10-05",
+    "due_on": "2026-10-19",
+    "amount_paise": 2750000,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0006",
+    "customer_id": "C003",
+    "issued_on": "2026-10-07",
+    "due_on": "2026-10-14",
+    "amount_paise": 1165600,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0007",
+    "customer_id": "C005",
+    "issued_on": "2026-10-10",
+    "due_on": "2026-10-31",
+    "amount_paise": 688000,
+    "paid_paise": 688000
+  },
+  {
+    "invoice_id": "INV-2627-0008",
+    "customer_id": "C007",
+    "issued_on": "2026-10-12",
+    "due_on": "2026-10-26",
+    "amount_paise": 3800000,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0009",
+    "customer_id": "C015",
+    "issued_on": "2026-10-12",
+    "due_on": "2026-11-02",
+    "amount_paise": 1523800,
+    "paid_paise": 1523800
+  },
+  {
+    "invoice_id": "INV-2627-0010",
+    "customer_id": "C025",
+    "issued_on": "2026-10-12",
+    "due_on": "2026-11-02",
+    "amount_paise": 5254600,
+    "paid_paise": 5254600
+  },
+  {
+    "invoice_id": "INV-2627-0011",
+    "customer_id": "C001",
+    "issued_on": "2026-10-14",
+    "due_on": "2026-10-28",
+    "amount_paise": 1219200,
+    "paid_paise": 1219200
+  },
+  {
+    "invoice_id": "INV-2627-0012",
+    "customer_id": "C015",
+    "issued_on": "2026-10-17",
+    "due_on": "2026-11-07",
+    "amount_paise": 1258900,
+    "paid_paise": 1258900
+  },
+  {
+    "invoice_id": "INV-2627-0013",
+    "customer_id": "C002",
+    "issued_on": "2026-10-18",
+    "due_on": "2026-11-01",
+    "amount_paise": 1486500,
+    "paid_paise": 1486500
+  },
+  {
+    "invoice_id": "INV-2627-0014",
+    "customer_id": "C028",
+    "issued_on": "2026-10-19",
+    "due_on": "2026-11-18",
+    "amount_paise": 2513700,
+    "paid_paise": 2513700
+  },
+  {
+    "invoice_id": "INV-2627-0015",
+    "customer_id": "C022",
+    "issued_on": "2026-10-21",
+    "due_on": "2026-11-04",
+    "amount_paise": 1244100,
+    "paid_paise": 1244100
+  },
+  {
+    "invoice_id": "INV-2627-0016",
+    "customer_id": "C011",
+    "issued_on": "2026-10-22",
+    "due_on": "2026-10-29",
+    "amount_paise": 988400,
+    "paid_paise": 988400
+  },
+  {
+    "invoice_id": "INV-2627-0017",
+    "customer_id": "C014",
+    "issued_on": "2026-10-22",
+    "due_on": "2026-10-29",
+    "amount_paise": 481400,
+    "paid_paise": 481400
+  },
+  {
+    "invoice_id": "INV-2627-0018",
+    "customer_id": "C019",
+    "issued_on": "2026-10-22",
+    "due_on": "2026-11-12",
+    "amount_paise": 803300,
+    "paid_paise": 803300
+  },
+  {
+    "invoice_id": "INV-2627-0019",
+    "customer_id": "C023",
+    "issued_on": "2026-10-22",
+    "due_on": "2026-11-05",
+    "amount_paise": 644400,
+    "paid_paise": 644400
+  },
+  {
+    "invoice_id": "INV-2627-0020",
+    "customer_id": "C003",
+    "issued_on": "2026-10-23",
+    "due_on": "2026-10-30",
+    "amount_paise": 1329900,
+    "paid_paise": 1329900
+  },
+  {
+    "invoice_id": "INV-2627-0021",
+    "customer_id": "C004",
+    "issued_on": "2026-10-23",
+    "due_on": "2026-10-30",
+    "amount_paise": 480200,
+    "paid_paise": 480200
+  },
+  {
+    "invoice_id": "INV-2627-0022",
+    "customer_id": "C003",
+    "issued_on": "2026-10-24",
+    "due_on": "2026-10-31",
+    "amount_paise": 875000,
+    "paid_paise": 875000
+  },
+  {
+    "invoice_id": "INV-2627-0023",
+    "customer_id": "C024",
+    "issued_on": "2026-10-24",
+    "due_on": "2026-11-07",
+    "amount_paise": 745100,
+    "paid_paise": 745100
+  },
+  {
+    "invoice_id": "INV-2627-0024",
+    "customer_id": "C026",
+    "issued_on": "2026-10-26",
+    "due_on": "2026-11-25",
+    "amount_paise": 8981900,
+    "paid_paise": 8981900
+  },
+  {
+    "invoice_id": "INV-2627-0025",
+    "customer_id": "C026",
+    "issued_on": "2026-10-26",
+    "due_on": "2026-11-25",
+    "amount_paise": 7880400,
+    "paid_paise": 7880400
+  },
+  {
+    "invoice_id": "INV-2627-0026",
+    "customer_id": "C001",
+    "issued_on": "2026-10-27",
+    "due_on": "2026-11-10",
+    "amount_paise": 1559500,
+    "paid_paise": 1559500
+  },
+  {
+    "invoice_id": "INV-2627-0027",
+    "customer_id": "C018",
+    "issued_on": "2026-10-27",
+    "due_on": "2026-11-10",
+    "amount_paise": 1025800,
+    "paid_paise": 1025800
+  },
+  {
+    "invoice_id": "INV-2627-0028",
+    "customer_id": "C019",
+    "issued_on": "2026-10-27",
+    "due_on": "2026-11-17",
+    "amount_paise": 805600,
+    "paid_paise": 805600
+  },
+  {
+    "invoice_id": "INV-2627-0029",
+    "customer_id": "C028",
+    "issued_on": "2026-10-27",
+    "due_on": "2026-11-26",
+    "amount_paise": 5981700,
+    "paid_paise": 5981700
+  },
+  {
+    "invoice_id": "INV-2627-0030",
+    "customer_id": "C007",
+    "issued_on": "2026-10-28",
+    "due_on": "2026-11-11",
+    "amount_paise": 1401000,
+    "paid_paise": 1401000
+  },
+  {
+    "invoice_id": "INV-2627-0031",
+    "customer_id": "C004",
+    "issued_on": "2026-10-30",
+    "due_on": "2026-11-06",
+    "amount_paise": 791100,
+    "paid_paise": 791100
+  },
+  {
+    "invoice_id": "INV-2627-0032",
+    "customer_id": "C016",
+    "issued_on": "2026-10-30",
+    "due_on": "2026-11-13",
+    "amount_paise": 1473100,
+    "paid_paise": 1473100
+  },
+  {
+    "invoice_id": "INV-2627-0033",
+    "customer_id": "C008",
+    "issued_on": "2026-10-31",
+    "due_on": "2026-11-14",
+    "amount_paise": 895900,
+    "paid_paise": 895900
+  },
+  {
+    "invoice_id": "INV-2627-0034",
+    "customer_id": "C023",
+    "issued_on": "2026-10-31",
+    "due_on": "2026-11-14",
+    "amount_paise": 1088700,
+    "paid_paise": 1088700
+  },
+  {
+    "invoice_id": "INV-2627-0035",
+    "customer_id": "C005",
+    "issued_on": "2026-11-02",
+    "due_on": "2026-11-23",
+    "amount_paise": 1426400,
+    "paid_paise": 1426400
+  },
+  {
+    "invoice_id": "INV-2627-0036",
+    "customer_id": "C006",
+    "issued_on": "2026-11-03",
+    "due_on": "2026-11-24",
+    "amount_paise": 435400,
+    "paid_paise": 435400
+  },
+  {
+    "invoice_id": "INV-2627-0037",
+    "customer_id": "C010",
+    "issued_on": "2026-11-04",
+    "due_on": "2026-11-11",
+    "amount_paise": 1335800,
+    "paid_paise": 1335800
+  },
+  {
+    "invoice_id": "INV-2627-0038",
+    "customer_id": "C020",
+    "issued_on": "2026-11-04",
+    "due_on": "2026-11-11",
+    "amount_paise": 1431300,
+    "paid_paise": 1431300
+  },
+  {
+    "invoice_id": "INV-2627-0039",
+    "customer_id": "C025",
+    "issued_on": "2026-11-04",
+    "due_on": "2026-11-25",
+    "amount_paise": 11567800,
+    "paid_paise": 11567800
+  },
+  {
+    "invoice_id": "INV-2627-0040",
+    "customer_id": "C002",
+    "issued_on": "2026-11-05",
+    "due_on": "2026-11-19",
+    "amount_paise": 969300,
+    "paid_paise": 969300
+  },
+  {
+    "invoice_id": "INV-2627-0041",
+    "customer_id": "C009",
+    "issued_on": "2026-11-05",
+    "due_on": "2026-11-19",
+    "amount_paise": 746300,
+    "paid_paise": 746300
+  },
+  {
+    "invoice_id": "INV-2627-0042",
+    "customer_id": "C018",
+    "issued_on": "2026-11-05",
+    "due_on": "2026-11-19",
+    "amount_paise": 1251900,
+    "paid_paise": 1251900
+  },
+  {
+    "invoice_id": "INV-2627-0043",
+    "customer_id": "C021",
+    "issued_on": "2026-11-05",
+    "due_on": "2026-11-19",
+    "amount_paise": 1104200,
+    "paid_paise": 1104200
+  },
+  {
+    "invoice_id": "INV-2627-0044",
+    "customer_id": "C006",
+    "issued_on": "2026-11-06",
+    "due_on": "2026-11-27",
+    "amount_paise": 1094200,
+    "paid_paise": 1094200
+  },
+  {
+    "invoice_id": "INV-2627-0045",
+    "customer_id": "C022",
+    "issued_on": "2026-11-06",
+    "due_on": "2026-11-20",
+    "amount_paise": 893900,
+    "paid_paise": 893900
+  },
+  {
+    "invoice_id": "INV-2627-0046",
+    "customer_id": "C013",
+    "issued_on": "2026-11-07",
+    "due_on": "2026-11-21",
+    "amount_paise": 1543500,
+    "paid_paise": 1543500
+  },
+  {
+    "invoice_id": "INV-2627-0047",
+    "customer_id": "C014",
+    "issued_on": "2026-11-07",
+    "due_on": "2026-11-14",
+    "amount_paise": 529700,
+    "paid_paise": 529700
+  },
+  {
+    "invoice_id": "INV-2627-0048",
+    "customer_id": "C009",
+    "issued_on": "2026-11-08",
+    "due_on": "2026-11-22",
+    "amount_paise": 731900,
+    "paid_paise": 731900
+  },
+  {
+    "invoice_id": "INV-2627-0049",
+    "customer_id": "C012",
+    "issued_on": "2026-11-09",
+    "due_on": "2026-11-23",
+    "amount_paise": 774700,
+    "paid_paise": 774700
+  },
+  {
+    "invoice_id": "INV-2627-0050",
+    "customer_id": "C017",
+    "issued_on": "2026-11-09",
+    "due_on": "2026-11-16",
+    "amount_paise": 1145500,
+    "paid_paise": 1145500
+  },
+  {
+    "invoice_id": "INV-2627-0051",
+    "customer_id": "C013",
+    "issued_on": "2026-11-10",
+    "due_on": "2026-11-24",
+    "amount_paise": 1307900,
+    "paid_paise": 1307900
+  },
+  {
+    "invoice_id": "INV-2627-0052",
+    "customer_id": "C016",
+    "issued_on": "2026-11-10",
+    "due_on": "2026-11-24",
+    "amount_paise": 691700,
+    "paid_paise": 691700
+  },
+  {
+    "invoice_id": "INV-2627-0053",
+    "customer_id": "C020",
+    "issued_on": "2026-11-10",
+    "due_on": "2026-11-17",
+    "amount_paise": 1342700,
+    "paid_paise": 1342700
+  },
+  {
+    "invoice_id": "INV-2627-0054",
+    "customer_id": "C010",
+    "issued_on": "2026-11-12",
+    "due_on": "2026-11-19",
+    "amount_paise": 1509300,
+    "paid_paise": 1509300
+  },
+  {
+    "invoice_id": "INV-2627-0055",
+    "customer_id": "C011",
+    "issued_on": "2026-11-12",
+    "due_on": "2026-11-19",
+    "amount_paise": 715100,
+    "paid_paise": 715100
+  },
+  {
+    "invoice_id": "INV-2627-0056",
+    "customer_id": "C012",
+    "issued_on": "2026-11-12",
+    "due_on": "2026-11-26",
+    "amount_paise": 716200,
+    "paid_paise": 716200
+  },
+  {
+    "invoice_id": "INV-2627-0057",
+    "customer_id": "C017",
+    "issued_on": "2026-11-12",
+    "due_on": "2026-11-19",
+    "amount_paise": 1332100,
+    "paid_paise": 1332100
+  },
+  {
+    "invoice_id": "INV-2627-0058",
+    "customer_id": "C024",
+    "issued_on": "2026-11-12",
+    "due_on": "2026-11-26",
+    "amount_paise": 1457100,
+    "paid_paise": 1457100
+  },
+  {
+    "invoice_id": "INV-2627-0059",
+    "customer_id": "C027",
+    "issued_on": "2026-11-12",
+    "due_on": "2026-12-12",
+    "amount_paise": 4759100,
+    "paid_paise": 2379550
+  },
+  {
+    "invoice_id": "INV-2627-0060",
+    "customer_id": "C007",
+    "issued_on": "2026-11-13",
+    "due_on": "2026-11-27",
+    "amount_paise": 999000,
+    "paid_paise": 999000
+  },
+  {
+    "invoice_id": "INV-2627-0061",
+    "customer_id": "C008",
+    "issued_on": "2026-11-13",
+    "due_on": "2026-11-27",
+    "amount_paise": 593500,
+    "paid_paise": 593500
+  },
+  {
+    "invoice_id": "INV-2627-0062",
+    "customer_id": "C021",
+    "issued_on": "2026-11-13",
+    "due_on": "2026-11-27",
+    "amount_paise": 1406100,
+    "paid_paise": 1406100
+  },
+  {
+    "invoice_id": "INV-2627-0063",
+    "customer_id": "C028",
+    "issued_on": "2026-11-16",
+    "due_on": "2026-12-16",
+    "amount_paise": 5613600,
+    "paid_paise": 2806800
+  },
+  {
+    "invoice_id": "INV-2627-0064",
+    "customer_id": "C019",
+    "issued_on": "2026-11-17",
+    "due_on": "2026-12-08",
+    "amount_paise": 1582100,
+    "paid_paise": 791050
+  },
+  {
+    "invoice_id": "INV-2627-0065",
+    "customer_id": "C005",
+    "issued_on": "2026-11-18",
+    "due_on": "2026-12-09",
+    "amount_paise": 695500,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0066",
+    "customer_id": "C006",
+    "issued_on": "2026-11-18",
+    "due_on": "2026-12-09",
+    "amount_paise": 1410400,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0067",
+    "customer_id": "C025",
+    "issued_on": "2026-11-22",
+    "due_on": "2026-12-13",
+    "amount_paise": 6501300,
+    "paid_paise": 3250650
+  },
+  {
+    "invoice_id": "INV-2627-0068",
+    "customer_id": "C023",
+    "issued_on": "2026-11-24",
+    "due_on": "2026-12-08",
+    "amount_paise": 1079700,
+    "paid_paise": 539850
+  },
+  {
+    "invoice_id": "INV-2627-0069",
+    "customer_id": "C001",
+    "issued_on": "2026-11-25",
+    "due_on": "2026-12-09",
+    "amount_paise": 1038200,
+    "paid_paise": 519100
+  },
+  {
+    "invoice_id": "INV-2627-0070",
+    "customer_id": "C021",
+    "issued_on": "2026-11-28",
+    "due_on": "2026-12-12",
+    "amount_paise": 784900,
+    "paid_paise": 392450
+  },
+  {
+    "invoice_id": "INV-2627-0071",
+    "customer_id": "C022",
+    "issued_on": "2026-11-28",
+    "due_on": "2026-12-12",
+    "amount_paise": 565500,
+    "paid_paise": 282750
+  },
+  {
+    "invoice_id": "INV-2627-0072",
+    "customer_id": "C008",
+    "issued_on": "2026-11-29",
+    "due_on": "2026-12-13",
+    "amount_paise": 1101800,
+    "paid_paise": 550900
+  },
+  {
+    "invoice_id": "INV-2627-0073",
+    "customer_id": "C015",
+    "issued_on": "2026-11-29",
+    "due_on": "2026-12-20",
+    "amount_paise": 729800,
+    "paid_paise": 364900
+  },
+  {
+    "invoice_id": "INV-2627-0074",
+    "customer_id": "C026",
+    "issued_on": "2026-11-29",
+    "due_on": "2026-12-29",
+    "amount_paise": 5752200,
+    "paid_paise": 2876100
+  },
+  {
+    "invoice_id": "INV-2627-0075",
+    "customer_id": "C012",
+    "issued_on": "2026-11-30",
+    "due_on": "2026-12-14",
+    "amount_paise": 526100,
+    "paid_paise": 263050
+  },
+  {
+    "invoice_id": "INV-2627-0076",
+    "customer_id": "C004",
+    "issued_on": "2026-12-01",
+    "due_on": "2026-12-08",
+    "amount_paise": 732500,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0077",
+    "customer_id": "C002",
+    "issued_on": "2026-12-02",
+    "due_on": "2026-12-16",
+    "amount_paise": 818300,
+    "paid_paise": 409150
+  },
+  {
+    "invoice_id": "INV-2627-0078",
+    "customer_id": "C009",
+    "issued_on": "2026-12-02",
+    "due_on": "2026-12-16",
+    "amount_paise": 1265000,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0079",
+    "customer_id": "C010",
+    "issued_on": "2026-12-02",
+    "due_on": "2026-12-09",
+    "amount_paise": 2300000,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0080",
+    "customer_id": "C011",
+    "issued_on": "2026-12-02",
+    "due_on": "2026-12-09",
+    "amount_paise": 1250000,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0081",
+    "customer_id": "C020",
+    "issued_on": "2026-12-02",
+    "due_on": "2026-12-09",
+    "amount_paise": 1000000,
+    "paid_paise": 500000
+  },
+  {
+    "invoice_id": "INV-2627-0082",
+    "customer_id": "C010",
+    "issued_on": "2026-12-04",
+    "due_on": "2026-12-11",
+    "amount_paise": 2300000,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0083",
+    "customer_id": "C017",
+    "issued_on": "2026-12-04",
+    "due_on": "2026-12-11",
+    "amount_paise": 866700,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0084",
+    "customer_id": "C014",
+    "issued_on": "2026-12-05",
+    "due_on": "2026-12-12",
+    "amount_paise": 465200,
+    "paid_paise": 232600
+  },
+  {
+    "invoice_id": "INV-2627-0085",
+    "customer_id": "C016",
+    "issued_on": "2026-12-05",
+    "due_on": "2026-12-19",
+    "amount_paise": 1436400,
+    "paid_paise": 0
+  },
+  {
+    "invoice_id": "INV-2627-0086",
+    "customer_id": "C024",
+    "issued_on": "2026-12-05",
+    "due_on": "2026-12-19",
+    "amount_paise": 672400,
+    "paid_paise": 0
+  }
+]

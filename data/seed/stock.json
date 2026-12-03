@@ -1,0 +1,787 @@
+[
+  {
+    "sku_id": "BIS-PARLEG-5",
+    "on_hand_pieces": 5071,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-PARLEG-10",
+    "on_hand_pieces": 4352,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-PARLEG-20",
+    "on_hand_pieces": 2097,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-PARLEGGOLD-10",
+    "on_hand_pieces": 4016,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-MONACO-12",
+    "on_hand_pieces": 1197,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-KRACKJACK-10",
+    "on_hand_pieces": 7353,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-HIDESEEK-30",
+    "on_hand_pieces": 1481,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-2020-10",
+    "on_hand_pieces": 10640,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-GOODDAY-BUTTER-10",
+    "on_hand_pieces": 5480,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-GOODDAY-BUTTER-30",
+    "on_hand_pieces": 3493,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-GOODDAY-CASHEW-10",
+    "on_hand_pieces": 4607,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-MARIEGOLD-10",
+    "on_hand_pieces": 6811,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-MARIEGOLD-30",
+    "on_hand_pieces": 3756,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-TIGER-5",
+    "on_hand_pieces": 12420,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-BOURBON-10",
+    "on_hand_pieces": 10340,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-BOURBON-30",
+    "on_hand_pieces": 5902,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-5050-10",
+    "on_hand_pieces": 3855,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-NICETIME-10",
+    "on_hand_pieces": 5119,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-DARKFANTASY-30",
+    "on_hand_pieces": 5148,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-MARIELIGHT-10",
+    "on_hand_pieces": 4035,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-OREO-10",
+    "on_hand_pieces": 7947,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BIS-OREO-30",
+    "on_hand_pieces": 7002,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-MAGGI-MASALA-70",
+    "on_hand_pieces": 9570,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-MAGGI-MASALA-140",
+    "on_hand_pieces": 4444,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-MAGGI-MASALA-280",
+    "on_hand_pieces": 48,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-MAGGI-MASALA-840",
+    "on_hand_pieces": 295,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-MAGGI-ATTA-75",
+    "on_hand_pieces": 11174,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-MAGGI-CHICKEN-71",
+    "on_hand_pieces": 11276,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-YIPPEE-MASALA-70",
+    "on_hand_pieces": 8985,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-TOPRAMEN-CURRY-70",
+    "on_hand_pieces": 3645,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "NDL-CHINGS-SCHEZWAN-60",
+    "on_hand_pieces": 13174,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-KURKURE-MASALA-5",
+    "on_hand_pieces": 10422,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-KURKURE-MASALA-10",
+    "on_hand_pieces": 2521,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-KURKURE-MASALA-20",
+    "on_hand_pieces": 1332,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-KURKURE-CHILLI-10",
+    "on_hand_pieces": 7289,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-LAYS-CLASSIC-10",
+    "on_hand_pieces": 5804,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-LAYS-CLASSIC-20",
+    "on_hand_pieces": 0,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-LAYS-MAGIC-10",
+    "on_hand_pieces": 8701,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-LAYS-MAGIC-20",
+    "on_hand_pieces": 1865,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-LAYS-CREAMONION-10",
+    "on_hand_pieces": 3593,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-UNCLECHIPPS-10",
+    "on_hand_pieces": 7508,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-BINGO-MADANGLES-10",
+    "on_hand_pieces": 7143,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-HALDIRAM-BHUJIA-200",
+    "on_hand_pieces": 5370,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-HALDIRAM-BHUJIA-400",
+    "on_hand_pieces": 1374,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-HALDIRAM-BHUJIA-1KG",
+    "on_hand_pieces": 12,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-HALDIRAM-MOONGDAL-200",
+    "on_hand_pieces": 2285,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-HALDIRAM-NAVRATTAN-200",
+    "on_hand_pieces": 4419,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-BIKAJI-BHUJIA-200",
+    "on_hand_pieces": 5600,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SNK-BIKAJI-BHUJIA-1KG",
+    "on_hand_pieces": 842,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-DAIRYMILK-10",
+    "on_hand_pieces": 85790,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-DAIRYMILK-20",
+    "on_hand_pieces": 35556,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-DAIRYMILK-40",
+    "on_hand_pieces": 216,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-5STAR-5",
+    "on_hand_pieces": 137862,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-5STAR-10",
+    "on_hand_pieces": 18711,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-KITKAT-10",
+    "on_hand_pieces": 39691,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-KITKAT-20",
+    "on_hand_pieces": 0,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-MUNCH-5",
+    "on_hand_pieces": 64218,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-MUNCH-10",
+    "on_hand_pieces": 33443,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "CHO-PERK-5",
+    "on_hand_pieces": 113941,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-FORTUNE-SOY-1L",
+    "on_hand_pieces": 200,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-FORTUNE-SOY-5L",
+    "on_hand_pieces": 360,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-FORTUNE-SOY-15L",
+    "on_hand_pieces": 142,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-FORTUNE-MUSTARD-1L",
+    "on_hand_pieces": 969,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-FORTUNE-MUSTARD-5L",
+    "on_hand_pieces": 572,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-SAFFOLA-GOLD-1L",
+    "on_hand_pieces": 396,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-SAFFOLA-GOLD-5L",
+    "on_hand_pieces": 0,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-DHARA-MUSTARD-1L",
+    "on_hand_pieces": 1275,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-PATANJALI-MUSTARD-1L",
+    "on_hand_pieces": 1093,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-FORTUNE-SUNFLOWER-1L",
+    "on_hand_pieces": 832,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "OIL-DALDA-1L",
+    "on_hand_pieces": 1332,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-AASHIRVAAD-ATTA-5KG",
+    "on_hand_pieces": 512,
+    "reserved_pieces": 20
+  },
+  {
+    "sku_id": "STP-AASHIRVAAD-ATTA-10KG",
+    "on_hand_pieces": 277,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-FORTUNE-ATTA-5KG",
+    "on_hand_pieces": 199,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-FORTUNE-ATTA-10KG",
+    "on_hand_pieces": 108,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-INDIAGATE-CLASSIC-1KG",
+    "on_hand_pieces": 886,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-INDIAGATE-CLASSIC-5KG",
+    "on_hand_pieces": 12,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-DAAWAT-ROZANA-5KG",
+    "on_hand_pieces": 284,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-TATA-TOOR-1KG",
+    "on_hand_pieces": 262,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-TATA-MOONG-1KG",
+    "on_hand_pieces": 1323,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-FORTUNE-BESAN-500",
+    "on_hand_pieces": 756,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-FORTUNE-BESAN-1KG",
+    "on_hand_pieces": 1330,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "STP-RAJDHANI-BESAN-500",
+    "on_hand_pieces": 3208,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TEA-TATA-PREMIUM-250",
+    "on_hand_pieces": 4704,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TEA-TATA-PREMIUM-500",
+    "on_hand_pieces": 2852,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TEA-TATA-PREMIUM-1KG",
+    "on_hand_pieces": 1130,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TEA-TATA-AGNI-250",
+    "on_hand_pieces": 3502,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TEA-REDLABEL-250",
+    "on_hand_pieces": 3586,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TEA-REDLABEL-500",
+    "on_hand_pieces": 898,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TEA-TAJMAHAL-250",
+    "on_hand_pieces": 24,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TEA-WAGHBAKRI-250",
+    "on_hand_pieces": 6188,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SLT-TATA-SALT-1KG",
+    "on_hand_pieces": 2323,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SLT-TATA-SALTLITE-1KG",
+    "on_hand_pieces": 533,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SLT-AASHIRVAAD-SALT-1KG",
+    "on_hand_pieces": 2485,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SUG-MADHUR-1KG",
+    "on_hand_pieces": 1597,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SUG-MADHUR-5KG",
+    "on_hand_pieces": 186,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SUG-DHAMPURE-1KG",
+    "on_hand_pieces": 2367,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-THUMSUP-250",
+    "on_hand_pieces": 895,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-THUMSUP-750",
+    "on_hand_pieces": 72,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-THUMSUP-2250",
+    "on_hand_pieces": 0,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-COKE-750",
+    "on_hand_pieces": 2073,
+    "reserved_pieces": 240
+  },
+  {
+    "sku_id": "BEV-COKE-2250",
+    "on_hand_pieces": 156,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-SPRITE-750",
+    "on_hand_pieces": 1490,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-LIMCA-750",
+    "on_hand_pieces": 3001,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-MOUNTAINDEW-750",
+    "on_hand_pieces": 669,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-FROOTI-10",
+    "on_hand_pieces": 2734,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-FROOTI-600",
+    "on_hand_pieces": 3235,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-MAAZA-250",
+    "on_hand_pieces": 853,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-MAAZA-600",
+    "on_hand_pieces": 2239,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "BEV-REAL-MIXED-1L",
+    "on_hand_pieces": 540,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-SURFEXCEL-EW-500",
+    "on_hand_pieces": 1346,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-SURFEXCEL-EW-1KG",
+    "on_hand_pieces": 1715,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-TIDE-PLUS-1KG",
+    "on_hand_pieces": 1371,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-TIDE-PLUS-500",
+    "on_hand_pieces": 0,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-WHEEL-1KG",
+    "on_hand_pieces": 1373,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-WHEEL-500",
+    "on_hand_pieces": 1616,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-GHADI-1KG",
+    "on_hand_pieces": 1404,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-RIN-POWDER-1KG",
+    "on_hand_pieces": 1457,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-RIN-BAR-250",
+    "on_hand_pieces": 3655,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-WHEELBAR-10",
+    "on_hand_pieces": 5492,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-VIMBAR-200",
+    "on_hand_pieces": 2799,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "DET-VIMBAR-10",
+    "on_hand_pieces": 3572,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-LIFEBUOY-10",
+    "on_hand_pieces": 13199,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-LIFEBUOY-100",
+    "on_hand_pieces": 2132,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-LUX-10",
+    "on_hand_pieces": 16362,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-LUX-100",
+    "on_hand_pieces": 2973,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-DETTOL-ORIGINAL-75",
+    "on_hand_pieces": 6923,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-DETTOL-ORIGINAL-125",
+    "on_hand_pieces": 1432,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-DETTOL-COOL-75",
+    "on_hand_pieces": 3715,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-DETTOL-COOL-125",
+    "on_hand_pieces": 48,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-SANTOOR-SANDAL-100",
+    "on_hand_pieces": 3270,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-SANTOOR-WHITE-100",
+    "on_hand_pieces": 9336,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-CINTHOL-LIME-100",
+    "on_hand_pieces": 9877,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-GODREJNO1-10",
+    "on_hand_pieces": 12279,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SOP-HAMAM-100",
+    "on_hand_pieces": 2270,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-COLGATE-ST-10",
+    "on_hand_pieces": 12109,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-COLGATE-ST-100",
+    "on_hand_pieces": 7356,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-COLGATE-ST-200",
+    "on_hand_pieces": 7216,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-COLGATE-MAXFRESH-80",
+    "on_hand_pieces": 4618,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-PEPSODENT-100",
+    "on_hand_pieces": 2843,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-PEPSODENT-150",
+    "on_hand_pieces": 5822,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-CLOSEUP-80",
+    "on_hand_pieces": 3397,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-CLOSEUP-150",
+    "on_hand_pieces": 4676,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-DABURRED-100",
+    "on_hand_pieces": 7523,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "TPS-DABURRED-200",
+    "on_hand_pieces": 5607,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SHP-CLINICPLUS-1",
+    "on_hand_pieces": 140290,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SHP-CLINICPLUS-2",
+    "on_hand_pieces": 69916,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SHP-SUNSILK-BLACK-2",
+    "on_hand_pieces": 64997,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SHP-SUNSILK-PINK-2",
+    "on_hand_pieces": 80900,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SHP-HEADSHOULDERS-2",
+    "on_hand_pieces": 87846,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SHP-CHIK-1",
+    "on_hand_pieces": 142819,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SHP-DOVE-3",
+    "on_hand_pieces": 67565,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "SHP-PANTENE-2",
+    "on_hand_pieces": 19989,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "AGB-CYCLE-3IN1-10",
+    "on_hand_pieces": 13823,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "AGB-CYCLE-WOODS-50",
+    "on_hand_pieces": 30,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "AGB-MANGALDEEP-SANDAL-10",
+    "on_hand_pieces": 6675,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "AGB-MANGALDEEP-SANDAL-30",
+    "on_hand_pieces": 13841,
+    "reserved_pieces": 0
+  },
+  {
+    "sku_id": "AGB-ZEDBLACK-3IN1-10",
+    "on_hand_pieces": 31491,
+    "reserved_pieces": 0
+  }
+]
