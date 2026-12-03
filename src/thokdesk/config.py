@@ -1,0 +1,59 @@
+"""Runtime configuration, read from environment variables (and ``.env`` in development)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # "fake": deterministic offline stand-ins; "live": SIE Serverless + Sarvam
+    thokdesk_provider_mode: Literal["fake", "live"] = "fake"
+    thokdesk_data_dir: str = "data/seed"
+    thokdesk_kill_switch: bool = False
+
+    # SIE (Superlinked Inference Engine)
+    sie_api_key: str = ""
+    sie_base_url: str = ""
+    sie_model_extractor: str = "Qwen/Qwen3.8-27B-FP8"
+    sie_model_embedder: str = "BAAI/bge-m3"
+    sie_model_reranker: str = "Qwen/Qwen3-Reranker-4B"
+    sie_model_guard: str = "Qwen/Qwen3Guard-Gen-4B"
+    sie_model_stt: str = "openai/whisper-large-v3-turbo"
+    sie_model_ocr: str = "lightonai/LightOnOCR-2-1B"
+    sie_model_pdf: str = "docling"
+
+    # Sarvam
+    sarvam_api_key: str = ""
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_llm_model: str = "sarvam-105b"
+    sarvam_tts_model: str = "bulbul:v3"
+
+    # WhatsApp Cloud API
+    whatsapp_access_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_verify_token: str = "change-me"
+    whatsapp_app_secret: str = ""
+    whatsapp_graph_version: str = "v23.0"
+    owner_wa_id: str = ""
+
+    # Signing secrets
+    button_hmac_secret: str = "change-me-button-secret"
+    offer_hmac_secret: str = "change-me-offer-secret"
+
+    # Storage
+    database_url: str = "sqlite:///./var/thokdesk.db"
+    media_dir: str = "var/media"
+
+    # Matching thresholds (overridden by the fitted calibrator's chosen threshold)
+    match_accept_threshold: float = 0.80
+    match_ambiguity_margin: float = 0.10
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
