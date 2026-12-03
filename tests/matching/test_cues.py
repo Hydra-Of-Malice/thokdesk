@@ -9,6 +9,7 @@ from thokdesk.matching.cues import (
     name_text,
     parse_pack_amount,
     parse_price_point,
+    product_noun,
     read_cues,
     sound_key,
     word_key,
@@ -97,6 +98,37 @@ def test_word_key_maps_colour_words_across_scripts():
     assert word_key("lal") == word_key("लाल") == word_key("red")
     assert word_key("neela") == word_key("blue")
     assert word_key("peela") != word_key("neela")
+
+
+@pytest.mark.parametrize(
+    ("words", "noun"),
+    [
+        (("namak", "नमक", "salt"), "salt"),
+        (("cheeni", "chini", "चीनी", "sugar"), "sugar"),
+        (("chai", "patti", "चाय", "tea"), "tea"),
+        (("sabun", "साबुन", "soap"), "soap"),
+        (("tel", "तेल", "oil"), "oil"),
+        (("aata", "आटा", "atta"), "atta"),
+        (("daal", "दाल", "dal"), "dal"),
+        (("chawal", "चावल", "rice"), "rice"),
+        (("मसाला", "masala"), "masala"),
+        (("biskut", "बिस्कुट", "biscuits"), "biscuit"),
+        (("sarson", "सरसों", "mustard"), "mustard"),
+    ],
+)
+def test_product_nouns_map_hindi_and_devanagari_to_english(words: tuple[str, ...], noun: str):
+    assert {product_noun(clean(word)) for word in words} == {noun}
+
+
+def test_product_nouns_are_exact_words_only():
+    assert product_noun("tata") is None
+    assert product_noun("telly") is None  # not "tel"
+    assert product_noun("namkeen") is None  # a snack, not salt
+
+
+def test_word_key_maps_product_nouns_across_scripts():
+    assert word_key("मसाला") == word_key("masala")
+    assert word_key("नमक") == word_key("salt")
 
 
 def test_read_cues_prefers_upstream_price_point():

@@ -33,12 +33,12 @@ cues.read_cues: clean -> pack size ("1kg" = 1000 g) -> price point ("₹5 wala" 
    |
    |  2. candidate generation, top 10 per signal, union capped at MAX_CANDIDATES = 10
    |     rapidfuzz token_set_ratio + WRatio  (name vs every surface of every SKU)
-   |     word coverage and sound-key hits    (Monge-Elkan over words, both scripts)
+   |     word coverage, sound-key and noun hits (Monge-Elkan over words, both scripts)
    |     dense cosine (numpy, only with an Embedder; documents carry both scripts)
    v
 3. Reranker (optional) scores each candidate document
    v
-4. features.build_features: 14 features per candidate
+4. features.build_features: 15 features per candidate
    v
 5. Calibrator.logit per candidate -> odds shared across candidates (plus "none of these")
    v
@@ -65,6 +65,15 @@ and "बिसकुट" share a key, and so do "जि" and "जी". Keys unde
 Colour words map to English before variant matching, so "lal", "लाल" and "red" agree, and so do
 "neela" and "blue".
 
+Generic product nouns map to one English noun (`cues.PRODUCT_NOUNS`): namak/नमक → salt, cheeni/चीनी
+→ sugar, chai/patti/चाय → tea, sabun/साबुन → soap, tel/तेल → oil, aata/आटा → atta, daal/दाल → dal,
+chawal/चावल → rice, मसाला → masala, biskut/बिस्कुट → biscuit, sarson/सरसों → mustard. A query word
+and a SKU word with the same noun explain each other in full, in both directions. So "fortune tel"
+is explained by every Fortune oil, whose names say "oil". It no longer leans on the one SKU that
+happens to have "tel" in an alias. Only exact words count: the sound keys of "tel", "chai" or "dal"
+are one or two letters and would collide. Nouns also go through `word_key`, so "मसाला" agrees with
+a "Magic Masala" variant.
+
 ## Features
 
 | Feature | Meaning | When it carries no information |
@@ -83,11 +92,26 @@ Colour words map to English before variant matching, so "lal", "लाल" and "
 | `pack_agree` | +1 if the written pack size equals the SKU's, -1 if it differs | 0 if none written |
 | `price_agree` | +1 or -1 for a written price point against the SKU's price point (or MRP) | 0 if none written, or if no candidate meets it |
 | `variant_agree` | +1 if every flavour or colour word written fits this SKU, -1 if none fits | 0 if none written or mixed |
+| `unsaid` | how far this SKU's best-said name falls short of the best-said candidate's, -1 to 0 | 0 for the best, and for all when no candidate's name was said in full |
 
 `coverage` and `weakest` exist because `token_set_ratio` and `WRatio` both give about 0.95 to
 "maggi ketchup" against the alias "maggi". The `weakest` feature for that pair is 0.4, because
 nothing in the Maggi noodles SKU explains "ketchup". `price_agree` drops to 0 when no candidate
 meets the price, because "12 wala box" can mean a pack of 12, not ₹12.
+
+`unsaid` runs word coverage the other way. For each name or alias of a SKU, how well do the buyer's
+words explain its worst-explained word? The SKU keeps its best name (`index.WordScores.said`). Here
+is why it exists. "tata namak" says Tata Salt's alias "tata namak" in full, but every name of Tata
+Salt Lite carries "lite". "parle g 10 wala" says Parle-G ₹10 in full, but every name of Parle-G Gold
+(also ₹10) carries "gold". Coverage cannot see either gap, because the line extension explains every
+word the buyer wrote, and a matching price point cannot split two SKUs at the same price. The
+feature is relative, so the best-said candidate reads 0. It speaks only when some candidate reaches
+`SAID_IN_FULL` (0.8). Below that every name has a word the buyer left out, and the differences are
+spelling noise ("fortune" against "kurkure"), so all candidates read 0 and a brand-only mention
+("surf 1kg") loses nothing. `said` is pooled over the pack sizes of one product (same brand, same
+name once pack size and price are cut). A bare alias such as "maaza" is often filed under one pack
+only, and that says nothing about which pack the buyer wants. Pack sizes stay with `pack_agree` and
+`price_agree`.
 
 Every feature reads 0 when its signal carries no information, so a missing signal never counts
 against a candidate. One consequence is that an embedder or reranker outage at match time leaves
@@ -117,6 +141,10 @@ are in `calibration._HAND_SET_WEIGHTS`, and their intent is as follows:
 - Explaining every word (coverage 5, weakest 6) matters more than raw fuzzy overlap (1).
 - A written pack size (2), price point (1.5) or variant word (1.5) is enough to split near-twins.
 - History adds at most 2, enough to break a tie but not to override the text.
+- A word the buyer left out of every name of a SKU (`unsaid`, 4 per unit) costs more than history
+  can give back. An unsaid word is usually 0.6 to 0.8 unexplained, so it costs 2.4 to 3.2, which is
+  less than a written pack size's swing of 4. "पारले जी 10 वाला" goes to plain Parle-G even for a
+  shop that usually buys Parle-G Gold.
 
 With every text feature at 1 and an exact alias, the logit is +4.4 (p = 0.99). A misspelling
 that only sound keys catch, such as "kolget", lands near +3 (p = 0.95). Unrelated text stays below
@@ -220,13 +248,22 @@ script has a same-script document to compare against. Cosine similarity runs in 
   aliases, fuzzy scores or the embedder.
 - Two-letter sound keys still collide. The 0.75 credit limits the damage but does not remove it.
 - Variant agreement uses only words from `Sku.variant`, plus colour words. A flavour that appears
-  only in the name does not split twins through this feature.
+  only in the name does not split twins through this feature. `unsaid` covers part of that gap
+  for a line extension whose names all carry a word the buyer did not write.
+- `unsaid` treats every word of a name alike. A line extension that also owns a bare alias of the
+  plain product would not be penalised. It relies on aliases naming the extension's own word.
+- Product nouns are lexical only. A reranker or embedder scores the literal text, so with SIE an
+  alias that contains "sabun" can still pull "lux sabun" toward that one pack.
+- An exact alias is compared with its pack size and price cut. "laal sabun" therefore equals the
+  alias "laal sabun 10 wala", and that is one remaining dev wrong accept.
 
 ## Tests
 
 `tests/matching/` uses a synthetic catalogue of 27 SKUs with near-twins: two Surf packs, three
 Fortune oils, two Parle-G price points, two Kurkure and two Lay's flavours, two Good Day
-flavours, and one inactive SKU. Provider doubles stand in for SIE. `HashingEmbedder` is a
+flavours, and one inactive SKU. `test_unsaid_and_nouns.py` adds a second small catalogue for line
+extensions at the same price (Parle-G and Parle-G Gold, Tata Salt and Salt Lite), pack sizes with a
+bare alias on one pack, and noun aliases on one SKU. Provider doubles stand in for SIE. `HashingEmbedder` is a
 character 3-gram hashing embedder, `OverlapReranker` scores with `token_set_ratio`, and
 `LogitReranker` returns unbounded scores. `BrokenProvider` and `QueryFailingEmbedder` simulate
 outages. Most matcher tests run in both arms.

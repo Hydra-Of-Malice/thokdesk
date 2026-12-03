@@ -88,7 +88,8 @@ class PricingError(Exception); class FloorViolationError(PricingError)
 ```python
 class CatalogueIndex:
     def __init__(self, catalogue: Catalogue, *, embedder: Embedder | None = None)
-        # Alias, fuzzy (rapidfuzz), phonetic (parsing.phonetic_key / devanagari_key) and, with an embedder,
+        # Alias, fuzzy (rapidfuzz), phonetic (parsing.phonetic_key / devanagari_key), generic Hindi product nouns
+        # (namak → salt, tel → oil ...) and, with an embedder,
         # dense indexes over "brand name variant pack_size + aliases" in both scripts.
 class Matcher:
     def __init__(self, index: CatalogueIndex, *, reranker: Reranker | None = None,
@@ -96,7 +97,8 @@ class Matcher:
         # Pass accept_threshold=calibrator.threshold when a fitted calibrator is used.
     def match(self, draft: OrderLineDraft, customer: Customer, history: CustomerHistory) -> MatchResult
         # Buyer item code → shop learned alias → exact alias → candidates (fuzzy + phonetic + dense)
-        # → rerank → 14 features (FEATURE_NAMES: incl. history prior, pack-size / price-point / variant agreement)
+        # → rerank → 15 features (FEATURE_NAMES: incl. history prior, pack-size / price-point / variant agreement,
+        #   and `unsaid`: a penalty when a rival's name was said in full but this SKU's extra words were not)
         # → calibrated probability shared across candidates plus "none of these" → MATCHED / AMBIGUOUS / NO_MATCH.
         # UNIT_MISSING when the SKU is clear but the unit is missing and the SKU sells in more than one unit.
         # MatchCandidate.score is the calibrated probability.

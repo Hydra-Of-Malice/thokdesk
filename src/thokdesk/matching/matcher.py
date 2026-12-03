@@ -206,6 +206,7 @@ class Matcher:
                 coverage=float(words.coverage[e.position]),
                 weakest=float(words.weakest[e.position]),
                 phonetic=float(words.phonetic[e.position]),
+                said=float(words.said[e.position]),
                 dense=float(dense[e.position]) if dense is not None else None,
                 alias_exact=e.sku.sku_id in aliases,
                 learned_alias=e.sku.sku_id in learned,

@@ -41,7 +41,10 @@ _FORMAT = "thokdesk.matching.calibrator/v1"
 # * explaining *every* word the buyer wrote (coverage, weakest) matters more than raw fuzzy overlap,
 #   so "maggi ketchup" does not ride on "maggi";
 # * a written pack size, price point or flavour is strong enough to split near-twins;
-# * history is a tie-breaker (+2 at most), not a verdict.
+# * history is a tie-breaker (+2 at most), not a verdict;
+# * a word the buyer left out of every name of a SKU (``unsaid``, 4 per unit) costs more than
+#   history can give back, so "tata namak" goes to Tata Salt, not to a shop's usual Tata Salt Lite.
+#   An unsaid word is usually 0.6-0.8 unexplained (2.4-3.2 logits), below a written pack size's 4.
 # With every text feature at 1 and an exact alias, the logit is +4.4 (p = 0.99); a misspelling that
 # only the sound keys catch ("kolget") lands near +3 (p = 0.95); unrelated text stays below -1.5.
 _HAND_SET_WEIGHTS: dict[str, float] = {
@@ -59,6 +62,7 @@ _HAND_SET_WEIGHTS: dict[str, float] = {
     "pack_agree": 2.0,
     "price_agree": 1.5,
     "variant_agree": 1.5,
+    "unsaid": 4.0,
 }
 _HAND_SET_BIAS = -9.6
 

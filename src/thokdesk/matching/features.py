@@ -23,6 +23,11 @@ in ``FEATURE_NAMES`` order:
                     a pack count, not a price
 ``variant_agree``   +1 every flavour/colour word written fits this SKU, -1 none fits, 0 mixed or
                     none written
+``unsaid``          how far this SKU's best-said name falls short of the best-said candidate's
+                    (``index.WordScores.said``), -1..0. Only when some candidate's name was said
+                    in full (``SAID_IN_FULL``); otherwise 0 for all, because below that the
+                    differences are spelling noise. "tata namak" says Tata Salt's alias "tata
+                    namak" in full, but every name of Tata Salt Lite has "lite": Lite reads -0.75
 =================== ==========================================================================
 """
 
@@ -50,6 +55,7 @@ FEATURE_NAMES: tuple[str, ...] = (
     "pack_agree",
     "price_agree",
     "variant_agree",
+    "unsaid",
 )
 """Calibrator inputs. A saved calibrator stores its own list, so it survives reordering here."""
 
@@ -58,6 +64,11 @@ MODEL_SCORE_CENTRE = 0.5
 
 HISTORY_FEATURES: tuple[str, ...] = ("learned_alias", "history_ordered", "history_share")
 """Features that come from the shop's own past orders (used to explain a match "from history")."""
+
+SAID_IN_FULL = 0.8
+"""``unsaid`` speaks only when some candidate has a name the buyer's words say at least this fully.
+Below it every candidate has a word the buyer left out, and partial spelling credit ("fortune" vs
+"kurkure") would rank them on noise."""
 
 
 @dataclass(frozen=True)
@@ -69,6 +80,7 @@ class Signals:
     coverage: float
     weakest: float
     phonetic: float
+    said: float  # how fully the buyer's words say this SKU's best name (``WordScores.said``)
     dense: float | None = None  # cosine in [0, 1]; None without an embedder
     rerank: float | None = None  # relevance in [0, 1]; None without a reranker
     alias_exact: bool = False
@@ -103,8 +115,8 @@ def build_features(
     index: CatalogueIndex,
     history: CustomerHistory,
 ) -> list[dict[str, float]]:
-    """Feature dicts for ``signals``, in the same order. ``history_share`` and ``price_agree``
-    compare candidates with each other, so the whole list is built at once."""
+    """Feature dicts for ``signals``, in the same order. ``history_share``, ``price_agree`` and
+    ``unsaid`` compare candidates with each other, so the whole list is built at once."""
     times = [
         item.times_ordered if (item := history.items.get(s.entry.sku.sku_id)) else 0
         for s in signals
@@ -113,6 +125,8 @@ def build_features(
     price_met = cues.price_paise is not None and any(
         s.entry.price_paise == cues.price_paise for s in signals
     )
+    best_said = max((s.said for s in signals), default=0.0)
+    said_in_full = best_said >= SAID_IN_FULL
     rows: list[dict[str, float]] = []
     for s, sku_times in zip(signals, times, strict=True):
         price = 0.0
@@ -134,6 +148,7 @@ def build_features(
                 "pack_agree": _pack_agree(cues, s.entry),
                 "price_agree": price,
                 "variant_agree": _variant_agree(cues, s.entry, index.variant_vocab),
+                "unsaid": s.said - best_said if said_in_full else 0.0,
             }
         )
     return rows

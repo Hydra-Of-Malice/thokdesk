@@ -10,7 +10,9 @@ both sides of every comparison go through identical steps:
 3. Filler and trade-unit words ("wala", "bhejo", "peti", "वो") are dropped. What is left is the
    name.
 
-Words are also reduced to sound keys (``sound_key``) so spelling variants collide in both scripts.
+Words are also reduced to sound keys (``sound_key``) so spelling variants collide in both scripts,
+and generic product nouns are mapped to one English noun (``product_noun``) so "namak", "नमक" and
+"salt" mean the same thing.
 """
 
 from __future__ import annotations
@@ -76,6 +78,20 @@ COLOUR_SYNONYMS: dict[str, str] = {
 }
 """Colour word (Roman or Devanagari) -> English colour, so "lal", "लाल" and "red" agree."""
 
+_PRODUCT_NOUNS: dict[str, tuple[str, ...]] = {
+    "salt": ("namak", "nmk", "नमक"),
+    "sugar": ("cheeni", "chini", "chinni", "shakkar", "चीनी", "शक्कर"),
+    "tea": ("chai", "chay", "chaay", "chaai", "patti", "चाय", "पत्ती"),
+    "soap": ("sabun", "saboon", "साबुन"),
+    "oil": ("tel", "तेल"),
+    "atta": ("aata", "flour", "आटा"),
+    "dal": ("daal", "dhal", "दाल"),
+    "rice": ("chawal", "chaawal", "चावल"),
+    "masala": ("मसाला",),
+    "biscuit": ("biscuits", "biskut", "biskit", "biscut", "बिस्कुट", "बिस्किट"),
+    "mustard": ("sarson", "sarso", "सरसों", "सरसो"),
+}
+
 
 def clean(text: str) -> str:
     """``parsing.normalize`` plus punctuation removal; keeps digits, ``₹`` and Devanagari."""
@@ -127,9 +143,24 @@ def sound_key(word: str) -> str:
     return devanagari_key(word) or word
 
 
+PRODUCT_NOUNS: dict[str, str] = {
+    clean(word): noun for noun, words in _PRODUCT_NOUNS.items() for word in (noun, *words)
+}
+"""Generic product noun (English, Hinglish or Devanagari, exact cleaned word) -> English noun, so
+"namak", "नमक" and "salt" agree, and so do "sabun" and "soap", "tel" and "oil", "chai patti" and
+"tea". Exact words only: the sound keys of "tel", "chai" or "dal" are too short to trust."""
+
+
+def product_noun(word: str) -> str | None:
+    """The English noun a generic product word stands for ("namak" -> "salt"), else None."""
+    return PRODUCT_NOUNS.get(word)
+
+
 def word_key(token: str) -> str:
-    """``sound_key`` after mapping colour words to English ("lal", "लाल" -> "red")."""
-    return sound_key(COLOUR_SYNONYMS.get(token, token))
+    """``sound_key`` after mapping colour words and product nouns to English ("lal", "लाल" ->
+    "red"; "मसाला" -> "masala"), so a flavour or colour agrees across scripts."""
+    token = COLOUR_SYNONYMS.get(token, token)
+    return sound_key(PRODUCT_NOUNS.get(token, token))
 
 
 def word_keys(text: str) -> frozenset[str]:
