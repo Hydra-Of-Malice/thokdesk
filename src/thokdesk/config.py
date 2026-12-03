@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     # Matching thresholds (overridden by the fitted calibrator's chosen threshold)
     match_accept_threshold: float = 0.80
     match_ambiguity_margin: float = 0.10
+    # Fitted matcher calibrators, one <arm>.json per arm (scripts/fit_calibrator.py)
+    calibration_dir: str = "data/calibration"
 
 
 @lru_cache

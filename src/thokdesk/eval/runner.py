@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any
 
 from thokdesk.domain import MatchStatus, OrderAction, PriceBand, World
@@ -73,11 +74,14 @@ def run(
     systems: Systems | None = None,
     calibration_cases: Sequence[MatchingCase] = (),
     split: str = "test",
+    calibrator_path: str | Path | None = None,
 ) -> EvalReport:
     """Score ``cases`` (any mix of tasks) against ``arm``.
 
-    ``systems`` defaults to ``PipelineSystems.for_arm(world, arm)``. ``calibration_cases``
-    (dev matching cases) fit the matcher's calibrator and threshold before anything is scored.
+    ``systems`` defaults to ``PipelineSystems.for_arm(world, arm)``. ``calibrator_path`` installs
+    a saved, dev-fitted calibrator (the production artifact) before anything is scored; otherwise
+    ``calibration_cases`` (dev matching cases) fit the matcher's calibrator and threshold first,
+    with ``matching.fit_calibration``. With neither, the matcher keeps its hand-set prior.
     """
     report = EvalReport(arm=arm, split=split, world_sha256=world_sha256(world))
     if systems is None:
@@ -88,7 +92,10 @@ def run(
             return report
     calibrated_on = 0
     calibrate = getattr(systems, "calibrate", None)
-    if calibration_cases and calibrate is not None:
+    load_calibration = getattr(systems, "load_calibration", None)
+    if calibrator_path is not None and load_calibration is not None:
+        calibrated_on = load_calibration(calibrator_path)
+    elif calibration_cases and calibrate is not None:
         try:
             calibrated_on = calibrate(list(calibration_cases))
         except (ImportError, NotImplementedError) as exc:

@@ -133,15 +133,24 @@ class Pipeline:
 
     @property
     def matcher(self) -> Any:
-        """The ``matching.Matcher`` over the catalogue index (built once)."""
+        """The ``matching.Matcher`` over the catalogue index (built once), with the calibrator
+        fitted for this provider mode (``<calibration_dir>/default.json`` live, ``fake.json``
+        offline) and its dev-chosen threshold. Without that file: the hand-set prior and
+        ``match_accept_threshold`` (``load_calibrator`` logs a warning)."""
 
         def build() -> Any:
             matching = mod("matching")
             index = matching.CatalogueIndex(self.world.catalogue, embedder=self.providers.embedder)
+            arm = "default" if self.settings.thokdesk_provider_mode == "live" else "fake"
+            calibrator = matching.load_calibrator(self.settings.calibration_dir, arm)
+            threshold = self.settings.match_accept_threshold
+            if calibrator is not None and calibrator.threshold is not None:
+                threshold = calibrator.threshold
             return matching.Matcher(
                 index,
                 reranker=self.providers.reranker,
-                accept_threshold=self.settings.match_accept_threshold,
+                calibrator=calibrator,
+                accept_threshold=threshold,
                 ambiguity_margin=self.settings.match_ambiguity_margin,
             )
 

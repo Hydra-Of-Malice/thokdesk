@@ -12,14 +12,19 @@ table plus JSON.
 ```
 
 `run_eval.py` refuses to run if any dataset file, its test split or the seed world no longer
-matches `MANIFEST.json`. On the test split it first fits the matcher's calibrator and accept
-threshold on the dev matching cases (`Calibrator.fit` + `choose_threshold`), then scores test
-once.
+matches `MANIFEST.json`. The matcher's calibrator is the production artifact
+`data/calibration/<arm>.json` when it exists and records a dev-split fit on the current matching
+set (`scripts/fit_calibrator.py --arm <arm>` writes it), so the eval scores exactly what the app
+runs. Without it, on the test split, the same `matching.fit_calibration` runs on the dev matching
+cases first; on the dev split the hand-set prior is used, as in the app without an artifact.
+`--calibrator artifact|refit|prior` forces one. The report (`.md` and `.json`) names the
+calibrator used. Nothing is ever fitted on test.
 
 ```python
 from thokdesk.eval import load_dataset, run, render_markdown
 
-report = run(cases, arm="fake", world=world, calibration_cases=dev_matching_cases)
+report = run(cases, arm="fake", world=world, calibrator_path="data/calibration/fake.json")
+# or: run(cases, arm="fake", world=world, calibration_cases=dev_matching_cases)
 print(render_markdown(report))
 ```
 

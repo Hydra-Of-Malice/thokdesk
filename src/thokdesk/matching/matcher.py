@@ -140,11 +140,31 @@ class Matcher:
         aliases = self.index.exact_alias(cues.name) if cues.name else set()
         signals = self._rerank(cues, self._candidates(cues, codes, learned, aliases))
         rows = build_features(signals, cues, self.index, history)
-        shares = _share([self.calibrator.logit(row) for row in rows])
+        return self._score(draft, [s.entry.sku.sku_id for s in signals], rows)
+
+    def rescore(self, draft: OrderLineDraft, result: MatchResult) -> MatchResult:
+        """Decide ``draft`` again from the candidates of an earlier ``result``.
+
+        Candidate retrieval and features do not depend on the calibrator, so this gives exactly
+        what ``match`` would return with this matcher's calibrator and thresholds, without calling
+        the embedder or reranker again. ``result`` must come from ``match`` on the same draft,
+        customer and history (possibly by a matcher with another calibrator or threshold).
+        """
+        return self._score(
+            draft, [c.sku_id for c in result.candidates], [c.features for c in result.candidates]
+        )
+
+    def _score(
+        self, draft: OrderLineDraft, sku_ids: list[str], rows: list[dict[str, float]]
+    ) -> MatchResult:
+        # A fixed order (by SKU id) makes the shares bit-identical between ``match`` and
+        # ``rescore``: a dev-chosen threshold can equal a line's confidence exactly.
+        pairs = sorted(zip(sku_ids, rows, strict=True), key=lambda pair: pair[0])
+        shares = _share([self.calibrator.logit(row) for _, row in pairs])
         ranked = sorted(
             (
-                MatchCandidate(sku_id=s.entry.sku.sku_id, score=share, features=row)
-                for s, row, share in zip(signals, rows, shares, strict=True)
+                MatchCandidate(sku_id=sku_id, score=share, features=row)
+                for (sku_id, row), share in zip(pairs, shares, strict=True)
             ),
             key=lambda c: (-c.score, c.sku_id),
         )

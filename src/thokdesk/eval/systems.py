@@ -11,6 +11,7 @@ import importlib
 from datetime import datetime, timedelta
 from decimal import Decimal
 from functools import cached_property
+from pathlib import Path
 from typing import Any, Protocol
 
 from thokdesk.domain import (
@@ -88,6 +89,7 @@ class PipelineSystems:
         self.accept_threshold = accept_threshold
         self.ambiguity_margin = ambiguity_margin
         self.calibrator: Any = None
+        self.calibration_source = "hand-set prior, configured threshold"
         self.stock = {level.sku_id: level for level in world.stock}
 
     @classmethod
@@ -133,31 +135,57 @@ class PipelineSystems:
     def _match(self, draft: OrderLineDraft, customer: Customer) -> MatchResult:
         return self.matcher.match(draft, customer, self.world.history(customer.customer_id))
 
+    def calibration_cases(self, cases: list[MatchingCase]) -> list[Any]:
+        """``matching.CalibrationCase`` for each labelled matching case."""
+        matching = module("matching")
+        return [
+            matching.CalibrationCase(
+                draft=case.draft(),
+                customer=self.world.customer(case.customer_id),
+                history=self.world.history(case.customer_id),
+                expected_status=case.expected_status,
+                expected_sku_id=case.expected_sku_id,
+                acceptable_sku_ids=tuple(case.acceptable_sku_ids),
+            )
+            for case in cases
+        ]
+
     def calibrate(self, cases: list[MatchingCase]) -> int:
-        """Fit the calibrator and pick the accept threshold on dev ``cases``.
+        """Fit the calibrator and accept threshold on dev ``cases`` with
+        ``matching.fit_calibration``, the procedure ``scripts/fit_calibrator.py`` runs.
 
         Returns the number of cases used (0 if the dev set cannot support a fit).
         """
+        if any(case.split != "dev" for case in cases):
+            raise ValueError("the calibrator is fitted on dev cases only")
         matching = module("matching")
-        runs = [
-            (case, self._match(case.draft(), self.world.customer(case.customer_id)))
-            for case in cases
-        ]
-        features = [cand.features for _, r in runs for cand in r.candidates]
-        labels = [int(cand.sku_id == c.expected_sku_id) for c, r in runs for cand in r.candidates]
-        if len(set(labels)) < 2:
+        try:
+            calibrator = matching.fit_calibration(self.matcher, self.calibration_cases(cases))
+        except ValueError:
             return 0
-        calibrator = matching.Calibrator().fit(features, labels)
-        tops = [r.candidates[0] if r.candidates else None for _, r in runs]
-        probs = [calibrator.predict_proba(t.features) if t else 0.0 for t in tops]
-        right = [
-            int(t is not None and t.sku_id == c.expected_sku_id)
-            for (c, _), t in zip(runs, tops, strict=True)
-        ]
-        self.calibrator = calibrator
-        self.accept_threshold = matching.choose_threshold(probs, right)
-        self.__dict__.pop("matcher", None)  # rebuild with the calibrator
+        self.install(calibrator)
+        self.calibration_source = f"fitted now on {len(cases)} dev matching cases"
         return len(cases)
+
+    def install(self, calibrator: Any) -> None:
+        """Use ``calibrator`` and its saved threshold (the configured one if it has none)."""
+        self.calibrator = calibrator
+        if calibrator.threshold is not None:
+            self.accept_threshold = calibrator.threshold
+        self.__dict__.pop("matcher", None)  # rebuild with the calibrator
+
+    def load_calibration(self, path: str | Path) -> int:
+        """Install the saved calibrator at ``path`` (the production artifact).
+
+        Returns the number of dev cases it was fitted on, from its metadata. Raises
+        ``ValueError`` if the file does not say it was fitted on the dev split.
+        """
+        calibrator = module("matching").Calibrator.load(path)
+        if calibrator.meta.get("split") != "dev":
+            raise ValueError(f"{path} does not record a fit on the dev split")
+        self.install(calibrator)
+        self.calibration_source = f"artifact {path}"
+        return int(calibrator.meta.get("cases", 0))
 
     def match(self, case: MatchingCase) -> MatchPrediction:
         """Match one gold-span product mention."""

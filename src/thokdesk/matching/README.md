@@ -6,14 +6,15 @@ says so with AMBIGUOUS, NO_MATCH or UNIT_MISSING instead of guessing. The bindin
 `docs/module-contracts.md`.
 
 ```python
-from thokdesk.matching import CatalogueIndex, Matcher
+from thokdesk.matching import CatalogueIndex, Matcher, load_calibrator
 
 index = CatalogueIndex(world.catalogue, embedder=providers.embedder)  # embedder may be None
+calibrator = load_calibrator("data/calibration", "default")  # None (and a warning) if not fitted
 matcher = Matcher(
     index,
     reranker=providers.reranker,
-    calibrator=calibrator,
-    accept_threshold=calibrator.threshold or 0.8,
+    calibrator=calibrator,  # None means the hand-set prior
+    accept_threshold=calibrator.threshold if calibrator else 0.8,
 )
 result = matcher.match(draft, customer, world.history(customer.customer_id))
 ```
@@ -119,23 +120,18 @@ the decision to the lexical features. The matcher logs a warning and does not ra
 
 ## Confidence
 
-`Calibrator` is a logistic regression written with numpy only. It gives the probability that one
-candidate is right, given its features. `fit` standardises the features and runs full-batch
-gradient descent on the mean log-loss plus an L2 penalty on the weights. The step size is 1/L,
-where L bounds the loss's curvature, so the loss never rises. The penalty keeps weights finite on
-separable dev sets. `save` and `load` use JSON, and the file stores the feature names, weights,
-standardisation and an optional chosen `threshold`.
-
-The matcher then shares probability across the candidates. With calibrator odds
-`o_i = q_i / (1 - q_i)`, candidate i gets `o_i / (1 + sum_j o_j)`, where the 1 is the odds of
-"none of these". A lone plausible candidate keeps its calibrated probability exactly. Two
-near-twins that fit the text equally well, such as Surf Excel 500 g and 1 kg for "surf", get about
-0.5 each, and neither can look certain. Without this step a pointwise model scores both twins
-above 0.9, and a history cue can never open a 0.1 margin between them. `MatchCandidate.score` is
-this shared probability, and `MatchResult.confidence` is the top candidate's.
+`Calibrator` maps one candidate's features to a logit, `bias + w . standardised(x)`, written with
+numpy only. The matcher shares probability across the candidates of a line, with a "none of these"
+option at logit 0: candidate i gets `exp(z_i) / (1 + sum_j exp(z_j))` (equivalently, with odds
+`o_i = exp(z_i)`, `o_i / (1 + sum_j o_j)`). A lone plausible candidate keeps its own probability.
+Two near-twins that fit the text equally well, such as Surf Excel 500 g and 1 kg for "surf", get
+about 0.5 each, and neither can look certain. `MatchCandidate.score` is this shared probability,
+and `MatchResult.confidence` is the top candidate's. `save` and `load` use JSON: feature names,
+weights, standardisation, the fixed features, the chosen `threshold` and a `meta` record of how
+and on what the calibrator was fitted.
 
 Until a calibrator is fitted, `Calibrator.hand_set()` supplies hand-chosen weights. The weights
-are in `calibration._HAND_SET_WEIGHTS`, and their intent is as follows:
+are in `calibration._HAND_SET_WEIGHTS` (read-only as `HAND_SET_WEIGHTS`), and their intent is:
 
 - Identifiers (buyer code 12, learned phrase 12) outweigh any text evidence.
 - Explaining every word (coverage 5, weakest 6) matters more than raw fuzzy overlap (1).
@@ -148,33 +144,50 @@ are in `calibration._HAND_SET_WEIGHTS`, and their intent is as follows:
 
 With every text feature at 1 and an exact alias, the logit is +4.4 (p = 0.99). A misspelling
 that only sound keys catch, such as "kolget", lands near +3 (p = 0.95). Unrelated text stays below
--1.5. These weights are a starting point and are not calibrated. Quote numbers only from a fitted
-calibrator.
+-1.5.
 
-### Fitting a calibrator (the eval harness flow)
+### Fitting (one procedure for the app and the eval)
 
-```python
-prior = Matcher(index, reranker=reranker)  # hand-set prior
-rows, labels = [], []
-for line, gold_sku in dev_set:  # gold_sku is None for out-of-catalogue
-    for c in prior.match(line, customer, history).candidates:
-        rows.append(c.features)
-        labels.append(int(c.sku_id == gold_sku))
-calibrator = Calibrator().fit(rows, labels)
+`fit_calibration(matcher, cases)` is the only fitting procedure. `scripts/fit_calibrator.py --arm
+{fake,no_sie,default}` runs it on the dev matching split and writes `data/calibration/<arm>.json`.
+The app loads the file for its provider mode (`default` live, `fake` offline) and uses its
+threshold; without a file it falls back to the hand-set prior and `match_accept_threshold`, with
+a logged warning. `scripts/run_eval.py` scores that same file when it exists (or runs the same
+function on the dev split before test when it does not).
 
-fitted = Matcher(index, reranker=reranker, calibrator=calibrator)
-tops = [fitted.match(line, customer, history) for line, _ in dev_set]
-correct = [
-    int(bool(r.candidates) and r.candidates[0].sku_id == gold)
-    for r, (_, gold) in zip(tops, dev_set)
-]
-calibrator.threshold = choose_threshold([r.confidence for r in tops], correct, max_error_rate=0.02)
-calibrator.save("var/calibrator_sie.json")
-```
+1. **Candidates.** Match every dev case once. Retrieval and features do not depend on the
+   calibrator, so these candidates serve every later step (`Matcher.rescore` re-decides a line
+   from them with another calibrator, bit-identical to `match`).
+2. **Targets** (`listwise_targets`). MATCHED and UNIT_MISSING: all mass on the gold SKU if it was
+   retrieved, else on "none". AMBIGUOUS: spread evenly over the acceptable SKUs that were
+   retrieved, else "none". NO_MATCH: "none".
+3. **Listwise fit** (`Calibrator.fit_listwise`). A conditional logit, the softmax over the
+   candidates plus "none" that the matcher runs. It minimises the mean cross-entropy plus an L2
+   penalty on the standardised weights, by damped Newton steps (the loss is convex). The
+   penalty pulls toward the hand-set prior, not toward 0, so a weight the dev set says nothing
+   about stays at the prior. The dev set has no line where a buyer code or learned phrase is
+   the only evidence, so plain ridge would shrink those weights to about 0.6 and 6.
+   `DEFAULT_L2 = 0.1`: five-fold cross-validated log-loss on dev is flat from 0.01 to 1.
+4. **History is fixed, not learned** (`FIXED_WEIGHTS`). `history_ordered` and `history_share`
+   keep their hand-set weights (+1 each) as a fixed offset in the logit, and the fit learns the
+   other weights around them. In the synthetic dev set every line whose gold SKU the shop bought
+   before is MATCHED, and no AMBIGUOUS or NO_MATCH line has history, so a learned history weight
+   reads "bought before means match". A real shop orders new products too. History is a
+   legitimate prior, and its size (a tie-breaker) is a product decision.
+5. **Threshold.** Install the fitted calibrator and re-decide every dev line with the accept
+   threshold at 0. Lines still not MATCHED (runner-up too close, or the shop's own code names
+   another SKU) can never be accepted. The rest go to `choose_threshold` with their real output
+   confidence. `DEFAULT_MAX_ERROR_RATE = 0`: a 1% target let the top-scored dev error ("maggi 12
+   wala", where "12 wala box" may mean a pack of 12) through, and it became a false order. The
+   threshold is never below `PLAUSIBLE_FLOOR` (0.5).
 
-Fit one calibrator per arm (with SIE and without), because the weights depend on which features
-exist. The dev set must contain buyer codes, learned phrases and shop history. A feature that
-never varies in the dev set gets weight 0, and the matcher then ignores it.
+The older pointwise `Calibrator.fit` (one logistic regression per candidate, 0/1 labels) is kept
+for compatibility but no longer used. It does not match inference: it labels both twins of an
+ambiguous line 0, so it learns that strong text is often wrong. On dev that sent 37 of 55
+bookable orders to a question (no embedder) and scored "top raman curry" 0.40 for a shop that had
+never bought it.
+
+Fit one calibrator per arm, because the weights depend on which features exist.
 
 ## Decisions
 
@@ -232,11 +245,13 @@ script has a same-script document to compare against. Cosine similarity runs in 
 
 - The hand-set weights were tuned by hand on the synthetic test catalogue. They are a prior, not
   a measured calibration.
-- Probability sharing sits on top of a pointwise calibrator. A fitted calibrator already lowers
-  twin probabilities a little, so sharing on top can make twin cases under-confident. That is the safe
-  direction, and `choose_threshold` on the final confidences still controls the dev-set error. A
-  listwise fit (softmax over candidates plus "none") would be cleaner, but it needs line ids in
-  `Calibrator.fit`.
+- The fitted artifacts are fitted and threshold-chosen on the same 277 dev lines, so their dev
+  numbers are in-sample. With zero dev errors among about 150 accepts the rule of three still
+  allows a true wrong-accept rate near 2%.
+- A fitted calibrator learns a lower bias than the prior, so a buyer code with no text and no
+  shop history scores lower than under the prior (the identifier weight itself stays at 12).
+- Dev labels call line extensions acceptable for a bare brand ("colgate" includes MaxFresh), so
+  the fit weakens `unsaid` a little (about 3.5 instead of 4).
 - A buyer code outweighs a conflicting pack size written beside it. "MS-0457 surf 500g", where
   MS-0457 maps to the 1 kg pack, matches the 1 kg pack. A conflicting product name ("MS-0457 tata
   salt") is never auto-matched. It ends as AMBIGUOUS or NO_MATCH, depending on which SKU scores
