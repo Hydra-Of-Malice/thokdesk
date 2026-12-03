@@ -363,6 +363,14 @@ def test_hold_without_ledger_names_no_amount(catalogue: Catalogue, order: Order)
     assert "An old balance is pending" in message.text
 
 
+def test_hold_with_nothing_priced_shows_no_rupee_total(catalogue: Catalogue, order: Order) -> None:
+    unpriced = order.model_copy(update={"subtotal_paise": 0})
+    decision = b.decision(unpriced, OrderAction.HOLD, reasons=[R.OVERDUE_INVOICE])
+    [message] = render(decision, language=HL, catalogue=catalogue, ledger=b.ledger())
+    assert "₹0" not in message.text
+    assert f"#{unpriced.order_id} humne note kar liya hai" in message.text
+
+
 def test_non_credit_hold_is_generic(catalogue: Catalogue, order: Order) -> None:
     decision = b.decision(order, OrderAction.HOLD, reasons=[R.UNKNOWN_SENDER])
     [message] = render(decision, language=HL, catalogue=catalogue)

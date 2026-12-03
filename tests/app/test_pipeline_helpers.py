@@ -8,8 +8,16 @@ from types import SimpleNamespace
 from typing import Any
 
 from tests.app.support import BUTTON_SECRET, make_settings
-from thokdesk.app.pipeline import Pipeline, disputed_lines, entry_event, entry_payload, hash_id
+from thokdesk.app.pipeline import (
+    Pipeline,
+    disputed_lines,
+    entry_event,
+    entry_payload,
+    hash_id,
+    is_own_letterhead,
+)
 from thokdesk.channels.buttons import verify_button
+from thokdesk.domain.customers import Customer
 from thokdesk.domain.enums import InputKind, Intent, Language, ReasonCode, UnitKind
 from thokdesk.domain.messages import Button, OutboundMessage
 from thokdesk.domain.orders import ExtractionResult, Order, OrderLineDraft
@@ -99,3 +107,24 @@ def test_audit_helpers_and_hashed_ids() -> None:
     assert entry_payload({"event": "x"}) == {}
     assert hash_id("919999900001") == hash_id("919999900001")
     assert "9999" not in hash_id("919999900001")
+
+
+def test_a_chit_header_with_the_shop_name_is_not_an_order_line() -> None:
+    shop = Customer(
+        customer_id="c1",
+        shop_name="Jain Super Store",
+        wa_id="919999900006",
+        area="Lajpat Nagar",
+        price_list_id="retail",
+        credit_limit_paise=0,
+        credit_days=0,
+    )
+
+    def line(text: str, qty: int | None = None) -> OrderLineDraft:
+        quantity = None if qty is None else Decimal(qty)
+        return OrderLineDraft(raw_text=text, product_text=text, quantity=quantity)
+
+    assert is_own_letterhead(line("Jain Super Store"), shop)
+    assert is_own_letterhead(line("JAIN SUPER STORE."), shop)
+    assert not is_own_letterhead(line("Jain Super Store", 5), shop)  # a quantity: an order line
+    assert not is_own_letterhead(line("Tata Salt 1kg"), shop)

@@ -47,6 +47,7 @@ TEMPLATES: dict[str, str] = {
     "word.or": "or",
     # Credit hold
     "hold.header": "Hello. We have noted your order #{order_id} ({total}).",
+    "hold.header_no_total": "Hello. We have noted your order #{order_id}.",
     "hold.overdue": "An old balance of {overdue} is pending on your account.",
     "hold.overdue_no_amount": "An old balance is pending on your account.",
     "hold.limit": "Your account has {outstanding} outstanding, so new goods are on hold for now.",

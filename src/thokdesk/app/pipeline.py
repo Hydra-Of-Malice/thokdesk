@@ -22,6 +22,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+from rapidfuzz import fuzz
+
 from thokdesk.app import notices
 from thokdesk.app.approvals import ButtonFlow, action_name, canonical
 from thokdesk.app.lazy import mod
@@ -42,9 +44,17 @@ from thokdesk.domain.enums import (
     SenderTier,
 )
 from thokdesk.domain.messages import Button, GateResult, InboundMessage, OutboundMessage
-from thokdesk.domain.orders import Clarification, Decision, ExtractionResult, Order, OrderLine
+from thokdesk.domain.orders import (
+    Clarification,
+    Decision,
+    ExtractionResult,
+    Order,
+    OrderLine,
+    OrderLineDraft,
+)
 from thokdesk.domain.pricing import Offer
 from thokdesk.domain.world import World
+from thokdesk.parsing.text import normalize
 from thokdesk.providers.base import ProviderSet
 
 log = logging.getLogger(__name__)
@@ -301,7 +311,11 @@ class Pipeline:
             },
         )
 
-        product_lines = [(i, d) for i, d in enumerate(primary.lines) if d.product_text.strip()]
+        product_lines = [
+            (i, d)
+            for i, d in enumerate(primary.lines)
+            if d.product_text.strip() and not is_own_letterhead(d, customer)
+        ]
         language = summary.language
         if primary.intent is Intent.PRICE_ASK and not product_lines:
             return results + self.negotiation.follow_up(message, customer, primary, language)
@@ -784,6 +798,17 @@ class Pipeline:
                 },
                 order_id=order_id,
             )
+
+
+def is_own_letterhead(draft: OrderLineDraft, customer: Customer) -> bool:
+    """A chit's header that is just the sender's own shop name ("Jain Super Store").
+
+    Only a line with no quantity counts, so an order line is never dropped by this check.
+    """
+    if draft.quantity is not None:
+        return False
+    text, shop = normalize(draft.product_text), normalize(customer.shop_name)
+    return bool(text) and fuzz.ratio(text, shop) >= 90
 
 
 def disputed_lines(primary: ExtractionResult, alt: ExtractionResult) -> set[int]:

@@ -27,7 +27,7 @@ WhatsApp / web chat
    │  webhook (signature-checked, deduplicated, per-sender queue)
    ▼
 intake ── voice: Sarvam Saaras v4 (code-mix)  +  SIE Whisper cross-check
-       ── photo: SIE LightOnOCR / GLM-OCR       pdf: SIE docling (+ local fallback)
+       ── photo: SIE LightOnOCR                 pdf: SIE docling (+ local text layer)
    ▼
 extraction ── SIE Qwen3.8 proposes intent + text spans (JSON schema)
            ── deterministic Hinglish parser decides every number ("dhai darjan" → 2.5 dozen)
@@ -59,7 +59,7 @@ Design decisions are recorded in [docs/adr](docs/adr/README.md). The most import
 | Step | Model (SIE Serverless unless noted) |
 |---|---|
 | Voice-note cross-check transcript | `openai/whisper-large-v3-turbo` |
-| Chit / bill photo → text | `lightonai/LightOnOCR-3-4B`, `zai-org/GLM-OCR` |
+| Chit / bill photo → text | `lightonai/LightOnOCR-2-1B` |
 | PDF purchase order → text | `docling` |
 | Intent and order-line spans | `Qwen/Qwen3.8-27B-FP8` (JSON schema) |
 | Catalogue retrieval | `BAAI/bge-m3` (dense, both scripts) |
@@ -98,7 +98,7 @@ Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use
 | `src/thokdesk/replenishment` | Draft purchase orders for the warehouse (extension) |
 | `src/thokdesk/data`, `data/seed` | The synthetic Delhi distributor (catalogue, shops, prices, ledger) |
 | `src/thokdesk/eval`, `eval/` | Labelled datasets and the proof-number scorer |
-| `docs/` | Architecture decisions and module contracts |
+| `docs/` | [Architecture](docs/architecture.md), [decisions](docs/adr/README.md), [module contracts](docs/module-contracts.md), [setup](docs/setup.md), [evaluation](docs/evaluation.md) |
 
 Each module has its own `README.md`.
 

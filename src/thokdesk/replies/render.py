@@ -315,14 +315,13 @@ def _option_names(clarification: Clarification, catalogue: Catalogue) -> list[st
 def _hold_text(decision: Decision, language: Language, ledger: LedgerSummary | None) -> str:
     order = decision.order
     codes = {*decision.reason_codes, *order.reason_codes}
-    parts = [
-        phrase(
-            language,
-            "hold.header",
-            order_id=order.order_id,
-            total=format_inr(order.subtotal_paise),
+    if order.subtotal_paise > 0:
+        header = phrase(
+            language, "hold.header", order_id=order.order_id, total=format_inr(order.subtotal_paise)
         )
-    ]
+    else:  # nothing priced yet (lines still being clarified): don't show "₹0"
+        header = phrase(language, "hold.header_no_total", order_id=order.order_id)
+    parts = [header]
     if ReasonCode.OVERDUE_INVOICE in codes:
         if ledger is not None and ledger.overdue_paise > 0:
             parts.append(phrase(language, "hold.overdue", overdue=format_inr(ledger.overdue_paise)))

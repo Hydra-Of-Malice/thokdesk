@@ -41,6 +41,7 @@ TEMPLATES: dict[str, str] = {
     "word.or": "या",
     # Credit hold
     "hold.header": "नमस्ते जी। आपका ऑर्डर #{order_id} ({total}) हमने नोट कर लिया है।",
+    "hold.header_no_total": "नमस्ते जी। आपका ऑर्डर #{order_id} हमने नोट कर लिया है।",
     "hold.overdue": "आपके खाते में {overdue} का पुराना भुगतान बाकी है।",
     "hold.overdue_no_amount": "आपके खाते में पुराना भुगतान बाकी है।",
     "hold.limit": "आपके खाते में {outstanding} बाकी है, इसलिए नया माल अभी रुका हुआ है।",
