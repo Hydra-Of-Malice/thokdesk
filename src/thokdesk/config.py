@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     whatsapp_graph_version: str = "v23.0"
     owner_wa_id: str = ""
 
+    # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
+    owner_dashboard_token: str = ""
+
     # Signing secrets
     button_hmac_secret: str = "change-me-button-secret"
     offer_hmac_secret: str = "change-me-offer-secret"
