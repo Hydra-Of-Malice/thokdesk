@@ -17,3 +17,16 @@ uv run python scripts/run_eval.py --arm no_sie    # fuzzy-only baseline
 ```
 
 Results are written to `eval/runs/`. Every number in the README links to a run file. We also report where the system fails.
+
+## Calibrator
+
+Matching confidence comes from a listwise calibrator fitted on the dev split only (`scripts/fit_calibrator.py --arm <arm>`), saved to `data/calibration/<arm>.json` with the dataset and world hashes and the models used. The app loads the same file, so the eval scores the desk as it ships. `run_eval.py --calibrator auto` (the default) uses that file when it matches the current matching set; the report names the calibrator it used.
+
+## Runs
+
+| Run | Files | Notes |
+|---|---|---|
+| 2 (current) | `eval/runs/default-test.*`, `eval/runs/no_sie-test.*` | Shipped calibrator files. These are the README numbers. |
+| 1 | `eval/runs/run-1/` | Older pointwise calibrator fitted inside the eval. Guard rows on the SIE arm are invalid: code was edited mid-run and 33 guard calls errored. Kept for transparency. |
+
+Between run 1 and run 2, fixes were made and checked on dev data only. The test split has now been scored twice, so it is no longer fully blind.
