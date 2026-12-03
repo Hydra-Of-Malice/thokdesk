@@ -1,0 +1,236 @@
+# `thokdesk.matching`
+
+This module turns a product mention from a retailer ("parle ji 5 wala", "surf 1kg", "वो लाल वाला
+बिस्कुट", "MS-0457") into a catalogue SKU with a confidence between 0 and 1. When it is unsure it
+says so with AMBIGUOUS, NO_MATCH or UNIT_MISSING instead of guessing. The binding API is in
+`docs/module-contracts.md`.
+
+```python
+from thokdesk.matching import CatalogueIndex, Matcher
+
+index = CatalogueIndex(world.catalogue, embedder=providers.embedder)  # embedder may be None
+matcher = Matcher(
+    index,
+    reranker=providers.reranker,
+    calibrator=calibrator,
+    accept_threshold=calibrator.threshold or 0.8,
+)
+result = matcher.match(draft, customer, world.history(customer.customer_id))
+```
+
+## Pipeline
+
+```
+OrderLineDraft.product_text (+ buyer_item_code, price_point_paise, unit)
+   |
+   |  1. identifiers first
+   |     buyer item code (field, or a known code inside the text, then cut from the text)
+   |     shop's learned phrase   (CustomerHistory.learned_aliases)
+   |     exact catalogue alias   (cleaned name or alias, Roman or Devanagari)
+   v
+cues.read_cues: clean -> pack size ("1kg" = 1000 g) -> price point ("₹5 wala" = 500 paise)
+                -> drop filler and unit words -> name ("parle ji")
+   |
+   |  2. candidate generation, top 10 per signal, union capped at MAX_CANDIDATES = 10
+   |     rapidfuzz token_set_ratio + WRatio  (name vs every surface of every SKU)
+   |     word coverage and sound-key hits    (Monge-Elkan over words, both scripts)
+   |     dense cosine (numpy, only with an Embedder; documents carry both scripts)
+   v
+3. Reranker (optional) scores each candidate document
+   v
+4. features.build_features: 14 features per candidate
+   v
+5. Calibrator.logit per candidate -> odds shared across candidates (plus "none of these")
+   v
+6. decision: MATCHED / AMBIGUOUS / NO_MATCH, then UNIT_MISSING if no unit and the SKU has
+   an inner pack or strip; every result carries the ranked candidates with their features
+```
+
+Inactive SKUs are never indexed, so they can never be matched.
+
+## Text handling
+
+Catalogue names, aliases and the buyer's text go through the same steps in `cues.py`. The first
+step is `parsing.normalize`. Next, punctuation becomes spaces ("Parle-G" becomes "parle g"), and
+pack sizes and price points are read into numbers and cut out. Last, filler and trade-unit words
+("bhaiya", "wala", "peti", "वो") are dropped.
+
+Each word also gets a sound key. Roman words use `parsing.phonetic_key`, so "kolget" and
+"colgate" share the key `klgt`. That key drops Devanagari, so this module adds a Devanagari
+consonant skeleton that removes vowel signs, nukta, virama and doubled letters. With it, "बिस्कुट"
+and "बिसकुट" share a key, and so do "जि" and "जी". Keys under three letters collide ("tata" and
+"teeth" are both `tt`), so a short-key hit between words that do not look alike earns
+`SHORT_KEY_CREDIT = 0.75` instead of 1.
+
+Colour words map to English before variant matching, so "lal", "लाल" and "red" agree, and so do
+"neela" and "blue".
+
+## Features
+
+| Feature | Meaning | When it carries no information |
+|---|---|---|
+| `fuzzy` | mean of rapidfuzz `token_set_ratio` and `WRatio`, best surface, 0 to 1 | 0 |
+| `coverage` | mean, over the buyer's words, of how well this SKU explains each word (best `fuzz.ratio`, or a sound-key hit) | 0 |
+| `weakest` | the same score for the worst-explained word | 0 |
+| `phonetic` | mean sound-key credit over the buyer's words | 0 |
+| `alias_exact` | the cleaned text equals a name or alias of this SKU | 0 |
+| `learned_alias` | the text equals one of this shop's learned phrases for this SKU | 0 |
+| `buyer_code` | the shop's own item code points at this SKU | 0 |
+| `dense` | embedding cosine minus 0.5 | 0 without an embedder |
+| `rerank` | reranker relevance (squashed to 0 to 1 if it looks like a logit) minus 0.5 | 0 without a reranker |
+| `history_ordered` | this shop has ordered this SKU before | 0 |
+| `history_share` | this SKU's share of the shop's past orders among the candidates | 0 |
+| `pack_agree` | +1 if the written pack size equals the SKU's, -1 if it differs | 0 if none written |
+| `price_agree` | +1 or -1 for a written price point against the SKU's price point (or MRP) | 0 if none written, or if no candidate meets it |
+| `variant_agree` | +1 if every flavour or colour word written fits this SKU, -1 if none fits | 0 if none written or mixed |
+
+`coverage` and `weakest` exist because `token_set_ratio` and `WRatio` both give about 0.95 to
+"maggi ketchup" against the alias "maggi". The `weakest` feature for that pair is 0.4, because
+nothing in the Maggi noodles SKU explains "ketchup". `price_agree` drops to 0 when no candidate
+meets the price, because "12 wala box" can mean a pack of 12, not ₹12.
+
+Every feature reads 0 when its signal carries no information, so a missing signal never counts
+against a candidate. One consequence is that an embedder or reranker outage at match time leaves
+the decision to the lexical features. The matcher logs a warning and does not raise.
+
+## Confidence
+
+`Calibrator` is a logistic regression written with numpy only. It gives the probability that one
+candidate is right, given its features. `fit` standardises the features and runs full-batch
+gradient descent on the mean log-loss plus an L2 penalty on the weights. The step size is 1/L,
+where L bounds the loss's curvature, so the loss never rises. The penalty keeps weights finite on
+separable dev sets. `save` and `load` use JSON, and the file stores the feature names, weights,
+standardisation and an optional chosen `threshold`.
+
+The matcher then shares probability across the candidates. With calibrator odds
+`o_i = q_i / (1 - q_i)`, candidate i gets `o_i / (1 + sum_j o_j)`, where the 1 is the odds of
+"none of these". A lone plausible candidate keeps its calibrated probability exactly. Two
+near-twins that fit the text equally well, such as Surf Excel 500 g and 1 kg for "surf", get about
+0.5 each, and neither can look certain. Without this step a pointwise model scores both twins
+above 0.9, and a history cue can never open a 0.1 margin between them. `MatchCandidate.score` is
+this shared probability, and `MatchResult.confidence` is the top candidate's.
+
+Until a calibrator is fitted, `Calibrator.hand_set()` supplies hand-chosen weights. The weights
+are in `calibration._HAND_SET_WEIGHTS`, and their intent is as follows:
+
+- Identifiers (buyer code 12, learned phrase 12) outweigh any text evidence.
+- Explaining every word (coverage 5, weakest 6) matters more than raw fuzzy overlap (1).
+- A written pack size (2), price point (1.5) or variant word (1.5) is enough to split near-twins.
+- History adds at most 2, enough to break a tie but not to override the text.
+
+With every text feature at 1 and an exact alias, the logit is +4.4 (p = 0.99). A misspelling
+that only sound keys catch, such as "kolget", lands near +3 (p = 0.95). Unrelated text stays below
+-1.5. These weights are a starting point and are not calibrated. Quote numbers only from a fitted
+calibrator.
+
+### Fitting a calibrator (the eval harness flow)
+
+```python
+prior = Matcher(index, reranker=reranker)  # hand-set prior
+rows, labels = [], []
+for line, gold_sku in dev_set:  # gold_sku is None for out-of-catalogue
+    for c in prior.match(line, customer, history).candidates:
+        rows.append(c.features)
+        labels.append(int(c.sku_id == gold_sku))
+calibrator = Calibrator().fit(rows, labels)
+
+fitted = Matcher(index, reranker=reranker, calibrator=calibrator)
+tops = [fitted.match(line, customer, history) for line, _ in dev_set]
+correct = [
+    int(bool(r.candidates) and r.candidates[0].sku_id == gold)
+    for r, (_, gold) in zip(tops, dev_set)
+]
+calibrator.threshold = choose_threshold([r.confidence for r in tops], correct, max_error_rate=0.02)
+calibrator.save("var/calibrator_sie.json")
+```
+
+Fit one calibrator per arm (with SIE and without), because the weights depend on which features
+exist. The dev set must contain buyer codes, learned phrases and shop history. A feature that
+never varies in the dev set gets weight 0, and the matcher then ignores it.
+
+## Decisions
+
+Let `p1` and `p2` be the top two shared probabilities.
+
+| Status | Rule | Reason codes |
+|---|---|---|
+| MATCHED | `p1 >= accept_threshold` and `p1 - p2 >= ambiguity_margin` | `MATCHED_BUYER_CODE` if the code named it; `MATCHED_FROM_HISTORY` for a learned phrase, or when blanking the shop's history would change the decision; else `MATCHED_HIGH_CONFIDENCE` |
+| UNIT_MISSING | MATCHED, but `draft.unit` is None and the SKU has `pieces_per_inner` or `pieces_per_strip` | the match reason plus `UNIT_MISSING` |
+| AMBIGUOUS | not MATCHED, `p1 - p2 < ambiguity_margin`, and `p1 + p2 >= PLAUSIBLE_FLOOR` (0.5) | `AMBIGUOUS_MATCH` |
+| AMBIGUOUS | the rule above says MATCHED, but the buyer code or learned phrase names a different SKU | `AMBIGUOUS_MATCH` |
+| NO_MATCH | anything else | `LOW_MATCH_CONFIDENCE` if `p1 >= 0.5` (offer "did you mean"), else `NO_MATCH` |
+
+`sku_id` is set only for MATCHED and UNIT_MISSING. Every result carries up to 10 ranked
+candidates with their features, so the reply module can offer them as buttons and the eval
+harness can fit from them.
+
+## Thresholds
+
+`choose_threshold(probs, labels, max_error_rate=0.02)` picks the accept threshold on a dev set.
+`probs` are the top confidences and `labels` mark whether the top candidate was right. It tries
+thresholds from the strictest down and stops at the first one whose error rate among accepted
+items exceeds the target. It returns the last threshold that passed, or `NEVER_ACCEPT` (just above
+1.0) when even the strictest fails.
+
+This is the fixed-sequence ordering from Learn-then-Test (Angelopoulos, Bates, Candès, Jordan and
+Lei, "Learn then Test: Calibrating Predictive Algorithms to Achieve Risk Control", 2021,
+arXiv:2110.01052). The same framework is behind MAPIE's risk-control tools. Every threshold
+stricter than the chosen one also met the target, so a lucky dip in the error curve lower down
+cannot widen what gets accepted.
+
+The test at each step is the empirical error rate on the dev set. Full LTT replaces it with a
+binomial-tail p-value at level delta. That version bounds the error on new data, not only on the
+dev set, with probability at least 1 - delta. It needs a `delta` argument that the contract does
+not have yet. With a dev set of a few
+hundred lines, report the threshold together with the coverage it gives, and expect the test-set
+error to differ from the dev-set error.
+
+## With SIE and without SIE
+
+The two arms differ only in the providers passed in.
+
+```python
+lexical = Matcher(CatalogueIndex(catalogue), calibrator=cal_lexical)
+with_sie = Matcher(
+    CatalogueIndex(catalogue, embedder=sie_embedder), reranker=sie_reranker, calibrator=cal_sie
+)
+```
+
+The dense index embeds one document per SKU ("brand name variant pack_size | alias | alias ...")
+and a second, Devanagari-only document when the SKU has Devanagari aliases. A query in either
+script has a same-script document to compare against. Cosine similarity runs in numpy.
+
+## Limitations
+
+- The hand-set weights were tuned by hand on the synthetic test catalogue. They are a prior, not
+  a measured calibration.
+- Probability sharing sits on top of a pointwise calibrator. A fitted calibrator already lowers
+  twin probabilities a little, so sharing on top can make twin cases under-confident. That is the safe
+  direction, and `choose_threshold` on the final confidences still controls the dev-set error. A
+  listwise fit (softmax over candidates plus "none") would be cleaner, but it needs line ids in
+  `Calibrator.fit`.
+- A buyer code outweighs a conflicting pack size written beside it. "MS-0457 surf 500g", where
+  MS-0457 maps to the 1 kg pack, matches the 1 kg pack. A conflicting product name ("MS-0457 tata
+  salt") is never auto-matched. It ends as AMBIGUOUS or NO_MATCH, depending on which SKU scores
+  higher.
+- Pack sizes are read only from `product_text` and only in numeric form ("1kg", "500 ml", "1/2 kg",
+  "aadha kilo", "paav kilo"). Number words such as "dedh kilo" are not read here.
+- Weight and volume share one scale, so "1 kilo" agrees with a 1 L pack.
+- Sound keys do not cross scripts. Roman and Devanagari forms of a name meet only through
+  aliases, fuzzy scores or the embedder.
+- Two-letter sound keys still collide. The 0.75 credit limits the damage but does not remove it.
+- Variant agreement uses only words from `Sku.variant`, plus colour words. A flavour that appears
+  only in the name does not split twins through this feature.
+
+## Tests
+
+`tests/matching/` uses a synthetic catalogue of 27 SKUs with near-twins: two Surf packs, three
+Fortune oils, two Parle-G price points, two Kurkure and two Lay's flavours, two Good Day
+flavours, and one inactive SKU. Provider doubles stand in for SIE. `HashingEmbedder` is a
+character 3-gram hashing embedder, `OverlapReranker` scores with `token_set_ratio`, and
+`LogitReranker` returns unbounded scores. `BrokenProvider` and `QueryFailingEmbedder` simulate
+outages. Most matcher tests run in both arms.
+
+```
+PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -m pytest tests/matching -q
+```
