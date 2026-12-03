@@ -17,11 +17,13 @@ _RUPEE_WORDS = (
     r"(?<![a-z])(?:rs|inr|rupees?|rupa?ye?|rupaiy[ae]|rupiy[ae]|rupya|rupey)(?![a-z])\.?"
     r"|रुपये|रुपए|रुपया|रुपयों|रूपये|रूपए|रूपया"
 )
-_RUPEE_WORD_RE = re.compile(_RUPEE_WORDS + r"|(?<=\d)\s*रु(?![ऀ-ॿ])\.?|रु\.?(?=\s*\d)", re.IGNORECASE)
+_RUPEE_WORD_RE = re.compile(
+    _RUPEE_WORDS + r"|(?<=\d)\s*रु(?![ऀ-ॣ०-ॿ])\.?|रु\.?(?=\s*\d)", re.IGNORECASE
+)
 _NUM = r"\d[\d,]*(?:\.\d+)?"
 # A currency word right after a number belongs to that number: "5 rupay 2 carton" is ₹5.
 _NUM_RUPEE_WORD_RE = re.compile(
-    rf"(?<![₹\d.,])({_NUM})\s*(?:{_RUPEE_WORDS}|रु(?![ऀ-ॿ])\.?)", re.IGNORECASE
+    rf"(?<![₹\d.,])({_NUM})\s*(?:{_RUPEE_WORDS}|रु(?![ऀ-ॣ०-ॿ])\.?)", re.IGNORECASE
 )
 _RUPEE_GLUE_RE = re.compile(r"₹\s+(?=\d)")
 _RUPEE_AFTER_RE = re.compile(rf"(?<![₹\d.,])({_NUM})\s*₹(?!\s*\d)")

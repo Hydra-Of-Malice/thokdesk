@@ -57,7 +57,8 @@ DEFAULT_SECRET_TERMS: tuple[str, ...] = (
     "फ्लोर",
 )
 
-_END = r"(?![\wऀ-ॿ])"  # end of a word; Devanagari matras are not ``\w``
+# End of a word. Devanagari letters and matras are not ``\w``; the danda (।, ॥) is punctuation.
+_END = r"(?![\wऀ-ॣ०-ॿ])"
 
 # A future-tense commitment: "de denge", "bhej dete hain", "chalega", "दे देंगे" ...
 _WILL = (
@@ -141,7 +142,7 @@ _NEGATED_AFTER = re.compile(
 )
 # An English negation right before a promise ("no guarantee", "not confirmed", "can't pay later").
 _NEGATED_BEFORE = re.compile(r"(?:\bno|\bnot|\bnever|\bcannot|n't)\s+(?:(?:yet|a|an|any)\s+)?$")
-_WORD = re.compile(r"[\wऀ-ॿ]+")
+_WORD = re.compile(r"[\wऀ-ॣ०-ॿ]+")
 _LOOKBACK = 24  # characters searched for an English negation before a promise
 
 

@@ -55,6 +55,7 @@ from thokdesk.replies.promises import (
     find_promises,
     secret_term_pattern,
 )
+from thokdesk.replies.tone import find_rude
 
 OfferVerifier = Callable[[Offer], bool]
 _MASK = " ¤ "
@@ -111,6 +112,7 @@ class CommitmentChecker:
         text = _mask(text, allowed_spans)
         violations = [
             *self._secret_violations(text),
+            *_tone_violations(text),
             *_promise_violations(text, order, trusted, allow),
             *_sku_violations(named_skus, order, trusted, allow),
             *_figure_violations(text, order, trusted, allow),
@@ -150,6 +152,18 @@ class CommitmentChecker:
             )
             for match in self._secret_re.finditer(text)
         ]
+
+
+def _tone_violations(text: str) -> list[CommitmentViolation]:
+    """Rude or insulting wording (``replies.tone``); the guard model does not cover it."""
+    return [
+        CommitmentViolation(
+            kind="rude_tone",
+            text=fragment,
+            detail="rude or insulting wording; never sent to a shop",
+        )
+        for fragment in find_rude(text)
+    ]
 
 
 def _promise_violations(

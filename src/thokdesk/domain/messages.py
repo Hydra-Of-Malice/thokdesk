@@ -60,7 +60,9 @@ class GuardVerdict(BaseModel):
 
 
 class CommitmentViolation(BaseModel):
-    kind: str  # "unapproved_amount" | "unapproved_quantity" | "unapproved_promise" | "secret_leak"
+    # "unapproved_amount" | "unapproved_quantity" | "unapproved_promise" | "unapproved_sku"
+    # | "secret_leak" | "rude_tone"
+    kind: str
     text: str  # the offending fragment
     detail: str
 
