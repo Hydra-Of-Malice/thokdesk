@@ -21,7 +21,9 @@ Set these in `.env`:
 | `SIE_API_KEY` | console.superlinked.com (SIE Serverless) |
 | `SARVAM_API_KEY` | dashboard.sarvam.ai |
 
-SIE Serverless models can take a few minutes to start cold. Run `uv run thokdesk warm-up` 20–30 minutes before a demo.
+SIE Serverless models can take a few minutes to start cold (LightOnOCR took about 3 minutes in testing). Run `uv run thokdesk warm-up` 20–30 minutes before a demo; it makes one tiny call per model and prints the latencies.
+
+`uv run python scripts/smoke_live.py` makes one small live call to each provider and reports what worked.
 
 ## 3. Go live on WhatsApp (Meta Cloud API test number)
 
@@ -30,6 +32,14 @@ SIE Serverless models can take a few minutes to start cold. Run `uv run thokdesk
 3. Copy the **phone number ID** and a **system-user access token** into `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN`. Copy the app secret into `WHATSAPP_APP_SECRET`.
 4. Deploy the server (see below) and set the webhook URL to `https://<host>/webhook/whatsapp`, with `WHATSAPP_VERIFY_TOKEN`. Subscribe to `messages`.
 5. Set `OWNER_WA_ID` to the owner's number. **The owner must send "hi" to the business number** at the start of each demo day. Approval buttons can only be sent inside WhatsApp's 24-hour window, unless an approved utility template is used.
+6. Map the demo phones onto synthetic shops in `var/demo_contacts.json`. The `var/` folder is git-ignored, so real numbers never reach the repository:
+
+   ```json
+   {"C001": "9198XXXXXXXX", "C002": "9197XXXXXXXX"}
+   ```
+
+   Keys are `customer_id` values from `data/seed/customers.json`; values are country code plus number, digits only. Every number must also be on the test number's recipient list (step 2), or Meta answers with error 131030. A number that is not mapped is treated as an unknown sender and only gets the enquiry reply.
+7. Set `OWNER_DASHBOARD_TOKEN` to a long random string. The `/owner` dashboard and `/chat` ask for it as the HTTP Basic password (any user name). A server that talks to WhatsApp or paid models refuses to open those pages until it is set.
 
 ## 4. Deploy
 
@@ -37,4 +47,4 @@ SIE Serverless models can take a few minutes to start cold. Run `uv run thokdesk
 
 ## Secrets
 
-`.env` is git-ignored. Never commit keys. Use long random values for `BUTTON_HMAC_SECRET` and `OFFER_HMAC_SECRET`.
+`.env` and `var/` are git-ignored. Never commit keys or real phone numbers. Use long random values for `BUTTON_HMAC_SECRET`, `OFFER_HMAC_SECRET` and `OWNER_DASHBOARD_TOKEN`.
