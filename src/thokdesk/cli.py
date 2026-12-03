@@ -1,0 +1,104 @@
+"""The ``thokdesk`` command line.
+
+* ``thokdesk serve``: run the web app (webhook, worker, owner dashboard, demo web chat).
+* ``thokdesk warm-up``: one tiny call per configured model, so cold models are warm before a
+  demo; prints the latency of each step.
+* ``thokdesk demo``: a scripted offline conversation through the real pipeline, printed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import math
+import os
+import sys
+from collections.abc import Callable
+
+_LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """The argument parser with the three subcommands."""
+    parser = argparse.ArgumentParser(prog="thokdesk", description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    serve = sub.add_parser("serve", help="run the web app")
+    serve.add_argument("--host", default="127.0.0.1", help="interface (0.0.0.0 in a container)")
+    serve.add_argument(
+        "--port",
+        type=int,
+        default=int(os.environ.get("PORT", "8000")),
+        help="port (default: $PORT or 8000)",
+    )
+    serve.add_argument("--reload", action="store_true", help="reload on code changes (dev)")
+    serve.add_argument(
+        "--log-level", default="info", choices=["critical", "error", "warning", "info", "debug"]
+    )
+    serve.set_defaults(handler=_serve)
+
+    warm = sub.add_parser("warm-up", help="warm every configured model and print latencies")
+    warm.add_argument("--arm", default="default", help="provider arm (see thokdesk.providers.ARMS)")
+    warm.set_defaults(handler=_warm_up)
+
+    demo = sub.add_parser("demo", help="run a scripted offline conversation and print it")
+    demo.set_defaults(handler=_demo)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Entry point of the ``thokdesk`` script. Returns the process exit status."""
+    args = build_parser().parse_args(argv)
+    handler: Callable[[argparse.Namespace], int] = args.handler
+    return handler(args)
+
+
+def _serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    logging.basicConfig(level=args.log_level.upper(), format=_LOG_FORMAT)
+    uvicorn.run(
+        "thokdesk.app:create_app",
+        factory=True,
+        host=args.host,
+        port=args.port,
+        reload=args.reload,
+        log_level=args.log_level,
+        proxy_headers=True,
+        forwarded_allow_ips="*",
+    )
+    return 0
+
+
+def _warm_up(args: argparse.Namespace) -> int:
+    from thokdesk.config import get_settings
+    from thokdesk.providers import ARMS, build_providers, warm_up
+
+    logging.basicConfig(level=logging.WARNING, format=_LOG_FORMAT)
+    if args.arm not in ARMS:
+        print(f"unknown arm {args.arm!r}; choose one of: {', '.join(ARMS)}", file=sys.stderr)
+        return 2
+    settings = get_settings()
+    providers = build_providers(settings, arm=args.arm)
+    print(f"mode={settings.thokdesk_provider_mode} arm={args.arm}")
+    latencies = warm_up(providers)
+    for slot, latency in latencies.items():
+        name = getattr(getattr(providers, slot), "name", "?")
+        shown = "FAILED" if math.isnan(latency) else f"{latency:9.0f} ms"
+        print(f"{slot:<16} {name:<44} {shown}")
+    return 1 if any(math.isnan(v) for v in latencies.values()) else 0
+
+
+def _demo(_: argparse.Namespace) -> int:
+    from thokdesk.app.demo import run_demo
+
+    logging.basicConfig(level=logging.WARNING, format=_LOG_FORMAT)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Devanagari and ₹ on Windows consoles
+    for line in run_demo():
+        print(line)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

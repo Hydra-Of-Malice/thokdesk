@@ -1,0 +1,45 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "102290129340398",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {"display_phone_number": "15550783881", "phone_number_id": "106540352242922"},
+            "contacts": [{"profile": {"name": "FreshMart Mini"}, "wa_id": "919800000004"}],
+            "messages": [
+              {
+                "from": "919800000004",
+                "id": "wamid.PDF0001",
+                "timestamp": "1764775440",
+                "type": "document",
+                "document": {
+                  "caption": "PO for this week",
+                  "filename": "PO-2026-118.pdf",
+                  "mime_type": "application/pdf",
+                  "sha256": "cGRmLXNoYTI1Ng==",
+                  "id": "3203456789012345"
+                }
+              },
+              {
+                "from": "919800000004",
+                "id": "wamid.XLSX0001",
+                "timestamp": "1764775441",
+                "type": "document",
+                "document": {
+                  "filename": "stock.xlsx",
+                  "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                  "sha256": "eGxzeA==",
+                  "id": "3203456789012346"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

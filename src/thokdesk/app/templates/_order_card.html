@@ -1,0 +1,42 @@
+<article class="card">
+  <header>
+    <div><a href="/owner/orders/{{ card.order_id }}" class="oid">{{ card.order_id }}</a> <span class="muted">v{{ card.version }}</span></div>
+    <span class="pill {{ card.status }}">{{ card.status|replace("_", " ") }}</span>
+  </header>
+  <p class="shop"><strong>{{ card.shop }}</strong> <span class="muted">{{ card.area }} · {{ card.input_kind }} · {{ card.language }} · {{ card.created }}</span></p>
+  <table class="lines">
+    <thead><tr><th>#</th><th>Item</th><th>Qty</th><th class="num">Rate</th><th class="num">Total</th><th>Match</th></tr></thead>
+    <tbody>
+    {% for l in card.lines %}
+      <tr class="{{ l.status }}">
+        <td>{{ l.no }}</td>
+        <td>{{ l.product }}<div class="heard">“{{ l.heard }}”</div>
+          {% if l.reasons %}<div class="codes">{% for r in l.reasons %}<code>{{ r }}</code>{% endfor %}</div>{% endif %}</td>
+        <td>{{ l.qty }} {{ l.unit }}{% if l.pieces %}<div class="muted">{{ l.filled if l.filled is not none else l.pieces }}/{{ l.pieces }} pcs</div>{% endif %}</td>
+        <td class="num">{{ l.unit_price }}{% if l.unit_price_per %}<div class="muted">/{{ l.unit_price_per }} {{ l.basis|replace("_", " ") }}</div>{% endif %}</td>
+        <td class="num">{{ l.total }}</td>
+        <td>{% if l.confidence is not none %}<span class="conf {{ 'hi' if l.confidence >= 80 else 'lo' }}">{{ l.confidence }}%</span>{% endif %}<div class="muted">{{ l.match|replace("_", " ") }}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="4">Subtotal</td><td class="num"><strong>{{ card.subtotal }}</strong></td><td></td></tr></tfoot>
+  </table>
+  {% if card.reasons %}<div class="codes">{% for r in card.reasons %}<code>{{ r }}</code>{% endfor %}</div>{% endif %}
+  {% if card.negotiation %}
+  {% set n = card.negotiation %}
+  <div class="nego {{ 'needs' if n.needs_owner else '' }}">
+    <strong>Price request</strong> (round {{ n.round }}, {{ n.qty }}): asked {{ n.asked }} vs rate {{ n.reference }} → band <code>{{ n.band }}</code>
+    {% if n.needs_owner %}<div>Engine recommends <strong>{{ n.recommendation }}</strong></div>{% elif n.counter != "-" %}<div>Counter offer {{ n.counter }}</div>{% endif %}
+  </div>
+  {% endif %}
+  {% if card.actions %}
+  <div class="actions">
+    {% for a in card.actions %}
+    <form method="post" action="/owner/orders/{{ card.order_id }}/{{ a.route }}">
+      <input type="hidden" name="token" value="{{ a.token }}">
+      <button type="submit" class="{{ a.style }}">{{ a.label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% endif %}
+</article>

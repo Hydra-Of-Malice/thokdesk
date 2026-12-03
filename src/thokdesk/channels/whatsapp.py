@@ -1,0 +1,214 @@
+"""WhatsApp Cloud API: webhook signature check and webhook parsing.
+
+Meta posts every inbound event to one callback URL. A single POST can batch many
+``entry[].changes[].value`` objects, retries can repeat a message (dedupe on its ``wamid``),
+and delivery-status callbacks share the same endpoint. This module turns the raw JSON into
+:class:`~thokdesk.domain.messages.InboundMessage` objects and ignores everything else.
+
+The HTTP client for sending lives in :mod:`thokdesk.channels.whatsapp_client` and is re-exported
+here so callers can use one import path.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import logging
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+from thokdesk.channels.whatsapp_client import (
+    OutsideWindowError,
+    RecipientNotAllowedError,
+    WhatsAppClient,
+    WhatsAppError,
+)
+from thokdesk.domain.enums import InputKind
+from thokdesk.domain.messages import InboundMessage, MediaRef
+
+__all__ = [
+    "DeliveryFailure",
+    "OutsideWindowError",
+    "RecipientNotAllowedError",
+    "WhatsAppClient",
+    "WhatsAppError",
+    "delivery_failures",
+    "parse_webhook",
+    "verify_signature",
+]
+
+log = logging.getLogger(__name__)
+
+_IGNORED_TYPES = frozenset({"reaction", "system", "ephemeral", "request_welcome"})
+_PDF_MIME = "application/pdf"
+
+
+@dataclass(frozen=True, slots=True)
+class DeliveryFailure:
+    """A ``failed`` delivery status reported asynchronously by Meta (e.g. a closed 24 h window)."""
+
+    message_id: str
+    recipient_id: str
+    code: int | None
+    title: str
+
+
+def verify_signature(body: bytes, signature_header: str, app_secret: str) -> bool:
+    """Check Meta's ``X-Hub-Signature-256`` header (``sha256=<hex HMAC of the raw body>``).
+
+    Fails closed: an empty secret or header, another scheme, or a mismatch returns ``False``.
+    """
+    if not app_secret or not signature_header:
+        return False
+    scheme, _, received = signature_header.strip().partition("=")
+    if scheme.lower() != "sha256" or not received:
+        return False
+    expected = hmac.new(app_secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(
+        expected.encode("ascii"), received.strip().lower().encode("ascii", "replace")
+    )
+
+
+def parse_webhook(payload: dict[str, Any]) -> list[InboundMessage]:
+    """Extract inbound messages from a webhook body; status callbacks are ignored.
+
+    Handles text, audio/voice, image, document (PDF; image documents count as images),
+    interactive ``button_reply``/``list_reply`` taps and template quick-reply ``button`` taps,
+    plus the ``context.forwarded`` / ``context.frequently_forwarded`` flags. Types we cannot read
+    (sticker, video, location, other documents, ...) come back as a ``TEXT`` message with no
+    text so the pipeline can say so politely. Reactions and system notices are dropped.
+    """
+    messages: list[InboundMessage] = []
+    for entry in payload.get("entry") or []:
+        for change in entry.get("changes") or []:
+            if change.get("field", "messages") != "messages":
+                continue
+            value = change.get("value") or {}
+            names = _contact_names(value.get("contacts") or [])
+            for raw in value.get("messages") or []:
+                parsed = _parse_message(raw, names)
+                if parsed is not None:
+                    messages.append(parsed)
+    return messages
+
+
+def delivery_failures(payload: dict[str, Any]) -> list[DeliveryFailure]:
+    """Return the ``failed`` delivery statuses in a webhook body (for logs and the dashboard)."""
+    failures: list[DeliveryFailure] = []
+    for entry in payload.get("entry") or []:
+        for change in entry.get("changes") or []:
+            for status in (change.get("value") or {}).get("statuses") or []:
+                if status.get("status") != "failed":
+                    continue
+                error = (status.get("errors") or [{}])[0]
+                recipient = status.get("recipient_id") or status.get("recipient_user_id") or ""
+                failures.append(
+                    DeliveryFailure(
+                        message_id=str(status.get("id", "")),
+                        recipient_id=str(recipient),
+                        code=_int_or_none(error.get("code")),
+                        title=str(error.get("title") or error.get("message") or ""),
+                    )
+                )
+    return failures
+
+
+def _int_or_none(value: Any) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _contact_names(contacts: list[dict[str, Any]]) -> dict[str, str]:
+    names: dict[str, str] = {}
+    for contact in contacts:
+        name = (contact.get("profile") or {}).get("name")
+        if not name:
+            continue
+        for key in ("wa_id", "user_id"):
+            if contact.get(key):
+                names[str(contact[key])] = str(name)
+    return names
+
+
+def _timestamp(raw: Any) -> datetime:
+    try:
+        return datetime.fromtimestamp(int(raw), tz=UTC)
+    except (TypeError, ValueError, OverflowError, OSError):
+        return datetime.now(tz=UTC)
+
+
+def _media(block: dict[str, Any], default_mime: str) -> MediaRef:
+    return MediaRef(
+        media_id=block.get("id"),
+        mime_type=block.get("mime_type") or default_mime,
+        sha256=block.get("sha256"),
+        filename=block.get("filename"),
+    )
+
+
+def _parse_message(raw: dict[str, Any], names: dict[str, str]) -> InboundMessage | None:
+    """Map one ``messages[]`` item to an InboundMessage, or ``None`` if it carries no request."""
+    mtype = raw.get("type", "")
+    sender = raw.get("from") or raw.get("from_user_id") or raw.get("user_id")
+    message_id = raw.get("id")
+    if not sender or not message_id:
+        log.warning("webhook message without sender or id (type=%s); skipped", mtype)
+        return None
+    if mtype in _IGNORED_TYPES:
+        return None
+    context = raw.get("context") or {}
+    frequently = bool(context.get("frequently_forwarded"))
+    fields: dict[str, Any] = {
+        "message_id": str(message_id),
+        "channel": "whatsapp",
+        "sender_id": str(sender),
+        "sender_name": names.get(str(sender)),
+        "received_at": _timestamp(raw.get("timestamp")),
+        "forwarded": bool(context.get("forwarded")) or frequently,
+        "frequently_forwarded": frequently,
+        "reply_to_message_id": context.get("id"),
+    }
+    fields.update(_content(mtype, raw))
+    return InboundMessage(**fields)
+
+
+def _content(mtype: str, raw: dict[str, Any]) -> dict[str, Any]:
+    """The kind/text/media/button fields for one message type."""
+    block = raw.get(mtype) or {}
+    if mtype == "text":
+        return {"kind": InputKind.TEXT, "text": block.get("body", "")}
+    if mtype in ("audio", "voice"):
+        return {"kind": InputKind.VOICE, "media": _media(block, "audio/ogg")}
+    if mtype == "image":
+        return {
+            "kind": InputKind.IMAGE,
+            "text": block.get("caption"),
+            "media": _media(block, "image/jpeg"),
+        }
+    if mtype == "document":
+        media = _media(block, "application/octet-stream")
+        filename = (media.filename or "").lower()
+        if media.mime_type == _PDF_MIME or filename.endswith(".pdf"):
+            return {"kind": InputKind.PDF, "text": block.get("caption"), "media": media}
+        if media.mime_type.startswith("image/"):
+            return {"kind": InputKind.IMAGE, "text": block.get("caption"), "media": media}
+        return {"kind": InputKind.TEXT, "text": None, "media": media}
+    if mtype == "interactive":
+        reply = block.get("button_reply") or block.get("list_reply")
+        if reply and reply.get("id"):
+            return {
+                "kind": InputKind.BUTTON,
+                "button_payload": str(reply["id"]),
+                "text": reply.get("title"),
+            }
+    if mtype == "button" and block.get("payload"):
+        return {
+            "kind": InputKind.BUTTON,
+            "button_payload": str(block["payload"]),
+            "text": block.get("text"),
+        }
+    log.info("unsupported WhatsApp message type %r; will answer with a notice", mtype)
+    return {"kind": InputKind.TEXT, "text": None}

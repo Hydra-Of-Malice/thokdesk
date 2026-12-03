@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Approvals · {{ distributor }}{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="15">{% endblock %}
+{% block content %}
+<section class="status-row">
+  <div>
+    <h1>{{ distributor }}</h1>
+    <p class="muted">Mode: {{ mode }} · WhatsApp: {{ "connected" if whatsapp else "not configured (web chat only)" }}
+      {% if not ready %} · <span class="warn-text">{{ "warm-up failed: " ~ warmup_error if warmup_error else "warming up…" }}</span>{% endif %}</p>
+  </div>
+  <form method="post" action="/owner/kill-switch" class="kill {{ 'on' if kill_switch else 'off' }}">
+    <input type="hidden" name="token" value="{{ kill_token }}">
+    <span>Kill switch: <strong>{{ "ON — nothing goes to customers" if kill_switch else "off" }}</strong></span>
+    <button type="submit" class="{{ 'ok' if kill_switch else 'no' }}">{{ "Turn off" if kill_switch else "Stop all replies" }}</button>
+  </form>
+</section>
+
+{% if failures %}
+<section class="alert">
+  <strong>WhatsApp delivery failures</strong>
+  <ul>{% for f in failures %}<li>code {{ f.code }}: {{ f.title }}{% if f.code == 131047 %} — the 24-hour window is closed; ask them to send "hi".{% endif %}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<h2>Waiting for you <span class="count">{{ queue|length }}</span></h2>
+{% if not queue %}<p class="empty">Nothing to approve right now.</p>{% endif %}
+<div class="cards">
+{% for card in queue %}
+  {% include "_order_card.html" %}
+{% endfor %}
+</div>
+
+{% if blocked %}
+<h2>Blocked replies <span class="count">{{ blocked|length }}</span></h2>
+<p class="muted">The outbound gate stopped these messages; the shop got a neutral "team will reply" note instead.</p>
+<ul class="blocked">
+{% for b in blocked %}
+  <li>{% if b.order_id %}<a href="/owner/orders/{{ b.order_id }}">{{ b.order_id }}</a> · {% endif %}{{ b.reasons|join(", ") }}
+    <pre>{{ b.text }}</pre>
+    {% for v in b.violations %}<div class="violation">{{ v.kind }}: “{{ v.text }}” — {{ v.detail }}</div>{% endfor %}
+  </li>
+{% endfor %}
+</ul>
+{% endif %}
+
+<h2>Recent orders</h2>
+<table class="recent">
+  <thead><tr><th>Order</th><th>Shop</th><th>Status</th><th>Via</th><th class="num">Subtotal</th><th>When</th></tr></thead>
+  <tbody>
+  {% for o in recent %}
+    <tr><td><a href="/owner/orders/{{ o.order_id }}">{{ o.order_id }}</a></td><td>{{ o.shop }}</td>
+      <td><span class="pill {{ o.status }}">{{ o.status|replace("_", " ") }}</span></td>
+      <td>{{ o.input_kind }} · {{ o.channel }}</td><td class="num">{{ o.subtotal }}</td><td>{{ o.created }}</td></tr>
+  {% else %}
+    <tr><td colspan="6" class="empty">No orders yet. Try the <a href="/chat">demo web chat</a>.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,137 @@
+# `thokdesk.app`: web app, worker, pipeline and owner dashboard
+
+`create_app()` builds the FastAPI app: the WhatsApp webhook, a per-sender background worker, the pipeline that wires every module together, the owner dashboard and the demo web chat. `thokdesk serve` runs it (see `thokdesk/cli.py`).
+
+## Request flow
+
+```mermaid
+flowchart TD
+    WA[WhatsApp Cloud API] -->|POST /webhook/whatsapp| SIG{X-Hub-Signature-256 valid?}
+    SIG -->|no| R403[403]
+    SIG -->|yes| PARSE[channels.parse_webhook]
+    PARSE --> CLAIM{store.claim_message wamid}
+    CLAIM -->|already seen| ACK[200 at once]
+    CLAIM -->|new| Q[SenderSerialWorker: FIFO per sender]
+    Q --> ACK
+    WEB[Demo web chat: POST /chat/sender] --> Q
+    DASH[Dashboard Approve / Reject: signed token] -->|synthetic owner tap| Q
+    Q -->|thread pool| RT[Runtime.process: mark read, download media]
+    RT --> P[Pipeline.handle]
+
+    P --> TIER{sender}
+    TIER -->|blocked| SILENT[no reply]
+    TIER -->|unknown| ENQ[enquiry-only notice]
+    TIER -->|owner| OWN[owner taps / BOT BAND / status]
+    TIER -->|shop, button| BTN[verify HMAC, order, who, version, then act]
+    TIER -->|shop, message| IN[intake.to_text]
+    IN --> EX[extraction.extract, both voice readings, compare_readings]
+    EX --> DUP[content / image fingerprint]
+    DUP --> M[matching.Matcher.match per line]
+    M --> RU[rules.decide with pricing.PriceEngine, then orders.transition, reserve stock]
+    RU --> NEG[pricing.evaluate_ask for price asks]
+    NEG --> RE[replies.render / render_owner_card]
+    RE --> GATE{replies.OutboundGate: kill switch, commitments, guard}
+    GATE -->|released| SAVE[store.save_order + audit] --> SEND[Outbox: WhatsApp or web chat]
+    GATE -->|held| HOLD[neutral notice to shop + note to owner; audited]
+```
+
+Meta gets its `200` before any model runs. The signature check, the JSON parse and one indexed insert per message are the only work done in the request.
+
+## Routes
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/webhook/whatsapp` | `hub.verify_token` | Meta's subscription handshake; echoes `hub.challenge` |
+| POST | `/webhook/whatsapp` | `X-Hub-Signature-256` | checks the signature (403 if bad), parses, claims each `wamid`, queues, returns 200 |
+| GET | `/chat` | owner | demo web chat page, labelled "Demo web chat (fallback for WhatsApp)" |
+| POST | `/chat/{sender}` | owner | text, voice note, photo, PDF (10 MB max) or a button tap, as `sender` |
+| GET | `/chat/{sender}/messages?after=` | owner | transcript entries after a sequence number (the page polls this) |
+| GET | `/owner` | owner | approval queue (awaiting approval, credit holds, price requests), blocked replies, recent orders, kill switch |
+| GET | `/owner/orders/{id}` | owner | one order: lines, confidences, reasons, negotiation, JSON and audit trail |
+| POST | `/owner/orders/{id}/approve` | owner + signed token | approve the order, or an owner-band price request |
+| POST | `/owner/orders/{id}/reject` | owner + signed token | reject the order, or decline a price request |
+| POST | `/owner/kill-switch` | owner + signed token | stop or resume every customer-facing message |
+| GET | `/orders/{id}.json` | owner | the stored order as JSON |
+| GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |
+| GET | `/` | none | redirects to `/owner` |
+
+"owner" auth means HTTP Basic auth with `OWNER_DASHBOARD_TOKEN` as the password (any user name). Without a token the pages are open only on an offline install (fake providers, no WhatsApp). A server that talks to WhatsApp or paid models answers 503 until a token is set.
+
+The dashboard's Approve and Reject buttons do not change orders themselves. Each form carries a signed button payload for the exact order version on screen. The route checks it and queues a synthetic owner tap through the same pipeline path as a WhatsApp tap. That gives CSRF protection and stale-page protection, with no second code path.
+
+## Pipeline
+
+`Pipeline(world, store, providers, settings).handle(message, media_bytes=None) -> list[GateResult]` returns every gate result, released or held.
+
+| Step | Module | Status |
+|---|---|---|
+| 1. claim / dedupe the message id | `orders.Store.claim_message` | wired (the webhook claims before acknowledging) |
+| 2. sender tier: blocked → silence; unknown → enquiry-only notice | `domain`, `replies.render_notice` | wired |
+| 3. button taps: verify the HMAC, load the order, check who tapped and the version, then act | `channels.buttons`, `orders.transition` | wired |
+| 4. any input to text, with both voice readings | `intake.to_text` | wired |
+| 5. intent and lines; second reading compared | `extraction.extract`, `compare_readings` | wired. Falls back to `parsing.rule_extract` while `extraction` has no `extract` |
+| 6. near-duplicate check (content, photo pHash) | `orders.content_fingerprint`, `image_fingerprint` | wired |
+| 7. SKU per line | `matching.Matcher` | wired |
+| 8. decide; move the order; reserve stock under one lock | `rules.decide` + `pricing.PriceEngine`, `orders.status_for_action` | wired |
+| 9. price asks; owner card when `needs_owner` | `pricing.PriceEngine.evaluate_ask`, `owner_approve` | wired |
+| 10. render and gate every message | `replies.render*`, `replies.OutboundGate` | wired |
+| 11. save, audit, send | `orders.Store`, `Outbox` | wired |
+
+**Order lifecycle.** A read-back with Haan / Badlav / Cancel buttons is sent and stock is reserved. "Haan" moves the order to AWAITING_OWNER_APPROVAL and sends the owner a card. The owner's Approve (WhatsApp, web chat or dashboard) moves it to APPROVED with `OWNER_APPROVED`, and the shop gets the "order pakka" message. Approving a credit hold sends the read-back first (HELD → AWAITING_OWNER_APPROVAL → AWAITING_CUSTOMER_CONFIRMATION), so the order still needs both human gates. Rejecting a hold cancels it.
+
+**Questions.** `rules.decide` asks instead of guessing. A tap on `clarify.<line>.<option>` is applied as `rules` documents:
+
+- `sku` sets the SKU.
+- `unit` sets the unit.
+- `quantity` sets the quantity in the line's unit.
+- `asr` takes `line|qty|unit`.
+- `duplicate`: "new" drops `POSSIBLE_DUPLICATE_ORDER` and `FORWARDED_MESSAGE`; "same as before" cancels the draft.
+
+Quantity, unit and reading answers mark the line `CUSTOMER_CONFIRMED`, so the history check does not ask again. Then the order is decided again.
+
+**Safety properties.**
+
+- No model output reaches a customer without the gate.
+- Owner cards use a gate without the kill switch, so the owner can still act while customers are frozen. They are still checked for unapproved figures.
+- A held reply is replaced by a neutral "team will reply" notice, and the owner is told why. Under the kill switch, nothing goes out.
+- The kill switch is audited and restored on restart.
+- Logs and audit payloads carry hashed phone numbers, not raw ones.
+
+## Worker
+
+`SenderSerialWorker` keeps one FIFO per sender and one drain task while that sender has work. Handlers run in a thread pool because the pipeline is synchronous. One shop's messages are handled strictly in order ("2 peti Maggi", then "nahi, 3 kar do"). Different shops run in parallel. A per-order lock serialises a shop's tap against the owner's tap on the same order. The decide-and-reserve step runs under a stock lock, so two shops racing for the last cartons get one full fill and one part fill.
+
+## Files
+
+| File | Contents |
+|---|---|
+| `main.py` | `create_app`, lifespan (worker start/stop, background warm-up), `/health` |
+| `runtime.py` | `Runtime` (world, store, pipeline, channels, worker), `build_runtime` |
+| `worker.py` | `SenderSerialWorker`, `Job` |
+| `pipeline.py` | `Pipeline`: routing, order flow, decide, render, gate, send |
+| `approvals.py` | button taps: confirm / change / cancel / accept / clarify, approve / reject / edit |
+| `clarify.py` | applying an answer to a rules clarification |
+| `negotiation.py` | price asks, owner price cards, accepting an offer |
+| `order_ops.py`, `notices.py`, `outbox.py`, `lazy.py` | small helpers, fixed notices, channel routing, lazy module import |
+| `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | HTTP routes |
+| `views.py`, `web.py`, `security.py` | dashboard view models, templates, auth and signed form tokens |
+| `demo.py` | the scripted offline conversation behind `thokdesk demo` |
+| `templates/`, `static/` | Jinja2 pages, one stylesheet, the web-chat script |
+
+## Running
+
+```sh
+scripts/run_dev.sh            # or scripts/run_dev.ps1 on Windows: http://127.0.0.1:8000/owner and /chat
+uv run thokdesk demo          # scripted offline conversation, printed
+uv run thokdesk warm-up       # one tiny call per configured model, with latencies
+docker build -t thokdesk . && docker run --rm -p 8000:8000 --env-file .env thokdesk
+```
+
+Render: `render.yaml` defines one Docker web service with its health check at `/health`. Set `DATABASE_URL` to Postgres; the container disk is ephemeral.
+
+## Limitations
+
+- The queue lives in memory. A crash loses queued messages that were claimed but not yet processed; Meta does not redeliver them because the webhook already answered 200.
+- A question with no options (no product matched, or the two readings found different lines) needs the shop to send the order again. The new message becomes a new order, and the old one stays in NEEDS_CLARIFICATION.
+- Unconfirmed read-backs keep their stock reserved until the shop answers. Nothing expires them yet.
+- The web chat's owner persona and the dashboard share one password. There are no per-user accounts.

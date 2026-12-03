@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ card.order_id }} · ThokDesk{% endblock %}
+{% block content %}
+<p><a href="/owner">← Approvals</a> · <a href="/orders/{{ card.order_id }}.json">JSON</a></p>
+<div class="cards single">{% include "_order_card.html" %}</div>
+
+<h2>Audit trail</h2>
+<p class="muted">Append-only and hash-chained. Phone numbers are stored hashed.</p>
+<ol class="audit">
+{% for e in audit %}
+  <li><span class="event">{{ e.event }}</span> <span class="muted">{{ e.at }}</span><pre>{{ e.payload }}</pre></li>
+{% else %}
+  <li class="empty">No audit entries.</li>
+{% endfor %}
+</ol>
+
+<h2>Order JSON</h2>
+<pre class="json">{{ order_json }}</pre>
+{% endblock %}

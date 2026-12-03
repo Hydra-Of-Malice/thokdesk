@@ -1,0 +1,851 @@
+"""The orchestrator: one inbound message in, guarded replies out.
+
+``Pipeline.handle`` wires every module in the order fixed by ``docs/module-contracts.md``:
+claim/dedupe -> sender tier -> button taps -> intake -> extraction (both voice readings) ->
+duplicate fingerprint -> matching -> rules + price engine -> negotiation -> replies -> outbound
+gate -> store + audit -> send. Sibling modules are imported lazily, so this file imports cleanly
+while they are being built, and any failure degrades to a neutral "team will reply" notice.
+
+Language models never choose a SKU, a quantity or a price here; they only read and phrase.
+Every rendered message (customer replies and owner cards) passes the ``OutboundGate``; owner
+cards use a gate without the kill switch so the owner can always act. Short fixed notes to the
+owner (acknowledgements, counts) are internal and skip the gate.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import threading
+from collections import defaultdict
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+
+from thokdesk.app import notices
+from thokdesk.app.approvals import ButtonFlow, action_name, canonical
+from thokdesk.app.lazy import mod
+from thokdesk.app.negotiation import NegotiationFlow
+from thokdesk.app.order_ops import bump_version, decision_from, dedupe, new_order_id
+from thokdesk.app.outbox import Outbox
+from thokdesk.channels.buttons import sign_button, verify_button
+from thokdesk.config import Settings
+from thokdesk.domain.customers import Customer, LedgerSummary
+from thokdesk.domain.enums import (
+    InputKind,
+    Intent,
+    Language,
+    OrderAction,
+    OrderStatus,
+    ReasonCode,
+    SenderTier,
+)
+from thokdesk.domain.messages import Button, GateResult, InboundMessage, OutboundMessage
+from thokdesk.domain.orders import Clarification, Decision, ExtractionResult, Order, OrderLine
+from thokdesk.domain.pricing import Offer
+from thokdesk.domain.world import World
+from thokdesk.providers.base import ProviderSet
+
+log = logging.getLogger(__name__)
+
+_NOTICE_FOR_INTENT = {
+    Intent.GREETING: "greeting",
+    Intent.CONFIRM: "use_buttons",
+    Intent.CANCEL: "use_buttons",
+    Intent.CHANGE: "use_buttons",
+    Intent.PRICE_ASK: "price_which_item",
+}
+_KILL_ON = frozenset({"bot band", "bot bandh", "stop bot", "kill switch on", "freeze"})
+_KILL_OFF = frozenset({"bot chalu", "start bot", "kill switch off", "unfreeze"})
+
+Signer = Callable[[str, int, str], str]
+
+
+def hash_id(value: str) -> str:
+    """Short stable hash of a phone number or BSUID, for logs (DPDP: no raw numbers)."""
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:12]
+
+
+class Pipeline:
+    """Process one inbound message end to end and return the outbound gate results."""
+
+    def __init__(
+        self,
+        world: World,
+        store: Any,
+        providers: ProviderSet,
+        settings: Settings,
+        *,
+        outbox: Outbox | None = None,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        self.world = world
+        self.store = store
+        self.providers = providers
+        self.settings = settings
+        self.outbox = outbox
+        self.kill_switch = settings.thokdesk_kill_switch
+        self.secret = settings.button_hmac_secret.encode("utf-8")
+        self._clock = clock or (lambda: datetime.now(tz=UTC))
+        self._components: dict[str, Any] = {}
+        self._components_lock = threading.RLock()
+        self._stock_lock = threading.Lock()
+        self._order_locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
+        self._order_locks_lock = threading.Lock()
+        self.buttons = ButtonFlow(self)
+        self.negotiation = NegotiationFlow(self)
+
+    # ------------------------------------------------------------------ components
+
+    def now(self) -> datetime:
+        """Current time (timezone-aware UTC) from the injected clock; shared with the engine."""
+        return self._clock()
+
+    def _component(self, name: str, factory: Callable[[], Any]) -> Any:
+        with self._components_lock:
+            if name not in self._components:
+                self._components[name] = factory()
+            return self._components[name]
+
+    @property
+    def engine(self) -> Any:
+        """The deterministic ``pricing.PriceEngine`` (built once, sharing the pipeline clock)."""
+        return self._component(
+            "engine",
+            lambda: mod("pricing").PriceEngine(
+                self.world.price_book,
+                self.world.catalogue,
+                offer_secret=self.settings.offer_hmac_secret.encode("utf-8"),
+                now=self.now,
+            ),
+        )
+
+    @property
+    def matcher(self) -> Any:
+        """The ``matching.Matcher`` over the catalogue index (built once)."""
+
+        def build() -> Any:
+            matching = mod("matching")
+            index = matching.CatalogueIndex(self.world.catalogue, embedder=self.providers.embedder)
+            return matching.Matcher(
+                index,
+                reranker=self.providers.reranker,
+                accept_threshold=self.settings.match_accept_threshold,
+                ambiguity_margin=self.settings.match_ambiguity_margin,
+            )
+
+        return self._component("matcher", build)
+
+    def gate(self, *, owner: bool = False) -> Any:
+        """The ``replies.OutboundGate``: with the current kill switch for customers, without it
+        for owner cards (the owner must still get cards while customers are frozen)."""
+        kill = False if owner else self.kill_switch
+
+        def build() -> Any:
+            replies = mod("replies")
+            checker = replies.CommitmentChecker(
+                self.world.catalogue, verify_offer=self.engine.verify_offer
+            )
+            return replies.OutboundGate(checker, self.providers.guard, kill_switch=kill)
+
+        return self._component(f"gate:{kill}", build)
+
+    @property
+    def keyterms(self) -> list[str]:
+        """Brand names and first aliases, to bias speech recognition toward the catalogue."""
+
+        def build() -> list[str]:
+            terms: list[str] = []
+            for sku in self.world.catalogue.skus:
+                terms.append(sku.brand)
+                terms.extend(sku.aliases[:1])
+            return dedupe(t for t in terms if t)[:100]
+
+        return self._component("keyterms", build)
+
+    def signer(self, remap: dict[str, str] | None = None) -> Signer:
+        """A ``replies`` button signer. ``remap`` renames actions, e.g. ``approve`` to
+        ``offer_ok.0`` on a price-request card."""
+
+        def sign(order_id: str, version: int, action: str) -> str:
+            return sign_button(order_id, version, (remap or {}).get(action, action), self.secret)
+
+        return sign
+
+    def prepare(self) -> None:
+        """Build the heavy components now and restore the kill switch from the audit log."""
+        _ = self.engine, self.matcher, self.keyterms
+        self.gate()
+        for entry in reversed(self.store.audit_log(None)):
+            if entry_event(entry) == "kill_switch":
+                self.kill_switch = bool(entry_payload(entry).get("on")) or self.kill_switch
+                break
+
+    # ------------------------------------------------------------------ identities
+
+    @property
+    def owner_id(self) -> str:
+        """The owner's WhatsApp id, or ``"owner"`` for the web-chat owner persona."""
+        return self.settings.owner_wa_id or "owner"
+
+    def is_owner(self, sender_id: str) -> bool:
+        """True if ``sender_id`` is the distributor owner."""
+        return sender_id == self.owner_id
+
+    def owner_channel(self, origin: str) -> str:
+        """Owner messages go to WhatsApp only when the conversation is on WhatsApp and both the
+        client and the owner's number are configured; otherwise to the web chat."""
+        live = self.outbox is not None and self.outbox.whatsapp_enabled
+        if origin == "whatsapp" and live and self.settings.owner_wa_id:
+            return "whatsapp"
+        return "webchat"
+
+    def order_lock(self, order_id: str) -> threading.Lock:
+        """A per-order lock so a customer tap and an owner tap cannot interleave."""
+        with self._order_locks_lock:
+            return self._order_locks[order_id]
+
+    # ------------------------------------------------------------------ entry point
+
+    def handle(
+        self,
+        message: InboundMessage,
+        media_bytes: bytes | None = None,
+        *,
+        already_claimed: bool = False,
+    ) -> list[GateResult]:
+        """Process ``message`` once. Returns every gate result (released or held).
+
+        ``already_claimed`` is set by the webhook, which claims the WhatsApp message id itself
+        before acknowledging Meta.
+        """
+        if not already_claimed and not self.store.claim_message(message.message_id):
+            self.audit(
+                "duplicate_message",
+                {"message_id": message.message_id, "reason": ReasonCode.DUPLICATE_MESSAGE},
+            )
+            return []
+        self.audit("inbound", inbound_payload(message))
+        try:
+            return self._route(message, media_bytes)
+        except Exception as exc:
+            log.exception("pipeline failed for message %s", message.message_id)
+            self.audit(
+                "pipeline_error",
+                {"message_id": message.message_id, "error": f"{type(exc).__name__}: {exc}"},
+            )
+            if self.is_owner(message.sender_id):
+                return self.owner_note(
+                    f"Could not process that ({type(exc).__name__}).",
+                    order_id=None,
+                    channel=message.channel,
+                )
+            return self.notify("fallback", message, self.language_of(message))
+
+    def _route(self, message: InboundMessage, media_bytes: bytes | None) -> list[GateResult]:
+        if self.is_owner(message.sender_id):
+            if message.kind is InputKind.BUTTON:
+                return self.buttons.handle(message, None)
+            return self._owner_text(message)
+        customer = self.world.customer_by_wa_id(message.sender_id)
+        if customer is not None and customer.sender_tier is SenderTier.BLOCKED:
+            self.audit(
+                "blocked_sender",
+                {"sender": hash_id(message.sender_id), "reason": ReasonCode.BLOCKED_SENDER},
+            )
+            return []
+        if customer is None or customer.sender_tier is SenderTier.UNKNOWN:
+            self.audit(
+                "unknown_sender",
+                {"sender": hash_id(message.sender_id), "reason": ReasonCode.UNKNOWN_SENDER},
+            )
+            return self.reason_notice(ReasonCode.UNKNOWN_SENDER, message, self.language_of(message))
+        if message.kind is InputKind.BUTTON:
+            return self.buttons.handle(message, customer)
+        if message.kind is InputKind.TEXT and not (message.text or "").strip():
+            return self.notify("unsupported", message, customer.preferred_language)
+        return self._order_flow(message, media_bytes, customer)
+
+    # ------------------------------------------------------------------ order flow
+
+    def _order_flow(
+        self, message: InboundMessage, media_bytes: bytes | None, customer: Customer
+    ) -> list[GateResult]:
+        results: list[GateResult] = []
+        ack = notices.ack_for(message.kind)
+        if ack:
+            results += self.notify(ack, message, customer.preferred_language)
+        summary = mod("intake").to_text(
+            message, media_bytes, self.providers, keyterms=self.keyterms
+        )
+        primary = self.extract(summary.text, summary.language)
+        reasons = [*summary.reason_codes, *primary.reason_codes]
+        disputed: set[int] = set()
+        alt_text = next((t for t in summary.alt_texts.values() if t != summary.text), None)
+        if summary.kind is InputKind.VOICE and alt_text:
+            alt = self.extract(alt_text, summary.language)
+            reasons += self.compare_readings(primary, alt)
+            disputed = disputed_lines(primary, alt)
+        if message.forwarded:
+            reasons.append(ReasonCode.FORWARDED_MESSAGE)
+        self.audit(
+            "extraction",
+            {
+                "message_id": message.message_id,
+                "intent": primary.intent,
+                "lines": len(primary.lines),
+                "language": summary.language,
+                "text": summary.text,
+                "reason_codes": dedupe(reasons),
+            },
+        )
+
+        product_lines = [(i, d) for i, d in enumerate(primary.lines) if d.product_text.strip()]
+        language = summary.language
+        if primary.intent is Intent.PRICE_ASK and not product_lines:
+            return results + self.negotiation.follow_up(message, customer, primary, language)
+        if primary.intent not in (Intent.ORDER, Intent.PRICE_ASK) or not product_lines:
+            return results + self._non_order(message, customer, primary.intent, language)
+
+        order = self._new_order(message, customer, language, product_lines, reasons, disputed)
+        order = self._match(order, customer)
+        earlier = self._duplicate_of(order, message, media_bytes)
+        if earlier:
+            codes = dedupe([*order.reason_codes, ReasonCode.POSSIBLE_DUPLICATE_ORDER])
+            order = order.model_copy(update={"reason_codes": codes})
+            self.audit("possible_duplicate", {"earlier_order": earlier}, order_id=order.order_id)
+
+        decision = self.decide(order, customer)
+        order, new_asks = self.negotiation.evaluate(decision.order, customer)
+        decision = decision.model_copy(update={"order": order})
+        self.save_decision(decision)
+        results += self.negotiation.announce(order, new_asks, customer)
+        return results + self.reply(decision, customer)
+
+    def extract(self, text: str, language: Language) -> ExtractionResult:
+        """``extraction.extract``; until that module ships, the deterministic baseline
+        ``parsing.rule_extract`` (which ``extract`` itself always runs first)."""
+        extract = getattr(mod("extraction"), "extract", None)
+        if extract is not None:
+            try:
+                return extract(text, llm=self.providers.extractor_llm, language=language)
+            except NotImplementedError:
+                pass
+        log.info("extraction.extract unavailable; using parsing.rule_extract")
+        return mod("parsing").rule_extract(text)
+
+    def compare_readings(
+        self, primary: ExtractionResult, alt: ExtractionResult
+    ) -> list[ReasonCode]:
+        """``extraction.compare_readings``, or (until it ships) disagreement on any line."""
+        compare = getattr(mod("extraction"), "compare_readings", None)
+        if compare is not None:
+            try:
+                return list(compare(primary, alt))
+            except NotImplementedError:
+                pass
+        same_count = len(primary.lines) == len(alt.lines)
+        if same_count and not disputed_lines(primary, alt):
+            return []
+        return [ReasonCode.ASR_DISAGREEMENT]
+
+    def _new_order(
+        self,
+        message: InboundMessage,
+        customer: Customer,
+        language: Language,
+        product_lines: list[tuple[int, Any]],
+        reasons: list[ReasonCode],
+        disputed: set[int],
+    ) -> Order:
+        """Build the RECEIVED order. Speech disagreement is pinned to the disputed lines when the
+        two readings found the same lines, so the shop confirms one line instead of retyping."""
+        order_codes = dedupe(reasons)
+        if disputed and ReasonCode.ASR_DISAGREEMENT in order_codes:
+            order_codes.remove(ReasonCode.ASR_DISAGREEMENT)
+        lines = []
+        for n, (index, draft) in enumerate(product_lines, start=1):
+            codes = [ReasonCode.ASR_DISAGREEMENT] if index in disputed else []
+            lines.append(
+                OrderLine(
+                    line_no=n,
+                    draft=draft,
+                    unit=draft.unit,
+                    qty_in_unit=draft.quantity,
+                    reason_codes=codes,
+                )
+            )
+        now = self.now()
+        return Order(
+            order_id=new_order_id(),
+            customer_id=customer.customer_id,
+            channel=message.channel,
+            source_message_ids=[message.message_id],
+            input_kind=message.kind,
+            language=language,
+            lines=lines,
+            reason_codes=order_codes,
+            created_at=now,
+            updated_at=now,
+        )
+
+    def _match(self, order: Order, customer: Customer) -> Order:
+        history = self.world.history(customer.customer_id)
+        lines = []
+        for line in order.lines:
+            result = self.matcher.match(line.draft, customer, history)
+            lines.append(
+                line.model_copy(
+                    update={
+                        "match": result,
+                        "sku_id": result.sku_id,
+                        "reason_codes": dedupe([*line.reason_codes, *result.reason_codes]),
+                    }
+                )
+            )
+        return order.model_copy(update={"lines": lines})
+
+    def _duplicate_of(
+        self, order: Order, message: InboundMessage, media_bytes: bytes | None
+    ) -> str | None:
+        orders = mod("orders")
+        drafts = [line.draft for line in order.lines]
+        fingerprint = orders.content_fingerprint(order.customer_id, drafts)
+        earlier = self.store.record_fingerprint(order.customer_id, fingerprint, order.order_id)
+        if message.kind is InputKind.IMAGE and media_bytes:
+            try:
+                image_fp = orders.image_fingerprint(media_bytes)
+            except ValueError:
+                return earlier
+            earlier = earlier or self.store.record_fingerprint(
+                order.customer_id, image_fp, order.order_id
+            )
+        return earlier
+
+    def ledger(self, customer: Customer) -> LedgerSummary:
+        """The shop's credit position on the world's business date."""
+        invoices = [i for i in self.world.invoices if i.customer_id == customer.customer_id]
+        return mod("rules").ledger_summary(customer, invoices, self.world.today)
+
+    def mov_paise(self, customer: Customer) -> int | None:
+        """The shop's minimum order value."""
+        return self.world.price_book.policy.mov_paise_by_tier.get(customer.tier)
+
+    def decide(self, order: Order, customer: Customer) -> Decision:
+        """Run the rules engine and move the order to the status its action implies.
+
+        Decide-and-reserve runs under one lock, so two shops racing for the last cartons get one
+        full fill and one part-fill instead of two promises.
+        """
+        rules = mod("rules")
+        catalogue = self.world.catalogue
+        order = rules.resolve_quantities(order, catalogue)
+        ledger = self.ledger(customer)
+        with self._stock_lock:
+            if order.status is not OrderStatus.RECEIVED:
+                self.release_stock(order)  # re-deciding: its own earlier reservation is free again
+            context = rules.DecisionContext(
+                customer=customer,
+                ledger=ledger,
+                stock=self.store.stock_snapshot(),
+                history=self.world.history(customer.customer_id),
+                today=self.world.today,
+            )
+            decision = rules.decide(order, context, self.engine, catalogue)
+            target = mod("orders").status_for_action(decision.action)
+            moved = self.move(decision.order, target)
+            if moved.status is OrderStatus.AWAITING_CUSTOMER_CONFIRMATION:
+                self.reserve_stock(moved)
+        return decision.model_copy(update={"order": moved})
+
+    def save_decision(self, decision: Decision) -> None:
+        """Persist the order and audit the decision (clarifications kept for button answers)."""
+        self.save(
+            decision.order,
+            "decision",
+            {
+                "action": decision.action,
+                "reason_codes": decision.reason_codes,
+                "explanation": decision.explanation,
+                "clarifications": [c.model_dump(mode="json") for c in decision.clarifications],
+            },
+        )
+
+    def reply(self, decision: Decision, customer: Customer) -> list[GateResult]:
+        """Render the decision for the shop and, on a hold, send the owner a card."""
+        replies = mod("replies")
+        order = decision.order
+        ledger = self.ledger(customer)
+        mov = self.mov_paise(customer)
+        messages = replies.render(
+            decision,
+            language=order.language,
+            catalogue=self.world.catalogue,
+            to=customer.wa_id,
+            ledger=ledger,
+            mov_paise=mov,
+            button_signer=self.signer(),
+        )
+        allowances = replies.Allowances.for_decision(decision, ledger=ledger, mov_paise=mov)
+        results: list[GateResult] = []
+        for message in messages:
+            results += self.release(
+                message, order=order, channel=order.channel, allowances=allowances
+            )
+        if decision.action is OrderAction.HOLD:
+            results += self.owner_card(decision)
+        return results
+
+    def confirm_approved(self, order: Order, customer: Customer) -> list[GateResult]:
+        """The final "order pakka" message after the owner approves."""
+        message = mod("replies").render_confirmation(
+            order, language=order.language, catalogue=self.world.catalogue, to=customer.wa_id
+        )
+        return self.release(message, order=order, channel=order.channel)
+
+    def owner_card(
+        self, decision: Decision, remap: dict[str, str] | None = None
+    ) -> list[GateResult]:
+        """Send the owner an approval card (Approve / Reject / Edit) through the owner gate."""
+        replies = mod("replies")
+        order = decision.order
+        customer = self.world.customer(order.customer_id)
+        ledger = self.ledger(customer)
+        card = replies.render_owner_card(
+            decision,
+            catalogue=self.world.catalogue,
+            to=self.owner_id,
+            customer=customer,
+            ledger=ledger,
+            button_signer=self.signer(remap),
+        )
+        # The card is internal: "customer confirmed" there reports the shop's tap, it is not a
+        # promise to anyone, so the confirmation-promise check is waived for owner cards only.
+        allowances = replies.Allowances.for_owner_card(
+            decision, customer=customer, ledger=ledger
+        ).merged(replies.Allowances(approvals=frozenset({mod("replies.promises").CONFIRMATION})))
+        return self.release(
+            card,
+            order=order,
+            channel=self.owner_channel(order.channel),
+            allowances=allowances,
+            owner=True,
+        )
+
+    def _non_order(
+        self, message: InboundMessage, customer: Customer, intent: Intent, language: Language
+    ) -> list[GateResult]:
+        if intent is not Intent.PAYMENT_CLAIM:
+            return self.notify(_NOTICE_FOR_INTENT.get(intent, "enquiry"), message, language)
+        self.audit(
+            "payment_claim",
+            {"customer_id": customer.customer_id, "reason": ReasonCode.PAYMENT_CLAIM_UNVERIFIED},
+        )
+        results = self.reason_notice(ReasonCode.PAYMENT_CLAIM_UNVERIFIED, message, language)
+        return results + self.owner_note(
+            f"{customer.shop_name} says a payment was made. It is unverified: match the UTR "
+            "with the bank statement before recording it.",
+            order_id=None,
+            channel=message.channel,
+        )
+
+    def _owner_text(self, message: InboundMessage) -> list[GateResult]:
+        text = " ".join((message.text or "").lower().split())
+        if text in _KILL_ON or text in _KILL_OFF:
+            self.set_kill_switch(text in _KILL_ON, actor="owner-chat")
+            state = "ON: nothing will be sent to customers" if self.kill_switch else "OFF"
+            reply = f"Kill switch {state}."
+        else:
+            waiting = len(self.store.list_orders(OrderStatus.AWAITING_OWNER_APPROVAL))
+            held = len(self.store.list_orders(OrderStatus.HELD))
+            reply = (
+                f"{waiting} order(s) await approval and {held} are held. Open /owner to "
+                "review. Send 'BOT BAND' to stop all customer messages."
+            )
+        return self.owner_note(reply, order_id=None, channel=message.channel)
+
+    # ------------------------------------------------------------------ state helpers
+
+    def move(self, order: Order, target: OrderStatus, reason: ReasonCode | None = None) -> Order:
+        """Transition ``order`` through the state machine (version + 1). A same-status move that
+        the machine does not list is a content change: the version is bumped all the same."""
+        orders = mod("orders")
+        if order.status is target and not orders.can_transition(target, target):
+            return bump_version(order, self.now())
+        return orders.transition(order, target, reason=reason, at=self.now())
+
+    def save(self, order: Order, event: str, payload: dict[str, Any] | None = None) -> None:
+        """Persist ``order`` and append an audit event for it."""
+        self.store.save_order(order)
+        self.audit(
+            event,
+            {"status": order.status, "version": order.version, **(payload or {})},
+            order_id=order.order_id,
+        )
+
+    def audit(self, event: str, payload: dict[str, Any], *, order_id: str | None = None) -> None:
+        """Append to the hash-chained audit log."""
+        self.store.append_audit(event, payload, order_id=order_id)
+
+    def last_decision(self, order_id: str) -> dict[str, Any]:
+        """Payload of the latest ``decision`` audit event for ``order_id`` (empty if none)."""
+        for entry in reversed(self.store.audit_log(order_id)):
+            if entry_event(entry) == "decision":
+                return entry_payload(entry)
+        return {}
+
+    def stored_decision(self, order: Order) -> Decision:
+        """A Decision for a stored order, with the explanation and questions of its last
+        ``decision`` event (used for owner cards and re-sent read-backs)."""
+        last = self.last_decision(order.order_id)
+        return decision_from(
+            order,
+            explanation=last.get("explanation", []),
+            clarifications=[Clarification(**c) for c in last.get("clarifications", [])]
+            if order.status is OrderStatus.NEEDS_CLARIFICATION
+            else [],
+        )
+
+    def reserve_stock(self, order: Order) -> None:
+        """Reserve stock for ``order`` (the store makes this idempotent per order)."""
+        filled = self.store.reserve_stock(order)
+        self.audit("stock_reserved", {"filled": filled}, order_id=order.order_id)
+
+    def release_stock(self, order: Order) -> None:
+        """Release whatever the order holds (safe if it holds nothing)."""
+        self.store.release_stock(order)
+        self.audit("stock_released", {}, order_id=order.order_id)
+
+    def set_kill_switch(self, on: bool, *, actor: str) -> None:
+        """Turn the kill switch on or off (audited; restored on restart)."""
+        self.kill_switch = on
+        self.audit("kill_switch", {"on": on, "actor": actor})
+
+    def verified_offers(self, order: Order | None) -> list[Offer]:
+        """Counter offers on ``order`` whose signatures verify and that have not expired."""
+        if order is None:
+            return []
+        offers = [n.counter_offer for n in order.negotiations if n.counter_offer is not None]
+        return [o for o in offers if self.engine.verify_offer(o)]
+
+    def language_of(self, message: InboundMessage) -> Language:
+        """Best guess of the sender's language, for notices sent before extraction."""
+        customer = self.world.customer_by_wa_id(message.sender_id)
+        if customer is not None:
+            return customer.preferred_language
+        try:
+            return mod("intake").language_of(message.text or "")
+        except (ImportError, AttributeError):
+            return Language.HINGLISH
+
+    # ------------------------------------------------------------------ outbound
+
+    def notify(
+        self, name: str, message: InboundMessage, language: Language, order: Order | None = None
+    ) -> list[GateResult]:
+        """Send the app's fixed notice ``name`` back to the sender of ``message``."""
+        out = notices.notice(
+            name,
+            to=message.sender_id,
+            language=language,
+            order_id=order.order_id if order else None,
+        )
+        return self.release(out, order=order, channel=message.channel)
+
+    def reason_notice(
+        self,
+        reason: ReasonCode,
+        message: InboundMessage,
+        language: Language,
+        order: Order | None = None,
+    ) -> list[GateResult]:
+        """Send the ``replies`` notice for a safety reason code (unknown sender, stale tap...)."""
+        rendered = mod("replies").render_notice(
+            reason,
+            language=language,
+            to=message.sender_id,
+            order_id=order.order_id if order else None,
+        )
+        results: list[GateResult] = []
+        for out in rendered:
+            results += self.release(out, order=order, channel=message.channel)
+        return results
+
+    def release(
+        self,
+        message: OutboundMessage,
+        *,
+        order: Order | None,
+        channel: str,
+        allowances: Any = None,
+        owner: bool = False,
+    ) -> list[GateResult]:
+        """Gate, audit and (if released) send one rendered message.
+
+        A held customer message is never sent. Unless the kill switch caused it, the shop gets a
+        neutral "team will reply" notice instead and the owner is told why.
+        """
+        message = self.sign_buttons(message, order)
+        result: GateResult = self.gate(owner=owner).release(
+            message,
+            order=order,
+            offers=self.verified_offers(order),
+            allowances=self.with_product_names(allowances, order),
+        )
+        self._after_gate(result, order, channel, owner=owner)
+        if result.released or (self.kill_switch and not owner):
+            return [result]
+        results = [result]
+        if not owner:
+            fallback = notices.notice(
+                "fallback", to=message.to, language=message.language, order_id=message.order_id
+            )
+            second: GateResult = self.gate().release(fallback, order=order, offers=[])
+            self._after_gate(second, order, channel)
+            results.append(second)
+        codes = ", ".join(code.value for code in result.reason_codes) or "held"
+        order_id = order.order_id if order else message.order_id
+        results += self.owner_note(
+            f"A {message.kind} message{f' for {order_id}' if order_id else ''} was held by the "
+            f"outbound gate ({codes}). Review it on /owner.",
+            order_id=order_id,
+            channel=channel,
+        )
+        return results
+
+    def with_product_names(self, allowances: Any, order: Order | None) -> Any:
+        """Add the full names of the order's own products to ``allowances`` as phrases.
+
+        ``CommitmentChecker`` masks the buyer's words before product names, so a buyer who typed
+        the start of a name ("clinic plus") leaves the figures inside that name ("5.5 ml",
+        "₹1 pack") unmasked and the message would be held. Whole names are longer, so they are
+        masked first. The SKU check still runs on the original text, so a product outside the
+        order is still caught.
+        """
+        if order is None:
+            return allowances
+        skus = self.world.catalogue.by_id()
+        ids = {line.sku_id for line in order.lines if line.sku_id}
+        ids |= {outcome.ask.sku_id for outcome in order.negotiations}
+        names = tuple(skus[sku_id].name for sku_id in sorted(ids) if sku_id in skus)
+        extra = mod("replies").Allowances(phrases=names)
+        return extra if allowances is None else allowances.merged(extra)
+
+    def owner_note(self, text: str, *, order_id: str | None, channel: str) -> list[GateResult]:
+        """Send the owner a short internal English note (no gate, no kill switch)."""
+        note = notices.owner_note(text, to=self.owner_id, order_id=order_id)
+        result = GateResult(released=True, message=note)
+        self._after_gate(result, None, self.owner_channel(channel), owner=True)
+        return [result]
+
+    def sign_buttons(self, message: OutboundMessage, order: Order | None) -> OutboundMessage:
+        """Make sure every button id is a signed ``o:order:version:action:nonce:mac`` payload.
+
+        ``replies`` signs through :meth:`signer`; anything still unsigned (an ``unsigned:...``
+        placeholder or a bare action such as ``accept``) is signed here. Buttons on a message
+        without an order are dropped: they could never be honoured.
+        """
+        if not message.buttons:
+            return message
+        if order is None:
+            log.warning("dropping buttons on a %s message without an order", message.kind)
+            return message.model_copy(update={"buttons": []})
+        signed: list[Button] = []
+        for i, button in enumerate(message.buttons):
+            if verify_button(button.id, self.secret) is not None:
+                signed.append(button)
+                continue
+            raw = button.id.rsplit(":", 1)[-1] if button.id.startswith("unsigned:") else button.id
+            action = canonical(action_name(raw, i))
+            payload = sign_button(order.order_id, order.version, action, self.secret)
+            signed.append(Button(id=payload, title=button.title))
+        return message.model_copy(
+            update={"buttons": signed, "order_id": order.order_id, "order_version": order.version}
+        )
+
+    def _after_gate(
+        self, result: GateResult, order: Order | None, channel: str, *, owner: bool = False
+    ) -> None:
+        message = result.message
+        order_id = order.order_id if order else message.order_id
+        self.audit(
+            "outbound",
+            {
+                "to": hash_id(message.to),
+                "kind": message.kind,
+                "owner": owner,
+                "released": result.released,
+                "reason_codes": result.reason_codes,
+                "violations": [v.model_dump(mode="json") for v in result.violations],
+                "text": message.text,
+            },
+            order_id=order_id,
+        )
+        if result.released:
+            self._deliver(message, channel, order_id)
+
+    def _deliver(self, message: OutboundMessage, channel: str, order_id: str | None) -> None:
+        if self.outbox is None:
+            return
+        try:
+            self.outbox.send(message, channel)
+        except Exception as exc:
+            log.warning("delivery to %s failed: %s", channel, exc)
+            self.audit(
+                "delivery_failed",
+                {
+                    "to": hash_id(message.to),
+                    "channel": channel,
+                    "error": str(exc),
+                    "code": getattr(exc, "code", None),
+                },
+                order_id=order_id,
+            )
+
+
+def disputed_lines(primary: ExtractionResult, alt: ExtractionResult) -> set[int]:
+    """Indexes of lines whose quantity or unit differ between two readings of one voice note.
+
+    Empty when the readings found a different number of lines (the whole message is disputed).
+    """
+    if len(primary.lines) != len(alt.lines):
+        return set()
+    return {
+        i
+        for i, (a, b) in enumerate(zip(primary.lines, alt.lines, strict=True))
+        if (a.quantity, a.unit) != (b.quantity, b.unit)
+    }
+
+
+def inbound_payload(message: InboundMessage) -> dict[str, Any]:
+    """Audit payload for an inbound message (sender hashed, text kept for the owner)."""
+    return {
+        "message_id": message.message_id,
+        "channel": message.channel,
+        "sender": hash_id(message.sender_id),
+        "kind": message.kind,
+        "text": message.text,
+        "forwarded": message.forwarded,
+        "media": message.media.mime_type if message.media else None,
+    }
+
+
+def entry_event(entry: dict[str, Any]) -> str:
+    """The event name of an audit entry returned by ``Store.audit_log``."""
+    return str(entry.get("event") or "")
+
+
+def entry_payload(entry: dict[str, Any]) -> dict[str, Any]:
+    """The payload of an audit entry returned by ``Store.audit_log``."""
+    payload = entry.get("payload")
+    return payload if isinstance(payload, dict) else {}
+
+
+__all__ = [
+    "Pipeline",
+    "disputed_lines",
+    "entry_event",
+    "entry_payload",
+    "hash_id",
+    "inbound_payload",
+]

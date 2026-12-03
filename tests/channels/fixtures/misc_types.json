@@ -1,0 +1,71 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "102290129340398",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {"display_phone_number": "15550783881", "phone_number_id": "106540352242922"},
+            "contacts": [{"profile": {"name": "Ravi"}, "user_id": "IN.1234567890ABCDEF"}],
+            "messages": [
+              {
+                "from_user_id": "IN.1234567890ABCDEF",
+                "id": "wamid.BSUID0001",
+                "timestamp": "1764775620",
+                "type": "text",
+                "text": {"body": "rate kya hai?"}
+              },
+              {
+                "from": "919800000001",
+                "id": "wamid.REACTION0001",
+                "timestamp": "1764775621",
+                "type": "reaction",
+                "reaction": {"message_id": "wamid.OUT0001", "emoji": "👍"}
+              },
+              {
+                "from": "919800000001",
+                "id": "wamid.STICKER0001",
+                "timestamp": "1764775622",
+                "type": "sticker",
+                "sticker": {"mime_type": "image/webp", "sha256": "c3RpY2tlcg==", "id": "4203456789012345", "animated": false}
+              },
+              {
+                "from": "919800000005",
+                "id": "wamid.TEMPLATEBTN0001",
+                "timestamp": "1764775623",
+                "type": "button",
+                "context": {"from": "15550783881", "id": "wamid.TEMPLATE0001"},
+                "button": {"payload": "o:TD-9Z8Y7X6W:3:approve:QwErTyUi:SIG", "text": "Approve"}
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "102290129340398",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {"display_phone_number": "15550783881", "phone_number_id": "106540352242922"},
+            "contacts": [{"profile": {"name": "Gupta Store"}, "wa_id": "919800000002"}],
+            "messages": [
+              {
+                "from": "919800000002",
+                "id": "wamid.SECONDENTRY0001",
+                "timestamp": "1764775624",
+                "type": "text",
+                "text": {"body": "3 ladi kurkure"}
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

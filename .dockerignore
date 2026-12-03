@@ -1,0 +1,12 @@
+# Keep secrets, local state and dev tooling out of the Docker build context.
+.env
+.env.*
+!.env.example
+.venv/
+var/
+media/
+eval/runs/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.git/

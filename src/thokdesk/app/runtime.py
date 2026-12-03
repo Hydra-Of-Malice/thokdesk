@@ -1,0 +1,127 @@
+"""Everything one running ThokDesk process holds: world, store, providers, channels, worker."""
+
+from __future__ import annotations
+
+import logging
+from collections import deque
+from pathlib import Path
+from typing import Any
+
+from thokdesk.app.lazy import mod
+from thokdesk.app.outbox import Outbox
+from thokdesk.app.pipeline import Pipeline
+from thokdesk.app.worker import Job, SenderSerialWorker
+from thokdesk.channels.webchat import WebChatChannel
+from thokdesk.channels.whatsapp import DeliveryFailure, WhatsAppClient, WhatsAppError
+from thokdesk.config import Settings
+from thokdesk.domain.world import World
+from thokdesk.providers.base import ProviderSet
+
+log = logging.getLogger(__name__)
+
+
+class Runtime:
+    """The live objects behind the web app. Built once per process by :func:`build_runtime`."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        world: World,
+        store: Any,
+        pipeline: Pipeline,
+        webchat: WebChatChannel,
+        whatsapp: WhatsAppClient | None = None,
+        *,
+        max_workers: int = 8,
+    ) -> None:
+        self.settings = settings
+        self.world = world
+        self.store = store
+        self.pipeline = pipeline
+        self.webchat = webchat
+        self.whatsapp = whatsapp
+        self.worker = SenderSerialWorker(self.process, max_workers=max_workers)
+        self.failures: deque[DeliveryFailure] = deque(maxlen=20)
+        self.warmup_error: str | None = None
+        self.ready = False
+
+    @property
+    def owner_id(self) -> str:
+        """The owner's id (WhatsApp number, or ``"owner"`` in the web chat)."""
+        return self.pipeline.owner_id
+
+    def warm(self) -> None:
+        """Build heavy components (catalogue index, engine, gate). Runs off the event loop."""
+        try:
+            self.pipeline.prepare()
+            self.ready = True
+        except Exception as exc:
+            self.warmup_error = f"{type(exc).__name__}: {exc}"
+            log.exception("warm-up failed; messages will get the fallback reply until fixed")
+
+    def process(self, job: Job) -> None:
+        """Worker entry point (thread pool): download WhatsApp media, then run the pipeline."""
+        message, media = job.message, job.media_bytes
+        if message.channel == "whatsapp" and self.whatsapp is not None:
+            try:
+                self.whatsapp.mark_read(message.message_id, typing=True)
+            except WhatsAppError as exc:
+                log.info("mark_read failed: %s", exc)
+            if media is None and message.media is not None and message.media.media_id:
+                try:
+                    media, mime = self.whatsapp.download_media(message.media.media_id)
+                    message = message.model_copy(
+                        update={"media": message.media.model_copy(update={"mime_type": mime})}
+                    )
+                except WhatsAppError as exc:
+                    log.warning("media download failed for %s: %s", message.message_id, exc)
+        self.pipeline.handle(message, media, already_claimed=job.already_claimed)
+
+    def record_failure(self, failure: DeliveryFailure) -> None:
+        """Remember an asynchronous delivery failure reported by Meta (shown on the dashboard)."""
+        log.warning("WhatsApp delivery failed (code %s): %s", failure.code, failure.title)
+        self.failures.appendleft(failure)
+
+
+def load_world(settings: Settings) -> World:
+    """Load the seed world, or generate the synthetic one if the seed directory is empty."""
+    data = mod("data")
+    seed = Path(settings.thokdesk_data_dir)
+    if seed.is_dir() and any(seed.iterdir()):
+        return data.load_world(seed)
+    log.warning("no seed data in %s; using the generated synthetic world", seed)
+    return data.generate_world()
+
+
+def open_store(settings: Settings, world: World) -> Any:
+    """Open the order store, create tables and seed stock on first run."""
+    url = settings.database_url
+    if url.startswith("sqlite:///") and ":memory:" not in url:
+        Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    store = mod("orders").Store(url)
+    store.create_all()
+    if not store.stock_snapshot():
+        store.seed_stock(world.stock)
+    return store
+
+
+def build_runtime(
+    settings: Settings,
+    *,
+    world: World | None = None,
+    store: Any = None,
+    providers: ProviderSet | None = None,
+    whatsapp: WhatsAppClient | None = None,
+) -> Runtime:
+    """Wire a runtime from settings; any piece can be injected (tests, the CLI demo)."""
+    world = world or load_world(settings)
+    store = store if store is not None else open_store(settings, world)
+    if providers is None:
+        arm = "fake" if settings.thokdesk_provider_mode == "fake" else "default"
+        providers = mod("providers").build_providers(settings, arm=arm)
+    if whatsapp is None:
+        whatsapp = WhatsAppClient.from_settings(settings)
+    webchat = WebChatChannel()
+    outbox = Outbox(webchat, whatsapp)
+    pipeline = Pipeline(world, store, providers, settings, outbox=outbox)
+    return Runtime(settings, world, store, pipeline, webchat, whatsapp)

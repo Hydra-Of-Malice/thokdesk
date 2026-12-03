@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Demo web chat · ThokDesk{% endblock %}
+{% block body_class %}chat-page{% endblock %}
+{% block content %}
+<div class="demo-label">Demo web chat (fallback for WhatsApp) — same pipeline, synthetic shops</div>
+<div class="chat-layout">
+  <aside class="personas">
+    <label for="persona">Chat as</label>
+    <select id="persona">
+      {% for p in personas %}<option value="{{ p.id }}">{{ p.name }} — {{ p.note }}</option>{% endfor %}
+    </select>
+    <ul>
+      {% for p in personas %}<li><button type="button" data-persona="{{ p.id }}"><strong>{{ p.name }}</strong><span>{{ p.note }}</span></button></li>{% endfor %}
+    </ul>
+  </aside>
+  <section class="phone">
+    <header class="phone-head"><div class="avatar">थ</div><div><strong>{{ distributor }}</strong><span id="status">online</span></div></header>
+    <div id="thread" class="thread" aria-live="polite"></div>
+    <form id="composer" class="composer">
+      <label class="attach" title="Attach a voice note, photo or PDF">📎<input id="file" type="file" accept="audio/*,image/*,application/pdf"></label>
+      <input id="text" type="text" autocomplete="off" placeholder="Type an order, e.g. 2 peti parle ji 5 wala">
+      <button type="submit" aria-label="Send">➤</button>
+    </form>
+    <div id="file-note" class="file-note" hidden></div>
+  </section>
+</div>
+<script src="/static/chat.js" defer></script>
+{% endblock %}
