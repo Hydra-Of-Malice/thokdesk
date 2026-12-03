@@ -1,0 +1,104 @@
+"""Hash-chained, append-only audit log.
+
+Each entry stores ``prev_hash`` (the previous entry's hash, or 64 zeros for the first entry) and
+``hash = sha256(prev_hash + canonical_json(entry))``, where ``entry`` is
+``{"created_at", "event", "order_id", "payload"}``. Changing, inserting or deleting any earlier
+entry breaks every later link, which :func:`verify_entries` detects. Deleting the newest entries
+is only detectable against a head hash kept elsewhere (``append_entry`` returns it).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Iterable, Mapping
+from datetime import UTC, datetime
+from typing import Any
+
+from pydantic_core import to_jsonable_python
+from sqlalchemy import Connection, insert, select
+
+from thokdesk.orders.tables import audit_log
+
+GENESIS_HASH = "0" * 64
+
+
+def canonical_json(value: Any) -> str:
+    """Deterministic JSON: sorted keys, no spaces, UTF-8 text kept as is."""
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
+
+
+def entry_hash(
+    prev_hash: str, created_at: str, event: str, order_id: str | None, payload: Any
+) -> str:
+    """The chain hash of one entry; ``payload`` must already be JSON-native."""
+    body = canonical_json(
+        {"created_at": created_at, "event": event, "order_id": order_id, "payload": payload}
+    )
+    return hashlib.sha256((prev_hash + body).encode("utf-8")).hexdigest()
+
+
+def append_entry(
+    conn: Connection, event: str, payload: Mapping[str, Any], order_id: str | None, at: datetime
+) -> str:
+    """Append one entry on top of the current head inside ``conn``'s transaction.
+
+    Raises ``IntegrityError`` if another writer extended the same head first (``prev_hash`` is
+    unique); the caller retries in a fresh transaction.
+    """
+    native = to_jsonable_python(dict(payload))
+    head = conn.execute(select(audit_log.c.hash).order_by(audit_log.c.seq.desc()).limit(1))
+    prev_hash = head.scalar() or GENESIS_HASH
+    created_at = at.astimezone(UTC).isoformat(timespec="microseconds")
+    digest = entry_hash(prev_hash, created_at, event, order_id, native)
+    conn.execute(
+        insert(audit_log).values(
+            created_at=created_at,
+            event=event,
+            order_id=order_id,
+            payload=canonical_json(native),
+            prev_hash=prev_hash,
+            hash=digest,
+        )
+    )
+    return digest
+
+
+def read_entries(conn: Connection, order_id: str | None = None) -> list[dict[str, Any]]:
+    """Entries oldest first, optionally only those for ``order_id``; payloads are parsed."""
+    query = select(audit_log).order_by(audit_log.c.seq)
+    if order_id is not None:
+        query = query.where(audit_log.c.order_id == order_id)
+    return [
+        {
+            "seq": row.seq,
+            "created_at": row.created_at,
+            "event": row.event,
+            "order_id": row.order_id,
+            "payload": json.loads(row.payload),
+            "prev_hash": row.prev_hash,
+            "hash": row.hash,
+        }
+        for row in conn.execute(query)
+    ]
+
+
+def verify_entries(entries: Iterable[Mapping[str, Any]]) -> bool:
+    """True if ``entries`` (the whole log, oldest first) form an unbroken chain from genesis."""
+    expected_prev = GENESIS_HASH
+    for entry in entries:
+        if entry["prev_hash"] != expected_prev:
+            return False
+        digest = entry_hash(
+            entry["prev_hash"],
+            entry["created_at"],
+            entry["event"],
+            entry["order_id"],
+            entry["payload"],
+        )
+        if digest != entry["hash"]:
+            return False
+        expected_prev = digest
+    return True

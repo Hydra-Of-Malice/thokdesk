@@ -1,0 +1,98 @@
+"""Database schema (SQLAlchemy Core). Portable across SQLite and PostgreSQL.
+
+Timestamps that feed a hash are stored as ISO-8601 UTC text so they read back byte-for-byte on
+every backend. Other timestamps use ``DateTime(timezone=True)``.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    DateTime,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    UniqueConstraint,
+)
+
+metadata = MetaData()
+
+processed_messages = Table(
+    "processed_messages",
+    metadata,
+    Column("message_id", String(255), primary_key=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+orders = Table(
+    "orders",
+    metadata,
+    Column("order_id", String(64), primary_key=True),
+    Column("customer_id", String(64), nullable=False, index=True),
+    Column("status", String(40), nullable=False, index=True),
+    Column("version", Integer, nullable=False),
+    Column("data", Text, nullable=False),  # Order.model_dump_json()
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False, index=True),
+)
+
+order_versions = Table(
+    "order_versions",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("order_id", String(64), nullable=False),
+    Column("version", Integer, nullable=False),
+    Column("status", String(40), nullable=False),
+    Column("data", Text, nullable=False),
+    Column("recorded_at", DateTime(timezone=True), nullable=False),
+    UniqueConstraint("order_id", "version", name="uq_order_versions_order_version"),
+)
+
+stock = Table(
+    "stock",
+    metadata,
+    Column("sku_id", String(64), primary_key=True),
+    Column("on_hand", Integer, nullable=False),
+    Column("reserved", Integer, nullable=False, default=0),
+    CheckConstraint("on_hand >= 0", name="ck_stock_on_hand"),
+    CheckConstraint("reserved >= 0", name="ck_stock_reserved"),
+)
+
+stock_reservations = Table(
+    "stock_reservations",
+    metadata,
+    Column("order_id", String(64), primary_key=True),
+    Column("sku_id", String(64), primary_key=True),
+    Column("pieces", Integer, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint("pieces >= 0", name="ck_stock_reservations_pieces"),
+)
+
+audit_log = Table(
+    "audit_log",
+    metadata,
+    Column("seq", Integer, primary_key=True, autoincrement=True),
+    Column("created_at", String(40), nullable=False),  # ISO-8601 UTC, part of the hash
+    Column("event", String(100), nullable=False),
+    Column("order_id", String(64), nullable=True, index=True),
+    Column("payload", Text, nullable=False),  # canonical JSON
+    # Unique: two writers racing on the same head cannot both extend it, so the chain stays linear.
+    Column("prev_hash", String(64), nullable=False, unique=True),
+    Column("hash", String(64), nullable=False, unique=True),
+)
+
+fingerprints = Table(
+    "fingerprints",
+    metadata,
+    Column("id", Integer, primary_key=True, autoincrement=True),
+    Column("customer_id", String(64), nullable=False),
+    Column("fingerprint", String(128), nullable=False),
+    Column("order_id", String(64), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    UniqueConstraint("customer_id", "fingerprint", "order_id", name="uq_fingerprints_entry"),
+    Index("ix_fingerprints_customer_time", "customer_id", "created_at"),
+)
