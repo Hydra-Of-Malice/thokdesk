@@ -662,6 +662,21 @@ def test_owner_card_is_english_with_reasons_and_buttons(
     _clean(checker, card, the_order, allowances)
 
 
+def test_owner_card_with_nothing_priced_says_so(catalogue: Catalogue) -> None:
+    unpriced = b.standard_order().model_copy(update={"subtotal_paise": 0})
+    decision = b.decision(unpriced, OrderAction.HOLD, reasons=[R.OVERDUE_INVOICE])
+    card = render_owner_card(
+        decision,
+        catalogue=catalogue,
+        to="owner",
+        customer=b.customer(),
+        ledger=b.ledger(),
+        button_signer=lambda order_id, version, action: action,
+    )
+    assert "Decision: HOLD · Total: not priced yet" in card.text
+    assert "₹0" not in card.text
+
+
 def test_owner_card_may_report_that_the_shop_confirmed(
     catalogue: Catalogue, checker: CommitmentChecker
 ) -> None:

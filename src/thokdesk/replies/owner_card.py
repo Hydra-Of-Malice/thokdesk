@@ -53,9 +53,10 @@ def render_owner_card(
     """
     order = decision.order
     shop = f"{customer.shop_name}, {customer.area}" if customer else order.customer_id
+    total = format_inr(order.subtotal_paise) if order.subtotal_paise else "not priced yet"
     head = [
         f"Order #{order.order_id} · {shop}",
-        f"Decision: {decision.action.value.upper()} · Total: {format_inr(order.subtotal_paise)}",
+        f"Decision: {decision.action.value.upper()} · Total: {total}",
     ]
     recommendation = en.RECOMMENDATIONS[decision.action.value]
     if any(outcome.needs_owner for outcome in order.negotiations):
