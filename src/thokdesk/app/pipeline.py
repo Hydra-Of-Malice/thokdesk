@@ -28,6 +28,7 @@ from thokdesk.app.lazy import mod
 from thokdesk.app.negotiation import NegotiationFlow
 from thokdesk.app.order_ops import bump_version, decision_from, dedupe, new_order_id
 from thokdesk.app.outbox import Outbox
+from thokdesk.app.records import decision_facts, record_readings
 from thokdesk.channels.buttons import sign_button, verify_button
 from thokdesk.config import Settings
 from thokdesk.domain.customers import Customer, LedgerSummary
@@ -308,6 +309,7 @@ class Pipeline:
             return results + self._non_order(message, customer, primary.intent, language)
 
         order = self._new_order(message, customer, language, product_lines, reasons, disputed)
+        record_readings(self.store, order, summary.alt_texts)  # whole-message disagreement only
         order = self._match(order, customer)
         earlier = self._duplicate_of(order, message, media_bytes)
         if earlier:
@@ -435,12 +437,14 @@ class Pipeline:
         """Run the rules engine and move the order to the status its action implies.
 
         Decide-and-reserve runs under one lock, so two shops racing for the last cartons get one
-        full fill and one part-fill instead of two promises.
+        full fill and one part-fill instead of two promises. What the audit log records for the
+        order (the owner's credit override, a disputed voice note's readings) is passed in too.
         """
         rules = mod("rules")
         catalogue = self.world.catalogue
         order = rules.resolve_quantities(order, catalogue)
         ledger = self.ledger(customer)
+        facts = decision_facts(self.store, order)
         with self._stock_lock:
             if order.status is not OrderStatus.RECEIVED:
                 self.release_stock(order)  # re-deciding: its own earlier reservation is free again
@@ -450,6 +454,7 @@ class Pipeline:
                 stock=self.store.stock_snapshot(),
                 history=self.world.history(customer.customer_id),
                 today=self.world.today,
+                **facts,
             )
             decision = rules.decide(order, context, self.engine, catalogue)
             target = mod("orders").status_for_action(decision.action)
@@ -519,11 +524,7 @@ class Pipeline:
             ledger=ledger,
             button_signer=self.signer(remap),
         )
-        # The card is internal: "customer confirmed" there reports the shop's tap, it is not a
-        # promise to anyone, so the confirmation-promise check is waived for owner cards only.
-        allowances = replies.Allowances.for_owner_card(
-            decision, customer=customer, ledger=ledger
-        ).merged(replies.Allowances(approvals=frozenset({mod("replies.promises").CONFIRMATION})))
+        allowances = replies.Allowances.for_owner_card(decision, customer=customer, ledger=ledger)
         return self.release(
             card,
             order=order,
@@ -690,7 +691,7 @@ class Pipeline:
             message,
             order=order,
             offers=self.verified_offers(order),
-            allowances=self.with_product_names(allowances, order),
+            allowances=allowances,
         )
         self._after_gate(result, order, channel, owner=owner)
         if result.released or (self.kill_switch and not owner):
@@ -712,24 +713,6 @@ class Pipeline:
             channel=channel,
         )
         return results
-
-    def with_product_names(self, allowances: Any, order: Order | None) -> Any:
-        """Add the full names of the order's own products to ``allowances`` as phrases.
-
-        ``CommitmentChecker`` masks the buyer's words before product names, so a buyer who typed
-        the start of a name ("clinic plus") leaves the figures inside that name ("5.5 ml",
-        "₹1 pack") unmasked and the message would be held. Whole names are longer, so they are
-        masked first. The SKU check still runs on the original text, so a product outside the
-        order is still caught.
-        """
-        if order is None:
-            return allowances
-        skus = self.world.catalogue.by_id()
-        ids = {line.sku_id for line in order.lines if line.sku_id}
-        ids |= {outcome.ask.sku_id for outcome in order.negotiations}
-        names = tuple(skus[sku_id].name for sku_id in sorted(ids) if sku_id in skus)
-        extra = mod("replies").Allowances(phrases=names)
-        return extra if allowances is None else allowances.merged(extra)
 
     def owner_note(self, text: str, *, order_id: str | None, channel: str) -> list[GateResult]:
         """Send the owner a short internal English note (no gate, no kill switch)."""

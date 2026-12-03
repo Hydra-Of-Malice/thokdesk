@@ -12,12 +12,12 @@ from typing import TYPE_CHECKING
 
 from thokdesk.app import notices
 from thokdesk.app.lazy import mod
-from thokdesk.app.order_ops import apply_offer, offer_applied
 from thokdesk.domain.customers import Customer
 from thokdesk.domain.enums import Language, OrderStatus, PriceBand, ReasonCode
 from thokdesk.domain.messages import Button, GateResult, InboundMessage, OutboundMessage
 from thokdesk.domain.orders import ExtractionResult, Order
 from thokdesk.domain.pricing import NegotiationOutcome, Offer, PriceAsk
+from thokdesk.pricing import apply_offer, offer_applied
 
 if TYPE_CHECKING:
     from thokdesk.app.pipeline import Pipeline

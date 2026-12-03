@@ -57,6 +57,7 @@ def make_settings(database_url: str, **overrides: Any) -> Settings:
         "whatsapp_app_secret": APP_SECRET,
         "whatsapp_verify_token": VERIFY_TOKEN,
         "owner_wa_id": "",
+        "owner_dashboard_token": "",  # explicit, so a developer's own env value never leaks in
         "button_hmac_secret": BUTTON_SECRET,
         "offer_hmac_secret": "test-offer-secret-for-app-tests",
     }

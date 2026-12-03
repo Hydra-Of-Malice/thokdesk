@@ -7,10 +7,17 @@ from decimal import Decimal
 
 import pytest
 
-from thokdesk.app.clarify import apply_choice, find_choice, option_value
+from thokdesk.app.clarify import apply_choice, find_choice, option_value, reading_key
 from thokdesk.domain.catalogue import Catalogue, Sku
-from thokdesk.domain.enums import InputKind, Language, MatchStatus, ReasonCode, UnitKind
-from thokdesk.domain.orders import Clarification, MatchResult, Order, OrderLine, OrderLineDraft
+from thokdesk.domain.enums import InputKind, Intent, Language, MatchStatus, ReasonCode, UnitKind
+from thokdesk.domain.orders import (
+    Clarification,
+    ExtractionResult,
+    MatchResult,
+    Order,
+    OrderLine,
+    OrderLineDraft,
+)
 
 R = ReasonCode
 NOW = datetime(2026, 12, 3, tzinfo=UTC)
@@ -136,3 +143,62 @@ class TestApplyChoice:
     def test_bad_quantity_is_refused(self) -> None:
         for value in ("0", "abc", "NaN", ""):
             assert apply_choice(order(), question("quantity", [value]), value, CATALOGUE) is None
+
+
+def reading(
+    *items: tuple[str, int, UnitKind], codes: tuple[ReasonCode, ...] = ()
+) -> ExtractionResult:
+    lines = [
+        OrderLineDraft(
+            raw_text=f"{name} {qty} {unit}", product_text=name, quantity=Decimal(qty), unit=unit
+        )
+        for name, qty, unit in items
+    ]
+    return ExtractionResult(
+        intent=Intent.ORDER, language=Language.HINGLISH, lines=lines, reason_codes=list(codes)
+    )
+
+
+class TestWholeReadingChoice:
+    ASK = question("asr", ["reading:stt_primary", "reading:stt_crosscheck"], None)
+
+    def test_reading_key_only_for_order_level_reading_values(self) -> None:
+        assert reading_key(self.ASK, "reading:stt_crosscheck") == "stt_crosscheck"
+        assert reading_key(self.ASK, "1|2|case") is None
+        assert reading_key(self.ASK, "reading:") is None
+        assert reading_key(question("sku", ["reading:x"]), "reading:x") is None
+
+    def test_the_chosen_reading_replaces_every_line(self) -> None:
+        start = order(R.ASR_DISAGREEMENT, R.FORWARDED_MESSAGE)
+        chosen = reading(
+            ("lifebuoy", 1, UnitKind.CASE),
+            ("maggi", 2, UnitKind.INNER),
+            codes=(R.INJECTION_SUSPECTED,),
+        )
+        updated = apply_choice(
+            start,
+            self.ASK,
+            "reading:stt_crosscheck",
+            CATALOGUE,
+            readings={"stt_crosscheck": chosen},
+        )
+        assert updated is not None
+        assert [line.line_no for line in updated.lines] == [1, 2]
+        assert [line.draft.product_text for line in updated.lines] == ["lifebuoy", "maggi"]
+        assert [(line.qty_in_unit, line.unit) for line in updated.lines] == [
+            (Decimal(1), UnitKind.CASE),
+            (Decimal(2), UnitKind.INNER),
+        ]
+        assert all(line.match is None and line.sku_id is None for line in updated.lines)
+        assert all(R.CUSTOMER_CONFIRMED not in line.reason_codes for line in updated.lines)
+        assert updated.reason_codes == [R.FORWARDED_MESSAGE, R.INJECTION_SUSPECTED]
+
+    def test_a_reading_that_was_not_recorded_or_names_no_product_is_refused(self) -> None:
+        start = order(R.ASR_DISAGREEMENT)
+        value = "reading:stt_crosscheck"
+        assert apply_choice(start, self.ASK, value, CATALOGUE) is None
+        assert (
+            apply_choice(start, self.ASK, value, CATALOGUE, readings={"other": reading()}) is None
+        )
+        empty = {"stt_crosscheck": reading(("  ", 1, UnitKind.CASE))}
+        assert apply_choice(start, self.ASK, value, CATALOGUE, readings=empty) is None

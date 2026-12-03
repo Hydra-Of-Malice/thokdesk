@@ -10,6 +10,7 @@ from thokdesk.rules.labels import (
     fit_label,
     format_qty,
     qty_with_pieces_label,
+    reading_labels,
     sku_labels,
     unique_labels,
 )
@@ -48,3 +49,25 @@ def test_sku_labels_fall_back_to_numbered_names() -> None:
 def test_quantity_label_drops_pieces_when_too_long() -> None:
     assert qty_with_pieces_label(2, UnitKind.CASE, 48, Language.HINGLISH, 20) == "2 peti (48 pcs)"
     assert qty_with_pieces_label(100, UnitKind.DOZEN, 1200, Language.HINGLISH, 20) == "100 darjan"
+
+
+def test_reading_labels_start_where_the_readings_differ() -> None:
+    long = "lifebuoy 10 wala 1 peti aur maggi 2 dabba"
+    short = "lifebuoy 10 wala 1 peti"
+    assert reading_labels([long, short], 20) == ["…aur maggi 2 dabba", "…10 wala 1 peti"]
+    assert reading_labels(["do peti maggi", "teen peti maggi"], 20) == [
+        "do peti maggi",
+        "teen peti maggi",
+    ]
+
+
+def test_reading_labels_cut_at_words_and_stay_distinct() -> None:
+    a = "maggi do peti surf ek peti parle teen peti"
+    b = "maggi do peti, surf ek peti aur parle teen peti"
+    labels = reading_labels([a, b], 20)
+    assert labels == ["…peti surf ek peti…", "…peti, surf ek peti…"]
+    assert all(len(label) <= 20 for label in labels)
+    same_start = reading_labels(["x" * 30 + " a", "x" * 30 + " b"], 20)
+    assert same_start == ["…a", "…b"]
+    numbered = reading_labels(["y" * 30, "y" * 31], 20)
+    assert len(set(numbered)) == 2 and all(len(label) <= 20 for label in numbered)

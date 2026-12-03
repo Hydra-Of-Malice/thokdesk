@@ -8,8 +8,9 @@ legitimately mention is listed in an ``Allowances`` built from the same inputs t
 * the buyer's own words quoted back in a clarification ("Aapne 'do peti' kaha ya 'das peti'?");
 * SKUs offered as clarification options;
 * the slab (reference) price a negotiation reply anchors on;
-* for owner cards only: the buyer's asked price, the engine's recommendation, the shop's name
-  and the rules engine's explanation lines;
+* for owner cards only: the buyer's asked price, the engine's recommendation, the shop's name,
+  the rules engine's explanation lines, and confirmation wording (the card reports "Shop
+  confirmed the read-back" to the owner; that is a status, not a promise to the shop);
 * ``approvals``: promise categories (``replies.promises``) that have a recorded approval.
 """
 
@@ -19,6 +20,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from thokdesk.domain import Customer, Decision, LedgerSummary, NegotiationOutcome
+from thokdesk.replies.promises import CONFIRMATION
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +82,13 @@ class Allowances:
         ledger: LedgerSummary | None = None,
     ) -> Allowances:
         """Allowances for ``render_owner_card(decision, ...)``: the customer allowances plus the
-        negotiation figures, the shop's details and the rules engine's explanation lines."""
+        negotiation figures, the shop's details, the rules engine's explanation lines and the
+        ``confirmation`` promise category.
+
+        The card goes to the owner, not the shop: "Shop confirmed the read-back" reports the
+        shop's tap and commits the business to nothing. Customer messages never get this
+        category from here; they say "pakka" / "confirmed" only once the order is ``APPROVED``.
+        """
         amounts: set[int] = set()
         numbers: set[Decimal] = set()
         sku_ids: set[str] = set()
@@ -102,6 +110,7 @@ class Allowances:
             numbers=frozenset(numbers),
             phrases=tuple(p for p in phrases if p.strip()),
             sku_ids=frozenset(sku_ids),
+            approvals=frozenset({CONFIRMATION}),
         )
         return cls.for_decision(decision, ledger=ledger).merged(owner_only)
 

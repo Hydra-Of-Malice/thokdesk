@@ -20,9 +20,10 @@ from typing import TYPE_CHECKING
 
 from thokdesk.app import notices
 from thokdesk.app.clarify import resolve_choice
+from thokdesk.app.records import OVERRIDE_EVENT
 from thokdesk.channels.buttons import ButtonAction, verify_button
 from thokdesk.domain.customers import Customer
-from thokdesk.domain.enums import Language, LineStatus, OrderStatus, ReasonCode
+from thokdesk.domain.enums import Language, OrderStatus, ReasonCode
 from thokdesk.domain.messages import GateResult, InboundMessage
 from thokdesk.domain.orders import Order
 
@@ -64,6 +65,16 @@ _ALIASES = {
     "offer_no": "offer_no",
 }
 _UNSAFE = re.compile(r"[^A-Za-z0-9_.\-]+")
+# Holds the owner's approve button cannot lift: only a credit hold can be overridden.
+_NON_CREDIT_HOLDS = frozenset({ReasonCode.UNKNOWN_SENDER, ReasonCode.BLOCKED_SENDER})
+_AFTER_OVERRIDE = {
+    OrderStatus.AWAITING_CUSTOMER_CONFIRMATION: "the shop will confirm the read-back and it "
+    "will come back to you for approval.",
+    OrderStatus.NEEDS_CLARIFICATION: "the shop must first answer the open questions; after it "
+    "confirms the read-back it will come back to you for approval.",
+    OrderStatus.REJECTED: "but nothing on it can be supplied now, so the shop was told.",
+    OrderStatus.HELD: "but it is still held; see the new card.",
+}
 _OPEN_FOR_CANCEL = frozenset(
     {
         OrderStatus.AWAITING_CUSTOMER_CONFIRMATION,
@@ -237,27 +248,39 @@ class ButtonFlow:
         )
 
     def _override_hold(self, order: Order, channel: str) -> list[GateResult]:
-        """The owner overrides a hold: the shop gets a read-back to confirm, and the confirmed
+        """The owner lifts a credit hold.
+
+        The override is recorded first (an ``owner_override`` audit event, which every later
+        decision on this order passes to ``rules.decide`` as ``owner_credit_override``). Then
+        the order is decided again: the credit rules no longer hold it, but every other rule
+        still applies, so the shop gets its open questions or the read-back, and a confirmed
         order comes back to the owner for the final approval (HELD -> AWAITING_OWNER_APPROVAL
-        -> AWAITING_CUSTOMER_CONFIRMATION). A held order that still has open questions cannot
-        be read back yet, so the owner is told instead."""
+        -> AWAITING_CUSTOMER_CONFIRMATION -> wherever the decision sends it). A hold for a
+        reason other than credit is not lifted here.
+        """
         p = self.p
-        if any(line.status is LineStatus.NEEDS_CLARIFICATION for line in order.lines):
+        other = [code.value for code in order.reason_codes if code in _NON_CREDIT_HOLDS]
+        if other:
             return self._owner_note(
-                f"{order.order_id} still has open questions for the shop, so it cannot be read "
-                "back yet. Reject it and ask the shop to resend, or edit it on /owner.",
+                f"{order.order_id} is held for {', '.join(other)}, not credit, so it cannot be "
+                "approved from here. Reject it, or check the sender first.",
                 order,
                 channel,
             )
-        order = p.move(order, OrderStatus.AWAITING_OWNER_APPROVAL, ReasonCode.OWNER_APPROVED)
-        order = p.move(order, OrderStatus.AWAITING_CUSTOMER_CONFIRMATION)
-        p.reserve_stock(order)
-        p.save(order, "owner_override", {"reason": ReasonCode.OWNER_APPROVED, "via": channel})
         customer = p.world.customer(order.customer_id)
-        results = p.reply(p.stored_decision(order), customer)
+        p.audit(
+            OVERRIDE_EVENT,
+            {"reason": ReasonCode.OWNER_CREDIT_OVERRIDE, "via": channel, "version": order.version},
+            order_id=order.order_id,
+        )
+        order = p.move(order, OrderStatus.AWAITING_OWNER_APPROVAL, ReasonCode.OWNER_CREDIT_OVERRIDE)
+        order = p.move(order, OrderStatus.AWAITING_CUSTOMER_CONFIRMATION)
+        decision = p.decide(order, customer)
+        p.save_decision(decision)
+        results = p.reply(decision, customer)
+        after = _AFTER_OVERRIDE.get(decision.order.status, "the shop has been told.")
         return results + self._owner_note(
-            f"Hold lifted on {order.order_id}; {customer.shop_name} will confirm the read-back "
-            "and it will come back to you for approval.",
+            f"Credit hold lifted on {order.order_id} for {customer.shop_name}; {after}",
             order,
             channel,
         )

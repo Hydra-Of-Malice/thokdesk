@@ -1,8 +1,8 @@
 """Access control for the owner pages and the demo web chat, and CSRF-safe form tokens.
 
-* With a dashboard token (``Settings.owner_dashboard_token`` once ``thokdesk.config`` has it,
-  until then the ``OWNER_DASHBOARD_TOKEN`` environment variable), ``/owner``, ``/orders`` and
-  ``/chat`` require HTTP Basic auth with the token as the password (any user name).
+* With a dashboard token (``Settings.owner_dashboard_token``, set by the
+  ``OWNER_DASHBOARD_TOKEN`` environment variable), ``/owner``, ``/orders`` and ``/chat`` require
+  HTTP Basic auth with the token as the password (any user name).
 * Without a token the pages are open only for an offline install (fake providers, no WhatsApp).
   A server that talks to WhatsApp or paid models refuses them (503) until a token is set.
 * Every dashboard form posts a signed button payload for the exact order version it shows, so a
@@ -14,7 +14,6 @@ from __future__ import annotations
 import base64
 import binascii
 import hmac
-import os
 
 from fastapi import HTTPException, Request, status
 
@@ -24,11 +23,8 @@ KILL_SWITCH_SUBJECT = "kill-switch"
 
 
 def dashboard_token(settings: Settings) -> str:
-    """The configured dashboard password, or ``""`` when none is configured."""
-    token = getattr(settings, "owner_dashboard_token", "") or os.environ.get(
-        "OWNER_DASHBOARD_TOKEN", ""
-    )
-    return str(token)
+    """The configured dashboard password (``Settings.owner_dashboard_token``), or ``""``."""
+    return settings.owner_dashboard_token
 
 
 def is_exposed(settings: Settings) -> bool:

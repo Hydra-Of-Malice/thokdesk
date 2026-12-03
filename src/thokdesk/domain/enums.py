@@ -189,3 +189,6 @@ class ReasonCode(StrEnum):
     CUSTOMER_CONFIRMED = "customer_confirmed"
     OWNER_APPROVED = "owner_approved"
     OWNER_REJECTED = "owner_rejected"
+
+    # Appended later (keep existing members and their order unchanged)
+    OWNER_CREDIT_OVERRIDE = "owner_credit_override"  # owner lifted a credit / overdue hold

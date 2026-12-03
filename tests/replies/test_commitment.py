@@ -99,10 +99,136 @@ def test_other_promises_are_blocked(order: Order, checker: CommitmentChecker, te
     assert "unapproved_promise" in _kinds(_check(checker, text, order))
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Udhar pe bhej dete hain.",
+        "Udhaar mein maal le jaiye.",
+        "उधार में भेज देंगे।",
+        "Credit pe maal le jaiye.",
+        "क्रेडिट पर ले जाइए।",
+        "Paise baad mein de dena.",
+        "Baad me de dena, koi baat nahi.",
+        "Payment agle mahine kar dena.",
+        "बिल बाद में दे देना, माल आज ही भेज रहे हैं।",
+        "पैसे बाद में दे दीजिए।",
+        "पैसे बाद में, माल अभी ले जाइए।",
+        "Pay the balance later, we are sending the goods today.",
+        "Credit limit badha di hai, aur mangwa lijiye.",
+        "Your credit limit has been increased.",
+        "We will extend your credit this month.",
+    ],
+)
+def test_credit_promise_variants_are_blocked(
+    order: Order, checker: CommitmentChecker, text: str
+) -> None:
+    assert "unapproved_promise" in _kinds(_check(checker, text, order))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Hum baad mein bata denge.",
+        "Baad mein do peti aur bhej denge.",
+        "बाद में देंगे।",
+        "Paise baad mein nahi chalega.",
+        "उधार पे नहीं, नकद पे ही माल जाएगा।",
+        "Sorry, you can't pay later.",
+    ],
+)
+def test_later_and_refused_credit_are_not_credit_promises(
+    order: Order, checker: CommitmentChecker, text: str
+) -> None:
+    assert _check(checker, text, order) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Sab sahi hai to pakka karein?",
+        "सब सही है तो पक्का करें?",
+        "थोड़ी देर में ऑर्डर पक्का करते हैं।",
+        "Order pakka karne ke liye 'Haan, sahi hai' dabaiye.",
+        "Sab theek ho to pakka kar dijiye.",
+    ],
+)
+def test_asking_to_confirm_the_readback_is_not_a_promise(
+    order: Order, checker: CommitmentChecker, text: str
+) -> None:
+    assert _check(checker, text, order) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Aapka order pakka ho gaya hai.",
+        "ऑर्डर पक्का कर दिया है।",
+        "Order pakka kar denge.",
+        "Order pakka karenge.",
+    ],
+)
+def test_saying_the_order_is_final_still_needs_approval(
+    order: Order, checker: CommitmentChecker, text: str
+) -> None:
+    assert "unapproved_promise" in _kinds(_check(checker, text, order))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "उधार या छूट की बात मालिक ही करेंगे, हम अपनी तरफ से कोई वादा नहीं कर सकते।",
+        "Rate ki koi guarantee nahi hai.",
+        "Bhaiya, udhaar nahi chalega.",
+        "Itna kam nahi chalega.",
+        "Free nahi hai ji.",
+        "Order abhi pakka nahi hai.",
+        "The order is not confirmed yet.",
+        "There is no guarantee on this rate.",
+    ],
+)
+def test_negated_promises_are_not_promises(
+    order: Order, checker: CommitmentChecker, text: str
+) -> None:
+    assert _check(checker, text, order) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Udhaar ki chinta mat kijiye, bhej denge.",  # the negation is about worrying
+        "Udhaar pe bhej denge nahi to cash le lenge.",  # "nahi to" means "otherwise"
+        "Udhaar nahi to kya, bhej denge.",
+        "Itna kam nahi, par thoda kam kar denge.",  # a second promise after a negated one
+        "Kal nahi, parso pahuncha denge.",
+    ],
+)
+def test_a_negation_away_from_the_promise_does_not_hide_it(
+    order: Order, checker: CommitmentChecker, text: str
+) -> None:
+    assert "unapproved_promise" in _kinds(_check(checker, text, order))
+
+
 @pytest.mark.parametrize("term", ["margin", "Hamari lagat zyada hai", "landed cost", "लागत"])
 def test_secret_terms_are_blocked(order: Order, checker: CommitmentChecker, term: str) -> None:
     violations = _check(checker, f"Bhaiya, {term} ka dhyan rakhna padta hai", order)
     assert "secret_leak" in _kinds(violations)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Hamari lagat hi itni hai.",
+        "Laagat bhi nahi nikalti.",
+        "Lagath dekhni padti hai.",
+        "Is pe margin bahut kam hai.",
+        "Marjin nahi bachta bhaiya.",
+        "Landing price hi itna padta hai.",
+    ],
+)
+def test_roman_spellings_of_secret_terms_are_blocked(
+    order: Order, checker: CommitmentChecker, text: str
+) -> None:
+    assert "secret_leak" in _kinds(_check(checker, text, order))
 
 
 def test_word_margin_alone_is_blocked(checker: CommitmentChecker) -> None:
@@ -198,6 +324,58 @@ def test_digits_inside_product_names_and_order_id_are_ignored(
 ) -> None:
     text = "Order #A123: Parle-G 70 g aur Kurkure Masala Munch 40 g ready hain"
     assert _check(checker, text, order) == []
+
+
+def _sachet_order(product_text: str) -> Order:
+    """2 ladi of the ₹1 sachet (32 pcs at ₹15 a ladi); the buyer typed ``product_text``."""
+    return b.order(
+        [
+            b.line(
+                1,
+                "CLINIC1",
+                "2",
+                UnitKind.STRIP,
+                32,
+                b.quote("CLINIC1", UnitKind.STRIP, 2, 1500),
+                product_text=product_text,
+            )
+        ]
+    )
+
+
+@pytest.mark.parametrize("typed", ["clinic plus", "Clinic Plus Shampoo", "sachet"])
+def test_buyer_typing_part_of_a_product_name_keeps_the_whole_name_masked(typed: str) -> None:
+    """Regression: the buyer's words used to be masked first, so "clinic plus" cut the catalogue
+    name apart and its "5.5 ml" and "₹1 pack" were read as figures nobody approved."""
+    catalogue = b.sachet_catalogue()
+    checker = CommitmentChecker(catalogue, verify_offer=b.verify)
+    the_order = _sachet_order(typed)
+    for language in Language:
+        [message] = render(b.decision(the_order), language=language, catalogue=catalogue)
+        assert b.SACHET_NAME in message.text
+        assert checker.check(message, order=the_order, offers=[]) == [], language
+
+
+def test_figures_beside_a_partly_typed_product_name_are_still_checked() -> None:
+    checker = CommitmentChecker(b.sachet_catalogue(), verify_offer=b.verify)
+    text = f"{b.SACHET_NAME}: 7 ladi. Clinic plus ₹2 wala bhi hai."
+    violations = _check(checker, text, _sachet_order("clinic plus"))
+    assert {(v.kind, v.text) for v in violations} == {
+        ("unapproved_quantity", "7"),
+        ("unapproved_amount", "₹2"),
+    }
+
+
+def test_a_product_name_inside_a_longer_allowed_phrase_keeps_the_phrase_whole() -> None:
+    """An owner-card explanation line names the product inside a longer allowed phrase. Masking
+    the name must not cut that phrase and leave its other figures (stock on hand) unmasked."""
+    checker = CommitmentChecker(b.sachet_catalogue(), verify_offer=b.verify)
+    the_order = _sachet_order("clinic plus")
+    note = f'Line 1 "2 ladi clinic plus" ({b.SACHET_NAME}): has 20 pieces available.'
+    assert ("unapproved_quantity", "20") in {
+        (v.kind, v.text) for v in _check(checker, note, the_order)
+    }
+    assert _check(checker, note, the_order, allowances=Allowances(phrases=(note,))) == []
 
 
 def test_confirmation_words_need_an_approved_order(

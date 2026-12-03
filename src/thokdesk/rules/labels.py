@@ -127,6 +127,62 @@ def qty_with_pieces_label(
     return first_fitting([full, short], max_chars)
 
 
+def reading_labels(readings: list[str], max_chars: int) -> list[str]:
+    """Short, distinct labels for whole-message readings offered together as buttons.
+
+    A reading that fits is shown whole. A longer one starts at the first word where the
+    readings differ ("…aur maggi 2 dabba"), or shows its last words if it ends before that point
+    ("…10 wala 1 peti"). Labels that still collide are numbered.
+    """
+    words = [reading.split() for reading in readings]
+    shared = _shared_prefix(words)
+    labels: list[str] = []
+    for w in words:
+        whole = " ".join(w)
+        if len(whole) <= max_chars:
+            labels.append(whole)
+        elif shared == 0:
+            labels.append(_head(w, max_chars))
+        elif w[shared:]:
+            labels.append(_ELLIPSIS + _head(w[shared:], max_chars - 1))
+        else:
+            labels.append(_ELLIPSIS + _tail(w, max_chars - 1))
+    return unique_labels(labels, max_chars)
+
+
+def _shared_prefix(words: list[list[str]]) -> int:
+    """How many leading words all readings share (case-insensitive)."""
+    shared = 0
+    for column in zip(*words, strict=False):
+        if len({word.casefold() for word in column}) != 1:
+            break
+        shared += 1
+    return shared
+
+
+def _head(words: list[str], max_chars: int) -> str:
+    """The leading words that fit in ``max_chars``, with an ellipsis if any were cut."""
+    text = " ".join(words)
+    if len(text) <= max_chars:
+        return text
+    kept: list[str] = []
+    for word in words:
+        if len(" ".join([*kept, word])) > max_chars - 1:
+            break
+        kept.append(word)
+    return " ".join(kept) + _ELLIPSIS if kept else fit_label(words[0], max_chars)
+
+
+def _tail(words: list[str], max_chars: int) -> str:
+    """The trailing words that fit in ``max_chars`` (the end of a long last word if none do)."""
+    kept: list[str] = []
+    for word in reversed(words):
+        if len(" ".join([word, *kept])) > max_chars:
+            break
+        kept.insert(0, word)
+    return " ".join(kept) if kept else words[-1][-max_chars:]
+
+
 def unique_labels(labels: list[str], max_chars: int) -> list[str]:
     """Make labels distinct (WhatsApp rejects duplicate button titles) by numbering repeats."""
     totals = Counter(labels)

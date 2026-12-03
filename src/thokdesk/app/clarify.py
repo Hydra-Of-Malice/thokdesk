@@ -5,22 +5,32 @@
 ``decision`` audit event. A tap on ``clarify.<line_no>.<option>`` (``0`` for order-level
 questions) is matched back to its question, applied to the order, and the order is decided
 again. An answer that confirms a quantity marks the line ``CUSTOMER_CONFIRMED`` so the history
-check does not ask the same question on every re-decide.
+check does not ask the same question on every re-decide. Picking one reading of a disputed voice
+note (``"reading:<key>"``) re-reads the whole order from that transcript: extraction and
+matching run again on it, then the rules.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING, Any
 
 from thokdesk.app.order_ops import dedupe
+from thokdesk.app.records import readings_of
 from thokdesk.channels.buttons import ButtonAction
 from thokdesk.domain.catalogue import Catalogue
 from thokdesk.domain.customers import Customer
 from thokdesk.domain.enums import LineStatus, MatchStatus, OrderStatus, ReasonCode, UnitKind
 from thokdesk.domain.messages import GateResult, InboundMessage
-from thokdesk.domain.orders import Clarification, MatchResult, Order, OrderLine
+from thokdesk.domain.orders import (
+    Clarification,
+    ExtractionResult,
+    MatchResult,
+    Order,
+    OrderLine,
+)
 
 if TYPE_CHECKING:
     from thokdesk.app.pipeline import Pipeline
@@ -31,6 +41,15 @@ _READING_CODES = frozenset({R.ASR_DISAGREEMENT, R.OCR_LOW_CONFIDENCE})
 _DUPLICATE_CODES = frozenset({R.POSSIBLE_DUPLICATE_ORDER, R.FORWARDED_MESSAGE})
 # Answers that show the buyer a piece count, so the quantity counts as confirmed.
 _CONFIRMING_KINDS = frozenset({"quantity", "unit", "asr"})
+READING_PREFIX = "reading:"
+"""Whole-message reading options are valued ``"reading:<key>"`` (see ``rules.clarify``)."""
+
+
+def reading_key(clarification: Clarification, value: str) -> str | None:
+    """The reading key of a whole-message reading choice, else ``None``."""
+    if clarification.kind != "asr" or not value.startswith(READING_PREFIX):
+        return None
+    return value.removeprefix(READING_PREFIX) or None
 
 
 def find_choice(
@@ -62,7 +81,12 @@ def option_value(clarification: Clarification, index: int) -> str:
 
 
 def apply_choice(
-    order: Order, clarification: Clarification, value: str, catalogue: Catalogue
+    order: Order,
+    clarification: Clarification,
+    value: str,
+    catalogue: Catalogue,
+    *,
+    readings: Mapping[str, ExtractionResult] | None = None,
 ) -> Order | None:
     """Apply one answer to ``order``; ``None`` if the value does not fit the question.
 
@@ -70,10 +94,17 @@ def apply_choice(
     * ``unit``: set ``unit`` (a ``UnitKind`` value).
     * ``quantity``: set ``qty_in_unit`` (a quantity in the line's unit).
     * ``asr``: ``"<line_no>|<qty>|<unit>"``; set both and drop the reading code.
+    * ``asr`` (order level): ``"reading:<key>"``; replace every line with the lines of
+      ``readings[key]`` (the chosen transcript, already extracted), unmatched and numbered from
+      1, and drop the order's reading codes. The caller matches the new lines.
     * ``duplicate``: ``"new"`` drops ``POSSIBLE_DUPLICATE_ORDER`` and ``FORWARDED_MESSAGE``.
       (``"duplicate"`` is not applied: the caller cancels the order instead.)
     """
     kind = clarification.kind
+    key = reading_key(clarification, value)
+    if key is not None:
+        chosen = (readings or {}).get(key)
+        return reread(order, chosen) if chosen is not None else None
     if kind == "duplicate":
         if value != "new":
             return None
@@ -132,12 +163,55 @@ def resolve_choice(
         cancelled = p.move(order, OrderStatus.CANCELLED, R.POSSIBLE_DUPLICATE_ORDER)
         p.save(cancelled, "duplicate_cancelled", {})
         return p.notify("cancelled", message, order.language, cancelled)
-    updated = apply_choice(order, clarification, value, p.world.catalogue)
+    readings: dict[str, ExtractionResult] = {}
+    key = reading_key(clarification, value)
+    if key is not None and (text := readings_of(p.store, order.order_id).get(key)):
+        readings[key] = p.extract(text, order.language)  # the chosen transcript, read again
+    updated = apply_choice(order, clarification, value, p.world.catalogue, readings=readings)
     if updated is None:
         return p.notify("use_buttons", message, order.language, order)
+    if key is not None:
+        updated = _match_lines(p, updated, customer)
     decision = p.decide(updated, customer)
     p.save_decision(decision)
     return p.reply(decision, customer)
+
+
+def reread(order: Order, chosen: ExtractionResult) -> Order | None:
+    """``order`` re-read from the reading the buyer chose; ``None`` if it names no product.
+
+    Every line is replaced by a fresh, unmatched line per product in ``chosen`` (quantity and
+    unit as the deterministic parser read them), and the order's reading codes give way to
+    ``chosen``'s own codes. Nothing is marked ``CUSTOMER_CONFIRMED``: the buyer picked a
+    reading, not a piece count, so every gate runs again.
+    """
+    drafts = [d for d in chosen.lines if d.product_text.strip()]
+    if not drafts:
+        return None
+    lines = [
+        OrderLine(line_no=n, draft=d, unit=d.unit, qty_in_unit=d.quantity)
+        for n, d in enumerate(drafts, start=1)
+    ]
+    codes = [c for c in [*order.reason_codes, *chosen.reason_codes] if c not in _READING_CODES]
+    return order.model_copy(update={"lines": lines, "reason_codes": dedupe(codes)})
+
+
+def _match_lines(p: Pipeline, order: Order, customer: Customer) -> Order:
+    """Match every line of a re-read order against the catalogue, as a new order is."""
+    history = p.world.history(customer.customer_id)
+    lines = []
+    for line in order.lines:
+        result = p.matcher.match(line.draft, customer, history)
+        lines.append(
+            line.model_copy(
+                update={
+                    "match": result,
+                    "sku_id": result.sku_id,
+                    "reason_codes": dedupe([*line.reason_codes, *result.reason_codes]),
+                }
+            )
+        )
+    return order.model_copy(update={"lines": lines})
 
 
 def _answered(line: OrderLine, kind: str, updates: dict[str, Any]) -> OrderLine:

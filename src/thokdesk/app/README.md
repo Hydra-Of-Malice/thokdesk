@@ -77,17 +77,19 @@ The dashboard's Approve and Reject buttons do not change orders themselves. Each
 | 10. render and gate every message | `replies.render*`, `replies.OutboundGate` | wired |
 | 11. save, audit, send | `orders.Store`, `Outbox` | wired |
 
-**Order lifecycle.** A read-back with Haan / Badlav / Cancel buttons is sent and stock is reserved. "Haan" moves the order to AWAITING_OWNER_APPROVAL and sends the owner a card. The owner's Approve (WhatsApp, web chat or dashboard) moves it to APPROVED with `OWNER_APPROVED`, and the shop gets the "order pakka" message. Approving a credit hold sends the read-back first (HELD → AWAITING_OWNER_APPROVAL → AWAITING_CUSTOMER_CONFIRMATION), so the order still needs both human gates. Rejecting a hold cancels it.
+**Order lifecycle.** A read-back with Haan / Badlav / Cancel buttons is sent and stock is reserved. "Haan" moves the order to AWAITING_OWNER_APPROVAL and sends the owner a card. The owner's Approve (WhatsApp, web chat or dashboard) moves it to APPROVED with `OWNER_APPROVED`, and the shop gets the "order pakka" message. Approving a credit hold lifts the hold; it does not approve the order. The tap is refused if the hold has a reason other than credit (an unknown or blocked sender). Otherwise the override is recorded as an `owner_override` audit event and the order is decided again with `DecisionContext.owner_credit_override`. The credit and overdue reasons give way to `OWNER_CREDIT_OVERRIDE`, but stock, matching and quantity rules still apply. So the order moves on to the read-back (HELD → AWAITING_OWNER_APPROVAL → AWAITING_CUSTOMER_CONFIRMATION), or to NEEDS_CLARIFICATION if a question is still open. Either way it still needs both human gates. Every later re-decide reads the event back, so answering the question does not bring the hold back. Rejecting a hold cancels it.
+
+**Expiry.** `Runtime.sweep` calls `orders.Store.expire_stale` before the worker handles a message. It runs at most once per `SWEEP_INTERVAL` (5 minutes), and never runs twice at once. An order left in NEEDS_CLARIFICATION or AWAITING_CUSTOMER_CONFIRMATION for `READBACK_TIMEOUT` (12 hours) moves to EXPIRED, its stock is released, and an `order_expired` audit entry is written. A later tap on its buttons gets the stale-button notice. A failed sweep is logged and never blocks the message.
 
 **Questions.** `rules.decide` asks instead of guessing. A tap on `clarify.<line>.<option>` is applied as `rules` documents:
 
 - `sku` sets the SKU.
 - `unit` sets the unit.
 - `quantity` sets the quantity in the line's unit.
-- `asr` takes `line|qty|unit`.
+- `asr` takes `line|qty|unit`, or `reading:<key>` for a whole-message question. When the two voice readings found different lines, the pipeline records both transcripts as a `readings` audit event (`records.py`). `rules` offers one button per reading. The chosen transcript is read again (`extract`, then `matching`), and its lines replace the order's.
 - `duplicate`: "new" drops `POSSIBLE_DUPLICATE_ORDER` and `FORWARDED_MESSAGE`; "same as before" cancels the draft.
 
-Quantity, unit and reading answers mark the line `CUSTOMER_CONFIRMED`, so the history check does not ask again. Then the order is decided again.
+Quantity, unit and per-line reading answers mark the line `CUSTOMER_CONFIRMED`, so the history check does not ask again. Then the order is decided again.
 
 **Safety properties.**
 
@@ -106,11 +108,12 @@ Quantity, unit and reading answers mark the line `CUSTOMER_CONFIRMED`, so the hi
 | File | Contents |
 |---|---|
 | `main.py` | `create_app`, lifespan (worker start/stop, background warm-up), `/health` |
-| `runtime.py` | `Runtime` (world, store, pipeline, channels, worker), `build_runtime` |
+| `runtime.py` | `Runtime` (world, store, pipeline, channels, worker, the expiry sweep), `build_runtime` |
 | `worker.py` | `SenderSerialWorker`, `Job` |
 | `pipeline.py` | `Pipeline`: routing, order flow, decide, render, gate, send |
 | `approvals.py` | button taps: confirm / change / cancel / accept / clarify, approve / reject / edit |
-| `clarify.py` | applying an answer to a rules clarification |
+| `clarify.py` | applying an answer to a rules clarification, including a whole-message reading |
+| `records.py` | facts later decisions need, kept in the audit log: the owner's credit override, both voice readings |
 | `negotiation.py` | price asks, owner price cards, accepting an offer |
 | `order_ops.py`, `notices.py`, `outbox.py`, `lazy.py` | small helpers, fixed notices, channel routing, lazy module import |
 | `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | HTTP routes |
@@ -132,6 +135,7 @@ Render: `render.yaml` defines one Docker web service with its health check at `/
 ## Limitations
 
 - The queue lives in memory. A crash loses queued messages that were claimed but not yet processed; Meta does not redeliver them because the webhook already answered 200.
-- A question with no options (no product matched, or the two readings found different lines) needs the shop to send the order again. The new message becomes a new order, and the old one stays in NEEDS_CLARIFICATION.
-- Unconfirmed read-backs keep their stock reserved until the shop answers. Nothing expires them yet.
+- A question with no options (no product matched, or the readings disagreed but only one transcript is left) needs the shop to send the order again. The new message becomes a new order. The old one stays in NEEDS_CLARIFICATION until the expiry sweep closes it.
+- Expiry runs only while messages arrive, because the sweep rides on the worker. A quiet server keeps stale reservations until the next message. Expired orders are not announced to the shop.
+- A price ask on an item the shop has just ordered starts its own order with a negotiation. It is not folded into the open order.
 - The web chat's owner persona and the dashboard share one password. There are no per-user accounts.

@@ -203,11 +203,11 @@ class TestAccess:
             assert web.get("/chat").status_code == 503
             assert web.get("/health").status_code == 200
 
-    def test_basic_auth_with_the_dashboard_token(
-        self, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setenv("OWNER_DASHBOARD_TOKEN", "s3cret-pass")
-        with WebClient(create_app(runtime.settings, runtime=runtime)) as web:
+    def test_basic_auth_with_the_dashboard_token(self, runtime: Runtime, tmp_path: Any) -> None:
+        guarded = make_settings(
+            f"sqlite:///{(tmp_path / 'z.db').as_posix()}", owner_dashboard_token="s3cret-pass"
+        )
+        with WebClient(create_app(guarded, runtime=runtime)) as web:
             assert web.get("/owner").status_code == 401
             good = base64.b64encode(b"owner:s3cret-pass").decode()
             bad = base64.b64encode(b"owner:wrong").decode()

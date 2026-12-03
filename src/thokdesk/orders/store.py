@@ -8,8 +8,8 @@ Every public method runs in its own transaction.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from datetime import datetime, timedelta
+from collections.abc import Callable, Collection
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Connection, exists, insert, select, update
@@ -20,7 +20,12 @@ from thokdesk.orders import audit
 from thokdesk.orders import stock as stock_ops
 from thokdesk.orders.db import make_engine, utc_now
 from thokdesk.orders.fingerprints import fingerprints_match
-from thokdesk.orders.state_machine import TERMINAL_STATUSES
+from thokdesk.orders.state_machine import (
+    AWAITING_CUSTOMER,
+    TERMINAL_STATUSES,
+    can_transition,
+    transition,
+)
 from thokdesk.orders.tables import (
     fingerprints,
     metadata,
@@ -194,6 +199,70 @@ class Store:
         with self._engine.connect() as conn:
             return [Order.model_validate_json(data) for data in conn.execute(query).scalars()]
 
+    def expire_stale(
+        self,
+        *,
+        now: datetime | None = None,
+        older_than: timedelta,
+        statuses: Collection[OrderStatus] = AWAITING_CUSTOMER,
+    ) -> list[str]:
+        """Expire orders the shop left waiting; returns their ids, longest-waiting first.
+
+        An order expires when it is in one of ``statuses`` (default: waiting for the shop's
+        answer or read-back confirmation) and was last updated ``older_than`` or more before
+        ``now`` (default: the store clock). In one transaction per order it moves to EXPIRED
+        (``version`` + 1, so its buttons go stale), gives back its stock reservation and gets an
+        ``order_expired`` audit entry. An order that changed after it was listed is left alone,
+        so a tap racing the sweep wins or loses cleanly. Safe to run often and from several
+        workers.
+
+        Raises:
+            ValueError: ``older_than`` is not positive, or a status cannot move to EXPIRED.
+        """
+        if older_than <= timedelta(0):
+            raise ValueError("older_than must be positive")
+        waiting = frozenset(statuses)
+        for status in waiting:
+            if not can_transition(status, OrderStatus.EXPIRED):
+                raise ValueError(f"orders in {status} cannot expire")
+        at = _as_utc(now or self._now())
+        cutoff = at - older_than
+        query = select(orders.c.data).where(orders.c.status.in_(sorted(s.value for s in waiting)))
+        # Compared in Python on the order's own aware timestamp, so every backend agrees.
+        stale = [o for o in self._load_orders(query) if _as_utc(o.updated_at) <= cutoff]
+        stale.sort(key=lambda o: (_as_utc(o.updated_at), o.order_id))
+        return [o.order_id for o in stale if self._expire(o, at, older_than)]
+
+    def _expire(self, order: Order, at: datetime, older_than: timedelta) -> bool:
+        """Expire ``order`` if it is still the stored version; False if it changed meanwhile."""
+        expired = transition(order, OrderStatus.EXPIRED, at=at)
+        payload = {
+            "status": expired.status,
+            "version": expired.version,
+            "from_status": order.status,
+            "idle_seconds": int((at - _as_utc(order.updated_at)).total_seconds()),
+            "older_than_seconds": int(older_than.total_seconds()),
+        }
+        for _ in range(_AUDIT_ATTEMPTS):
+            try:
+                with self._engine.begin() as conn:
+                    self._save_order(conn, expired)
+                    released = stock_ops.reservations(conn, order.order_id)
+                    stock_ops.release(conn, order.order_id)
+                    audit.append_entry(
+                        conn,
+                        "order_expired",
+                        {**payload, "released": released},
+                        order.order_id,
+                        at,
+                    )
+                return True
+            except StaleOrderVersion:
+                return False
+            except IntegrityError:  # a concurrent writer: the audit head or this order moved
+                continue
+        raise RuntimeError(f"could not expire order {order.order_id}: too much contention")
+
     # Stock -----------------------------------------------------------------------------------
 
     def seed_stock(self, levels: list[StockLevel]) -> None:
@@ -311,3 +380,8 @@ class Store:
             ):
                 return row.order_id
         return None
+
+
+def _as_utc(moment: datetime) -> datetime:
+    """``moment`` as an aware UTC datetime (naive values are taken to be UTC)."""
+    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)

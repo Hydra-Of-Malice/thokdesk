@@ -6,15 +6,8 @@ import secrets
 from collections.abc import Iterable
 from datetime import datetime
 
-from thokdesk.domain.enums import (
-    LineStatus,
-    OrderAction,
-    OrderStatus,
-    PriceBasis,
-    ReasonCode,
-)
+from thokdesk.domain.enums import LineStatus, OrderAction, OrderStatus
 from thokdesk.domain.orders import Clarification, Decision, Order
-from thokdesk.domain.pricing import Offer
 
 # Letters only (no I/O/0/1 look-alikes, no digits) so an order id is never read as a quantity
 # or an amount by the commitment checker.
@@ -65,43 +58,4 @@ def decision_from(
         clarifications=list(clarifications),
         reason_codes=list(order.reason_codes),
         explanation=list(explanation),
-    )
-
-
-def apply_offer(order: Order, offer: Offer) -> Order | None:
-    """Reprice the matching line at a verified offer's unit price.
-
-    Returns ``None`` if no line matches the offer's SKU and unit at or above its minimum quantity.
-    """
-    lines = list(order.lines)
-    for i, line in enumerate(lines):
-        quote = line.quote
-        if quote is None or quote.sku_id != offer.sku_id or quote.unit != offer.unit:
-            continue
-        if quote.qty < offer.min_qty:
-            continue
-        total = quote.qty * offer.unit_price_paise
-        new_quote = quote.model_copy(
-            update={
-                "unit_price_paise": offer.unit_price_paise,
-                "line_total_paise": total,
-                "basis": PriceBasis.NEGOTIATED,
-                "reason_codes": dedupe([*quote.reason_codes, ReasonCode.PRICE_ASK_ACCEPTED]),
-                "next_slab": None,
-            }
-        )
-        lines[i] = line.model_copy(update={"quote": new_quote})
-        subtotal = order.subtotal_paise - quote.line_total_paise + total
-        return order.model_copy(update={"lines": lines, "subtotal_paise": subtotal})
-    return None
-
-
-def offer_applied(order: Order, offer: Offer) -> bool:
-    """True if a line is already priced at this offer."""
-    return any(
-        line.quote is not None
-        and line.quote.basis is PriceBasis.NEGOTIATED
-        and line.quote.sku_id == offer.sku_id
-        and line.quote.unit_price_paise == offer.unit_price_paise
-        for line in order.lines
     )

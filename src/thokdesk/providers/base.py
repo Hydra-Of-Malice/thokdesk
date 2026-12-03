@@ -47,7 +47,11 @@ class SpeechToText(Protocol):
     name: str
 
     def transcribe(
-        self, audio: bytes, mime_type: str, *, language_hint: Language | None = None,
+        self,
+        audio: bytes,
+        mime_type: str,
+        *,
+        language_hint: Language | None = None,
         keyterms: list[str] | None = None,
     ) -> Transcript: ...
 

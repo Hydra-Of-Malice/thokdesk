@@ -65,6 +65,10 @@ TEMPLATES: dict[str, str] = {
     ),
     "nego.owner_pending": "This rate is not in my hands. I will check with the owner and revert.",
     "nego.open_offer": "Until then, the {price} per {unit_one} rate stays open.",
+    "nego.owner_approved": (
+        "The owner has approved {price} per {unit_one} for {qty} {unit} of {name}."
+    ),
+    "nego.owner_condition": "This rate holds only if you {condition}.",
     "nego.reject": (
         "Sorry, we cannot go that low for {qty} {unit} of {name}. "
         "At this quantity our rate is {price} per {unit_one}."
@@ -174,6 +178,7 @@ REASONS: dict[ReasonCode, str] = {
     ReasonCode.CUSTOMER_CONFIRMED: "Shop confirmed the read-back",
     ReasonCode.OWNER_APPROVED: "Owner approved",
     ReasonCode.OWNER_REJECTED: "Owner rejected",
+    ReasonCode.OWNER_CREDIT_OVERRIDE: "Owner lifted the credit hold for this order",
 }
 
 # Owner card: the recommendation for each order action.

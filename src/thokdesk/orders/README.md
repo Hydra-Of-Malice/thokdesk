@@ -10,6 +10,7 @@ from thokdesk.orders import (
     InvalidTransition,
     TRANSITIONS,
     TERMINAL_STATUSES,
+    AWAITING_CUSTOMER,  # {NEEDS_CLARIFICATION, AWAITING_CUSTOMER_CONFIRMATION}: the shop's turn
     Store,
     StaleOrderVersion,
     content_fingerprint,  # (customer_id, lines: list[OrderLineDraft]) -> "c1:<sha256>"
@@ -33,6 +34,7 @@ from thokdesk.orders import (
 | `append_audit(event, payload, *, order_id=None) -> hash` | appends a hash-chained entry and returns the new head hash |
 | `audit_log(order_id=None)`, `verify_audit_chain()` | reads entries; checks the chain |
 | `record_fingerprint(customer_id, fp, order_id) -> earlier_order_id \| None` | near-duplicate check within the window |
+| `expire_stale(*, now=None, older_than, statuses=AWAITING_CUSTOMER) -> [order_id]` | expires orders the shop left waiting (see below) |
 | `close()` | disposes of the connection pool |
 
 ## State machine
@@ -70,6 +72,16 @@ The full table is `TRANSITIONS` in `state_machine.py`, and `tests/orders/test_st
 - `transition` returns a new `Order` with `version + 1`, `updated_at` set to `at` or now (UTC), and the reason appended. Buttons carry the version, so a tap on an older read-back is stale.
 - `status_for_action`: ACCEPT and PART_FILL → AWAITING_CUSTOMER_CONFIRMATION (never straight to approval), ASK → NEEDS_CLARIFICATION, HOLD → HELD, REJECT → REJECTED.
 
+## Expiring unanswered orders
+
+A read-back reserves stock until the shop answers, and a shop that never answers would hold it forever. `Store.expire_stale(older_than=...)` is the sweep. It picks orders whose status is in `statuses` (default `AWAITING_CUSTOMER`: waiting for an answer or for the read-back confirmation) and whose `updated_at` is `older_than` or more before `now` (default: the store clock). For each one, in a single transaction, it:
+
+1. moves the order to **EXPIRED** through `transition` (version + 1, so its buttons go stale; no reason code, the status says it);
+2. releases its stock reservation;
+3. appends an `order_expired` audit entry: `status`, `version`, `from_status`, `idle_seconds`, `older_than_seconds` and `released` (pieces per SKU).
+
+It returns the expired order ids, longest-waiting first. An order that changed after it was listed (the shop tapped "Haan" meanwhile) fails the version check and is left alone, so concurrent sweeps expire each order once (tested with threads). Orders waiting for the owner (AWAITING_OWNER_APPROVAL, HELD) never expire here. Statuses that cannot move to EXPIRED, and a timeout that is not positive, raise `ValueError`. The timestamps are compared in Python on the order's own aware `updated_at`, so every database backend agrees. The app runs the sweep on a cadence; the timeout is its choice.
+
 ## Schema
 
 All SQL is portable: there are no SQLite-only statements. SQLite is the default, `sqlite://` gives an in-memory store for tests, and PostgreSQL works through `DATABASE_URL=postgresql+psycopg://...`. The `psycopg` driver comes from the optional extra: `uv sync --extra postgres`.
@@ -92,12 +104,13 @@ All SQL is portable: there are no SQLite-only statements. SQLite is the default,
 - **Idempotent webhooks.** `processed_messages.message_id` is the primary key, so 16 concurrent claims of one id produce exactly one `True`.
 - **Optimistic versioning.** The update is conditional on the stored version, so two writers starting from the same version cannot both win.
 - **Audit chain.** `hash = sha256(prev_hash + canonical_json({created_at, event, order_id, payload}))`, and the first entry's `prev_hash` is 64 zeros. Because `prev_hash` is unique, two writers racing on the same head cannot fork the chain: the loser gets an `IntegrityError` and retries on the new head. `verify_audit_chain` detects any edited field, a re-hashed entry, a deleted middle entry and an unlinked inserted entry.
-- **Near-duplicates.** Content fingerprints must be equal. Image fingerprints match within `max_image_distance` bits of Hamming distance: a re-sent JPEG of a chit is 0–2 bits away, a different chit about 30. Matches count only inside `duplicate_window` (30 minutes by default) and only for the same customer.
+- **Near-duplicates.** Content fingerprints must be equal. A line's asked unit price (`asked_unit_price_paise`) is part of its content: "maggi 100 peti" and the negotiation "maggi 100 peti 116 lagao" get different fingerprints, while a re-sent identical ask still matches. Lines without an asked price hash exactly as before. Image fingerprints match within `max_image_distance` bits of Hamming distance: a re-sent JPEG of a chit is 0–2 bits away, a different chit about 30. Matches count only inside `duplicate_window` (30 minutes by default) and only for the same customer.
 
 ## Limitations
 
 - The audit chain is not keyed. Someone with write access who knows the scheme can truncate the newest entries or append correctly chained fakes. Keep the head hash returned by `append_audit` somewhere else (for example the owner's WhatsApp), or switch to an HMAC with a secret.
 - `content_fingerprint` hashes the draft text, as the contract specifies, so "parle ji" and "parle-g" differ. A fingerprint over matched SKU ids would catch more resends.
+- The asked price is in the fingerprint, rather than skipping the check for price asks, because a price ask with product lines still becomes an order with a read-back and a stock reservation. A re-sent ask must still be caught, and a safety check should not depend on the intent classifier, which is heuristic.
 - In-memory SQLite (`sqlite://`) shares one connection across the process and is for single-threaded tests only. Use a file URL for anything concurrent.
 - `seed_stock` overwrites `reserved` as given; do not run it while reservations are live unless the levels already include them.
 - PostgreSQL behaviour is designed for (`FOR UPDATE`, conditional updates, unique keys) but is tested here only on SQLite.

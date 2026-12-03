@@ -68,6 +68,16 @@ def catalogue() -> Catalogue:
     )
 
 
+SACHET_NAME = "Clinic Plus Shampoo Sachet 5.5 ml (₹1 pack)"
+
+
+def sachet_catalogue() -> Catalogue:
+    """The six synthetic SKUs plus a ₹1 shampoo sachet whose name carries a pack size and a
+    price point, the way sachet names in a real FMCG catalogue do."""
+    sachet = _sku("CLINIC1", SACHET_NAME, 960, pieces_per_strip=16)
+    return Catalogue(skus=[*catalogue().skus, sachet])
+
+
 def line(
     line_no: int,
     sku_id: str | None,
@@ -197,8 +207,15 @@ def verify(offer: Offer) -> bool:
     return hmac.compare_digest(expected, offer.signature)
 
 
-def offer(price: int, *, conditions: list[str] | None = None, customer_id: str = "C001") -> Offer:
-    """A signed offer on 100 cases of Maggi, valid till 4 Dec 6 PM IST."""
+def offer(
+    price: int,
+    *,
+    conditions: list[str] | None = None,
+    customer_id: str = "C001",
+    issued_by: str = "engine",
+) -> Offer:
+    """A signed offer on 100 cases of Maggi, valid till 4 Dec 6 PM IST. Pass
+    ``issued_by="owner"`` for a price the owner approved."""
     return sign(
         Offer(
             offer_id=f"OF-{price}",
@@ -209,7 +226,7 @@ def offer(price: int, *, conditions: list[str] | None = None, customer_id: str =
             unit_price_paise=price,
             valid_until=VALID_UNTIL,
             conditions=conditions or [],
-            issued_by="engine",
+            issued_by=issued_by,
         )
     )
 

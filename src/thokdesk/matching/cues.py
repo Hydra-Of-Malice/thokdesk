@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from thokdesk.parsing.text import normalize, phonetic_key
+from thokdesk.parsing import devanagari_key, normalize, phonetic_key
 
 # Punctuation to blank out. '.' and '/' survive only between two digits ("1.5kg", "1/2 kg").
 _PUNCT_RE = re.compile(r"[-_\\,;:!?'\"()\[\]{}|+&*#@%=<>~^`।॥]|[./](?!\d)|(?<!\d)[./]")
@@ -76,12 +76,6 @@ COLOUR_SYNONYMS: dict[str, str] = {
 }
 """Colour word (Roman or Devanagari) -> English colour, so "lal", "लाल" and "red" agree."""
 
-# Devanagari sound key: drop vowel signs, nukta, virama, candrabindu/anusvara/visarga, and any
-# independent vowel after the first letter; then collapse doubled consonants.
-_DEVANAGARI_SIGNS = re.compile("[\u0900-\u0903\u093a-\u094f\u0951-\u0957\u0962\u0963]")
-_DEVANAGARI_LATER_VOWELS = re.compile("(?<=.)[\u0904-\u0914\u0960\u0961]")
-_DOUBLED = re.compile(r"(.)\1+")
-
 
 def clean(text: str) -> str:
     """``parsing.normalize`` plus punctuation removal; keeps digits, ``₹`` and Devanagari."""
@@ -120,22 +114,17 @@ def name_text(text: str) -> str:
     return " ".join(tok for tok in text.split() if tok not in FILLER_WORDS)
 
 
-def _devanagari_key(word: str) -> str:
-    key = _DEVANAGARI_SIGNS.sub("", word)
-    key = _DEVANAGARI_LATER_VOWELS.sub("", key)
-    return _DOUBLED.sub(r"\1", key)
-
-
 def sound_key(word: str) -> str:
     """Sound-alike key of one word, so spelling variants collide.
 
     Roman words use ``parsing.phonetic_key`` ("kolget" == "colgate"). That key drops Devanagari,
-    so Devanagari words get the same treatment here: a consonant skeleton with vowel signs, nukta,
-    virama and doubled letters removed ("बिस्कुट" == "बिसकुट", "जि" == "जी").
+    so other words use its twin ``parsing.devanagari_key``: a consonant skeleton with vowel
+    signs, nukta, virama and doubled letters removed and sibilants merged ("बिस्कुट" ==
+    "बिसकुट", "जि" == "जी", "शैम्पू" == "सैम्पू").
     """
     if word.isascii():
         return phonetic_key(word) or word
-    return _devanagari_key(word) or word
+    return devanagari_key(word) or word
 
 
 def word_key(token: str) -> str:

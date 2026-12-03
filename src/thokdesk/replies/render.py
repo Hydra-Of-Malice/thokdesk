@@ -35,6 +35,7 @@ from thokdesk.replies.owner_card import render_owner_card
 from thokdesk.replies.templates import clock, has_phrase, phrase, unit_word
 
 WHATSAPP_BODY_LIMIT = 1024  # interactive (button) message body limit
+_OWNER_ISSUER = "owner"  # Offer.issued_by for a price the owner approved
 
 _NOTICE_KINDS: dict[ReasonCode, str] = {
     ReasonCode.UNKNOWN_SENDER: "info",
@@ -105,11 +106,15 @@ def render_confirmation(
 def render_negotiation(
     outcome: NegotiationOutcome, *, language: Language, catalogue: Catalogue, to: str
 ) -> OutboundMessage:
-    """Reply to a price ask: accept, counter with its condition, owner pending ("main sahab se
-    pooch ke batata hoon"), reject with the slab-price counter, or max rounds reached.
+    """Reply to a price ask: the owner's approved rate, accept, counter with its condition, owner
+    pending ("main sahab se pooch ke batata hoon"), reject with the slab-price counter, or max
+    rounds reached.
 
-    Prices come from ``outcome.counter_offer`` (falling back to the reference slab price); the
-    buyer's asked price is never echoed, and cost, margin and floor are never mentioned.
+    An offer issued by the owner (``Offer.issued_by == "owner"``, part of the signed fields) is
+    announced as the owner's approved rate whatever the band or round, with any conditions it
+    carries. Prices come from ``outcome.counter_offer`` (falling back to the reference slab
+    price); the buyer's asked price is never echoed, and cost, margin and floor are never
+    mentioned.
     """
     ask, offer = outcome.ask, outcome.counter_offer
     price = offer.unit_price_paise if offer else outcome.reference_price_paise
@@ -128,7 +133,13 @@ def render_negotiation(
         else []
     )
     approval = [phrase(language, "nego.approval")]
-    if outcome.needs_owner or (outcome.band is PriceBand.AGENT and offer is None):
+    if offer is not None and offer.issued_by == _OWNER_ISSUER:
+        parts = [phrase(language, "nego.owner_approved", **values)]
+        if offer.conditions:
+            condition = _conditions(offer.conditions, language)
+            parts.append(phrase(language, "nego.owner_condition", condition=condition))
+        parts += [*validity, *approval]
+    elif outcome.needs_owner or (outcome.band is PriceBand.AGENT and offer is None):
         parts = [phrase(language, "nego.owner_pending")]
         if offer is not None:
             parts += [phrase(language, "nego.open_offer", **values), *validity]

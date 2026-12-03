@@ -41,6 +41,11 @@ def overdue_line(ledger: LedgerSummary, grace_days: int) -> str:
     )
 
 
+def credit_override_line() -> str:
+    """Why the credit rules above did not hold the order."""
+    return "The owner lifted the credit hold on this order, so the credit rules do not hold it."
+
+
 def summary_line(action: OrderAction, lines_total: int, lines_full: int, subtotal: int) -> str:
     """The closing ``Decision: ...`` line."""
     match action:

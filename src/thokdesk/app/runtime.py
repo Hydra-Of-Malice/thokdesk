@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from collections import deque
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +22,12 @@ from thokdesk.providers.base import ProviderSet
 
 log = logging.getLogger(__name__)
 
+READBACK_TIMEOUT = timedelta(hours=12)
+"""How long an order may wait for the shop (an answer, or the read-back confirmation) before it
+expires and its stock is released."""
+SWEEP_INTERVAL = timedelta(minutes=5)
+"""The expiry sweep runs at most this often, before handling a message."""
+
 
 class Runtime:
     """The live objects behind the web app. Built once per process by :func:`build_runtime`."""
@@ -33,6 +42,8 @@ class Runtime:
         whatsapp: WhatsAppClient | None = None,
         *,
         max_workers: int = 8,
+        readback_timeout: timedelta = READBACK_TIMEOUT,
+        sweep_interval: timedelta = SWEEP_INTERVAL,
     ) -> None:
         self.settings = settings
         self.world = world
@@ -44,6 +55,10 @@ class Runtime:
         self.failures: deque[DeliveryFailure] = deque(maxlen=20)
         self.warmup_error: str | None = None
         self.ready = False
+        self.readback_timeout = readback_timeout
+        self.sweep_interval = sweep_interval
+        self._last_sweep: float | None = None  # time.monotonic() of the last sweep
+        self._sweep_lock = threading.Lock()
 
     @property
     def owner_id(self) -> str:
@@ -59,8 +74,34 @@ class Runtime:
             self.warmup_error = f"{type(exc).__name__}: {exc}"
             log.exception("warm-up failed; messages will get the fallback reply until fixed")
 
+    def sweep(self, *, force: bool = False) -> list[str]:
+        """Expire orders the shop left waiting for ``readback_timeout`` and release their stock
+        (``orders.Store.expire_stale``, audited there). Runs at most once per
+        ``sweep_interval`` unless ``force``, never twice at once, and never raises: a failed
+        sweep is logged and tried again on the next cadence. Returns the expired order ids."""
+        now = time.monotonic()
+        interval = self.sweep_interval.total_seconds()
+        due = self._last_sweep is None or now - self._last_sweep >= interval
+        if not (force or due) or not self._sweep_lock.acquire(blocking=False):
+            return []
+        try:
+            self._last_sweep = now
+            expired: list[str] = self.store.expire_stale(
+                now=self.pipeline.now(), older_than=self.readback_timeout
+            )
+        except Exception:
+            log.exception("expiry sweep failed")
+            return []
+        finally:
+            self._sweep_lock.release()
+        if expired:
+            log.info("expired %d unanswered order(s): %s", len(expired), ", ".join(expired))
+        return expired
+
     def process(self, job: Job) -> None:
-        """Worker entry point (thread pool): download WhatsApp media, then run the pipeline."""
+        """Worker entry point (thread pool): expire stale orders on a cadence, download WhatsApp
+        media, then run the pipeline."""
+        self.sweep()
         message, media = job.message, job.media_bytes
         if message.channel == "whatsapp" and self.whatsapp is not None:
             try:

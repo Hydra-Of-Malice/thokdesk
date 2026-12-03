@@ -67,6 +67,11 @@ TERMINAL_STATUSES: frozenset[OrderStatus] = frozenset(
     status for status, targets in TRANSITIONS.items() if not targets
 )
 
+AWAITING_CUSTOMER: frozenset[OrderStatus] = frozenset(
+    {S.NEEDS_CLARIFICATION, S.AWAITING_CUSTOMER_CONFIRMATION}
+)
+"""Statuses in which the order waits for the shop (an answer or the read-back confirmation)."""
+
 _REQUIRED_REASON: Mapping[OrderStatus, ReasonCode] = {S.APPROVED: ReasonCode.OWNER_APPROVED}
 
 _STATUS_FOR_ACTION: Mapping[OrderAction, OrderStatus] = {

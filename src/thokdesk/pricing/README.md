@@ -22,6 +22,7 @@ It is pure Python. The only state is the clock, and you can inject it.
 | `quotes.py` | Line quotes: override > slab > list, MOQ rule, MRP cap, next-slab hint |
 | `negotiation.py` | Band classification and counter choice (pure, no clock or signing) |
 | `offers.py` | Canonical serialisation, HMAC-SHA256 signing, price-version key derivation |
+| `apply.py` | `apply_offer`, `offer_applied`: putting a verified offer on an order line |
 | `book.py` | Indexed price-book lookups and unit conversion. It is the only holder of costs |
 | `money.py` | Paise arithmetic, rupee rounding, `format_inr` |
 | `errors.py` | `PricingError`, `FloorViolationError` |
@@ -29,22 +30,54 @@ It is pure Python. The only state is the clock, and you can inject it.
 ## API
 
 ```python
-from thokdesk.pricing import PriceEngine, PricingError, FloorViolationError, format_inr
+from thokdesk.pricing import (
+    PriceEngine,
+    PricingError,
+    FloorViolationError,
+    format_inr,
+    apply_offer,
+    offer_applied,
+)
 
-engine = PriceEngine(world.price_book, world.catalogue,
-                     offer_secret=settings.offer_hmac_secret.encode())   # now=... for tests
+engine = PriceEngine(
+    world.price_book, world.catalogue, offer_secret=settings.offer_hmac_secret.encode()
+)  # now=... for tests
 
-engine.quote_line(customer, sku_id, UnitKind.CASE, 100)   # -> LineQuote
-engine.check_mov(customer, subtotal_paise)                 # -> [BELOW_MOV] or []
-engine.mrp_cap_paise(sku_id, UnitKind.CASE)                # -> MRP x pieces per case
-outcome = engine.evaluate_ask(price_ask, customer)         # -> NegotiationOutcome
-offer = engine.owner_approve(outcome, 12500)               # -> owner-signed Offer
-offer = engine.owner_approve(outcome, 11600, override_floor=True)   # deliberate, audit it
-engine.sign_offer(offer)      # re-sign after checking issuer, MRP and floor
-engine.verify_offer(offer)    # signature ok AND same price version AND not expired
-engine.is_expired(offer)      # tells "expired" apart from "invalid"
-format_inr(12650000)          # "₹1,26,500";  format_inr(12650) -> "₹126.50"
+engine.quote_line(customer, sku_id, UnitKind.CASE, 100)  # -> LineQuote
+engine.check_mov(customer, subtotal_paise)  # -> [BELOW_MOV] or []
+engine.mrp_cap_paise(sku_id, UnitKind.CASE)  # -> MRP x pieces per case
+outcome = engine.evaluate_ask(price_ask, customer)  # -> NegotiationOutcome
+offer = engine.owner_approve(outcome, 12500)  # -> owner-signed Offer
+offer = engine.owner_approve(outcome, 11600, override_floor=True)  # deliberate, audit it
+engine.sign_offer(offer)  # re-sign after checking issuer, MRP and floor
+engine.verify_offer(offer)  # signature ok AND same price version AND not expired
+engine.is_expired(offer)  # tells "expired" apart from "invalid"
+format_inr(12650000)  # "₹1,26,500";  format_inr(12650) -> "₹126.50"
+
+if engine.verify_offer(offer) and not offer_applied(order, offer):
+    repriced = apply_offer(order, offer)  # -> Order, or None if no line is covered
 ```
+
+## Applying an offer to an order
+
+`apply_offer(order, offer) -> Order | None` is the only way a negotiated price reaches an order
+line. It reprices the **first** line the offer covers and returns a new order (the input is not
+changed). A line is covered when all of these hold:
+
+- the order belongs to the offer's customer;
+- the line's quote has the offer's SKU and unit;
+- the quoted quantity is at least `offer.min_qty`;
+- the offer's unit price is at or below the quoted one. An offer never raises a price, so a line
+  that has since reached a better slab keeps it.
+
+The quote becomes `NEGOTIATED` with `PRICE_ASK_ACCEPTED`, `next_slab` is dropped, and
+`subtotal_paise` moves by the line's difference. `None` means no line is covered.
+
+`offer_applied(order, offer) -> bool` is true once a line is priced at the offer (same SKU, unit
+and negotiated price), so the same offer is not accepted twice.
+
+Both are pure and **do not verify the offer**. Call `verify_offer` first: only a signed,
+unexpired offer from the current price version may change a price.
 
 `quote_line` and `evaluate_ask` raise `PricingError` in these cases:
 - an unknown SKU or price list;

@@ -4,12 +4,15 @@ with fake providers. ``extraction`` is used when it ships; until then the pipeli
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 
 from tests.app.support import OWNER, button_for, inbound
 from thokdesk.app.demo import order_text, pick_shop
 from thokdesk.app.pipeline import Pipeline
 from thokdesk.app.runtime import Runtime, build_runtime
+from thokdesk.app.worker import Job
 from thokdesk.channels.buttons import sign_button, verify_button
 from thokdesk.config import Settings
 from thokdesk.domain.customers import Customer
@@ -17,6 +20,7 @@ from thokdesk.domain.enums import InputKind, OrderStatus, ReasonCode, SenderTier
 from thokdesk.domain.messages import Button, GateResult, MediaRef
 from thokdesk.domain.orders import Order
 from thokdesk.domain.world import World
+from thokdesk.intake import ALT_CROSSCHECK, ALT_PRIMARY
 
 R = ReasonCode
 
@@ -58,6 +62,15 @@ def released_to(results: list[GateResult], to: str) -> list[GateResult]:
 
 def reserved(runtime: Runtime) -> int:
     return sum(level.reserved_pieces for level in runtime.store.stock_snapshot().values())
+
+
+def events(runtime: Runtime, order_id: str) -> list[str]:
+    return [entry["event"] for entry in runtime.store.audit_log(order_id)]
+
+
+def usual_item(runtime: Runtime, shop: Customer) -> str:
+    """The shop's most frequent item in its usual quantity, e.g. "parle g 5 wala 3 peti"."""
+    return order_text(runtime, shop).split(", ")[0]
 
 
 class TestHappyPath:
@@ -206,6 +219,57 @@ class TestHoldsAndDuplicates:
         send(runtime, OWNER, button=approve)
         assert latest(runtime, shop).status is OrderStatus.APPROVED
 
+    def test_owner_lifts_a_credit_hold_that_still_has_a_question(self, runtime: Runtime) -> None:
+        shop = customer(runtime, "C003")  # overdue: every order is held
+        secret = runtime.pipeline.secret
+        text = order_text(runtime, shop)
+        send(runtime, shop.wa_id, text)
+        results = send(runtime, shop.wa_id, text)  # the same order again: a duplicate question
+        held = latest(runtime, shop)
+        assert held.status is OrderStatus.HELD
+        assert R.POSSIBLE_DUPLICATE_ORDER in held.reason_codes
+
+        override = action_button(results, OWNER, "approve", secret)
+        results = send(runtime, OWNER, button=override)
+        order = runtime.store.get_order(held.order_id)
+        assert order.status is OrderStatus.NEEDS_CLARIFICATION  # lifted, the question remains
+        assert R.OWNER_CREDIT_OVERRIDE in order.reason_codes
+        assert R.OVERDUE_INVOICE not in order.reason_codes
+        assert "owner_override" in events(runtime, order.order_id)
+        assert "answer the open questions" in released_to(results, OWNER)[-1].message.text
+        new = button_for(results, shop.wa_id, index=0)  # "Naya order"
+        assert new is not None
+
+        results = send(runtime, shop.wa_id, button=new)  # re-decided: not held again
+        order = runtime.store.get_order(held.order_id)
+        assert order.status is OrderStatus.AWAITING_CUSTOMER_CONFIRMATION
+        assert R.OWNER_CREDIT_OVERRIDE in order.reason_codes
+        confirm = action_button(results, shop.wa_id, "confirm", secret)
+        results = send(runtime, shop.wa_id, button=confirm)
+        approve = action_button(results, OWNER, "approve", secret)
+        send(runtime, OWNER, button=approve)
+        assert runtime.store.get_order(held.order_id).status is OrderStatus.APPROVED
+
+    def test_the_approve_button_does_not_lift_a_sender_hold(self, runtime: Runtime) -> None:
+        shop = customer(runtime, "C003")
+        send(runtime, shop.wa_id, order_text(runtime, shop))
+        held = latest(runtime, shop)
+        tagged = held.model_copy(
+            update={
+                "version": held.version + 1,
+                "reason_codes": [*held.reason_codes, R.UNKNOWN_SENDER],
+            }
+        )
+        runtime.store.save_order(tagged)
+        approve = Button(
+            id=sign_button(tagged.order_id, tagged.version, "approve", runtime.pipeline.secret),
+            title="Approve",
+        )
+        results = send(runtime, OWNER, button=approve)
+        assert runtime.store.get_order(held.order_id).status is OrderStatus.HELD
+        assert "not credit" in results[-1].message.text
+        assert "owner_override" not in events(runtime, held.order_id)
+
     def test_owner_rejects_a_held_order(self, runtime: Runtime) -> None:
         shop = customer(runtime, "C003")
         results = send(runtime, shop.wa_id, order_text(runtime, shop))
@@ -226,6 +290,16 @@ class TestHoldsAndDuplicates:
         same = button_for(results, shop.wa_id, index=1)  # "Pehle wala hi"
         send(runtime, shop.wa_id, button=same)
         assert runtime.store.get_order(second.order_id).status is OrderStatus.CANCELLED
+
+    def test_a_price_ask_on_an_ordered_item_is_not_a_duplicate(self, runtime: Runtime) -> None:
+        shop = pick_shop(runtime)
+        item = usual_item(runtime, shop)
+        send(runtime, shop.wa_id, item)
+        send(runtime, shop.wa_id, f"{item} 100 lagao")
+        ask = latest(runtime, shop)
+        assert ask.negotiations, "the second message should be read as a price ask"
+        assert R.POSSIBLE_DUPLICATE_ORDER not in ask.reason_codes
+        assert "possible_duplicate" not in events(runtime, ask.order_id)
 
     def test_forwarded_order_new_answer_does_not_loop(self, runtime: Runtime) -> None:
         shop = pick_shop(runtime)
@@ -281,6 +355,111 @@ class TestVoice:
             assert R.ASR_DISAGREEMENT not in order.lines[0].reason_codes
         finally:
             rt.store.close()
+
+    def test_readings_with_different_lines_offer_both_and_the_choice_rereads(
+        self, settings: Settings, world: World
+    ) -> None:
+        fakes = pytest.importorskip("thokdesk.providers.fakes")
+        audio = b"OggS-fake-voice-note-two-readings"
+        shop = world.customer("C001")
+        probe = build_runtime(settings, world=world, whatsapp=None)
+        try:
+            items = order_text(probe, shop).split(", ")
+        finally:
+            probe.store.close()
+        assert len(items) == 2, items
+        primary, crosscheck = ", ".join(items), items[0]
+        rt = build_runtime(
+            settings,
+            world=world,
+            whatsapp=None,
+            providers=fakes.fake_provider_set(
+                stt_primary=fakes.FakeSpeechToText({audio: primary}),
+                stt_crosscheck=fakes.FakeSpeechToText({audio: crosscheck}),
+            ),
+        )
+        try:
+            media = MediaRef(mime_type="audio/ogg", sha256="1" * 64)
+            results = rt.pipeline.handle(
+                inbound(shop.wa_id, kind=InputKind.VOICE, media=media), audio
+            )
+            order = latest(rt, shop)
+            assert order.status is OrderStatus.NEEDS_CLARIFICATION
+            assert R.ASR_DISAGREEMENT in order.reason_codes
+            assert len(order.lines) == 2
+            question = released_to(results, shop.wa_id)[-1].message
+            assert len(question.buttons) == 2
+            assert all(len(b.title) <= 20 for b in question.buttons)
+            stored = rt.pipeline.last_decision(order.order_id)["clarifications"]
+            assert stored[0]["option_values"] == [
+                f"reading:{ALT_PRIMARY}",
+                f"reading:{ALT_CROSSCHECK}",
+            ]
+
+            second = button_for(results, shop.wa_id, index=1)  # the cross-check reading
+            results = rt.pipeline.handle(inbound(shop.wa_id, button=second))
+            order = rt.store.get_order(order.order_id)
+            assert order.status is OrderStatus.AWAITING_CUSTOMER_CONFIRMATION
+            assert len(order.lines) == 1
+            assert order.lines[0].draft.raw_text.strip() in crosscheck
+            assert order.lines[0].sku_id is not None
+            assert R.ASR_DISAGREEMENT not in order.reason_codes
+            assert released_to(results, shop.wa_id)[-1].message.kind == "readback"
+        finally:
+            rt.store.close()
+
+
+class TestExpiry:
+    def test_an_unconfirmed_read_back_expires_and_frees_its_stock(
+        self, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        shop = pick_shop(runtime)
+        before = reserved(runtime)
+        results = send(runtime, shop.wa_id, order_text(runtime, shop))
+        order = latest(runtime, shop)
+        assert reserved(runtime) > before
+        assert runtime.sweep() == []  # not stale yet
+
+        later = runtime.pipeline.now() + runtime.readback_timeout
+        monkeypatch.setattr(runtime.pipeline, "now", lambda: later)
+        assert runtime.sweep() == []  # the cadence: swept a moment ago
+        assert runtime.sweep(force=True) == [order.order_id]
+        expired = runtime.store.get_order(order.order_id)
+        assert expired.status is OrderStatus.EXPIRED
+        assert reserved(runtime) == before
+        assert "order_expired" in events(runtime, order.order_id)
+
+        confirm = action_button(results, shop.wa_id, "confirm", runtime.pipeline.secret)
+        late = send(runtime, shop.wa_id, button=confirm)
+        assert R.STALE_BUTTON in late[0].message.reason_codes
+        assert runtime.store.get_order(order.order_id).status is OrderStatus.EXPIRED
+
+    def test_the_worker_sweeps_before_messages_at_most_once_per_interval(
+        self, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[timedelta] = []
+
+        def expire_stale(*, now: object, older_than: timedelta) -> list[str]:
+            calls.append(older_than)
+            return []
+
+        monkeypatch.setattr(runtime.store, "expire_stale", expire_stale)
+        shop = pick_shop(runtime)
+        for text in ("namaste", "namaste ji"):
+            runtime.process(Job(key=shop.wa_id, message=inbound(shop.wa_id, text)))
+        assert calls == [runtime.readback_timeout]
+
+    def test_a_failing_sweep_never_blocks_a_message(
+        self, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def broken(**_: object) -> list[str]:
+            raise RuntimeError("database away")
+
+        monkeypatch.setattr(runtime.store, "expire_stale", broken)
+        assert runtime.sweep(force=True) == []
+        shop = pick_shop(runtime)
+        runtime.process(Job(key=shop.wa_id, message=inbound(shop.wa_id, order_text(runtime, shop))))
+        assert latest(runtime, shop).status is OrderStatus.AWAITING_CUSTOMER_CONFIRMATION
 
 
 class TestDegradation:

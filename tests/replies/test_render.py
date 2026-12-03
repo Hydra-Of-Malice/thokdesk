@@ -27,6 +27,7 @@ from thokdesk.replies import (
     render_notice,
     render_owner_card,
 )
+from thokdesk.replies.promises import CONFIRMATION
 
 HI, HL, EN = Language.HINDI, Language.HINGLISH, Language.ENGLISH
 LANGS = [HI, HL, EN]
@@ -444,6 +445,109 @@ def test_owner_pending_without_offer_has_no_figure(catalogue: Catalogue) -> None
     assert message.offer_signatures == []
 
 
+# The owner approved ₹125 (the engine's recommendation) on the OWNER-band ask: the app swaps in
+# the owner-signed offer, clears needs_owner and adds OWNER_APPROVED.
+_OWNER_OFFER = b.offer(12500, issued_by="owner")
+_OWNER_APPROVED = b.outcome(
+    PriceBand.OWNER,
+    [R.PRICE_ASK_NEEDS_OWNER, R.OWNER_APPROVED],
+    _OWNER_OFFER,
+    recommendation=12500,
+)
+_REFUSALS = ("इतना कम रेट नहीं", "itna kam rate nahi", "cannot go that low", "mumkin nahi")
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        (
+            HI,
+            "जी, मालिक जी ने 100 पेटी Maggi Masala Noodles 12-pack के लिए ₹125 प्रति पेटी का रेट "
+            "मंज़ूर कर दिया है। यह रेट 4 दिसंबर, शाम 6:00 बजे तक है। "
+            "ऑर्डर मालिक जी की मंज़ूरी के बाद ही आगे बढ़ेगा।",
+        ),
+        (
+            HL,
+            "Ji bhaiya, malik ji ne 100 peti Maggi Masala Noodles 12-pack ke liye ₹125 per peti "
+            "ka rate manzoor kar diya hai. Yeh rate 4 Dec, shaam 6:00 baje tak hai. "
+            "Order malik ji ki manzoori ke baad hi aage badhega.",
+        ),
+        (
+            EN,
+            "The owner has approved ₹125 per case for 100 cases of Maggi Masala Noodles 12-pack. "
+            "This rate is valid till 4 Dec, 6:00 PM. "
+            "The order goes ahead only after the owner approves it.",
+        ),
+    ],
+)
+def test_owner_approved_rate_is_announced_not_refused(
+    catalogue: Catalogue, checker: CommitmentChecker, language: Language, expected: str
+) -> None:
+    message = render_negotiation(
+        _OWNER_APPROVED, language=language, catalogue=catalogue, to="919800000001"
+    )
+    assert message.text == expected
+    assert not any(refusal in message.text for refusal in _REFUSALS)
+    assert "₹116" not in message.text  # the buyer's ask is never echoed
+    assert "₹126.50" not in message.text  # the approved rate replaces the slab rate
+    assert message.offer_signatures == [_OWNER_OFFER.signature]
+    allowances = Allowances.for_negotiation(_OWNER_APPROVED)
+    _clean(checker, message, None, allowances, [_OWNER_OFFER])
+    _clean(checker, message, b.standard_order(), allowances, [_OWNER_OFFER])
+
+
+def test_owner_approved_rate_needs_the_verified_owner_offer(
+    catalogue: Catalogue, checker: CommitmentChecker
+) -> None:
+    message = render_negotiation(_OWNER_APPROVED, language=HL, catalogue=catalogue, to="x")
+    allowances = Allowances.for_negotiation(_OWNER_APPROVED)
+    violations = checker.check(message, order=None, offers=[], allowances=allowances)
+    assert ("unapproved_amount", "₹125") in {(v.kind, v.text) for v in violations}
+    forged = _OWNER_OFFER.model_copy(update={"unit_price_paise": 11600})
+    violations = checker.check(message, order=None, offers=[forged], allowances=allowances)
+    assert ("unapproved_amount", "₹125") in {(v.kind, v.text) for v in violations}
+
+
+@pytest.mark.parametrize(
+    "codes",
+    [
+        [R.PRICE_ASK_REJECTED, R.OWNER_APPROVED],
+        [R.MAX_ROUNDS_REACHED, R.PRICE_ASK_REJECTED, R.OWNER_APPROVED],
+        [R.BELOW_MOQ_STANDARD_RATE, R.PRICE_ASK_REJECTED, R.OWNER_APPROVED],
+    ],
+)
+@pytest.mark.parametrize("language", LANGS)
+def test_owner_overruling_a_refusal_is_still_announced_as_approved(
+    catalogue: Catalogue,
+    checker: CommitmentChecker,
+    codes: list[ReasonCode],
+    language: Language,
+) -> None:
+    outcome = b.outcome(PriceBand.REJECT, codes, _OWNER_OFFER)
+    message = render_negotiation(outcome, language=language, catalogue=catalogue, to="x")
+    approved = render_negotiation(_OWNER_APPROVED, language=language, catalogue=catalogue, to="x")
+    assert message.text == approved.text
+    _clean(checker, message, None, Allowances.for_negotiation(outcome), [_OWNER_OFFER])
+
+
+@pytest.mark.parametrize(
+    ("language", "fragment"),
+    [
+        (HI, "डिलीवरी पर UPI से भुगतान करेंगे, तभी यह रेट मिलेगा।"),
+        (HL, "Delivery pe UPI se payment karenge, tabhi yeh rate milega."),
+        (EN, "This rate holds only if you pay by UPI on delivery."),
+    ],
+)
+def test_owner_approved_rate_keeps_its_conditions(
+    catalogue: Catalogue, checker: CommitmentChecker, language: Language, fragment: str
+) -> None:
+    offer = b.offer(12500, conditions=["upi_on_delivery"], issued_by="owner")
+    outcome = _OWNER_APPROVED.model_copy(update={"counter_offer": offer})
+    message = render_negotiation(outcome, language=language, catalogue=catalogue, to="x")
+    assert fragment in message.text
+    _clean(checker, message, None, Allowances.for_negotiation(outcome), [offer])
+
+
 # Notices --------------------------------------------------------------------------------------
 
 
@@ -548,6 +652,22 @@ def test_owner_card_is_english_with_reasons_and_buttons(
     assert len(card.text) <= 1024
     allowances = Allowances.for_owner_card(decision, customer=b.customer(), ledger=b.ledger())
     _clean(checker, card, the_order, allowances)
+
+
+def test_owner_card_may_report_that_the_shop_confirmed(
+    catalogue: Catalogue, checker: CommitmentChecker
+) -> None:
+    the_order = b.standard_order()
+    decision = b.decision(the_order, OrderAction.ACCEPT, reasons=[R.CUSTOMER_CONFIRMED])
+    card = render_owner_card(decision, catalogue=catalogue, to="owner", customer=b.customer())
+    assert "• Shop confirmed the read-back" in card.text
+    without = checker.check(card, order=the_order, offers=[])
+    assert "unapproved_promise" in {v.kind for v in without}
+    allowances = Allowances.for_owner_card(decision, customer=b.customer())
+    assert CONFIRMATION in allowances.approvals
+    _clean(checker, card, the_order, allowances)
+    # Only the owner's card gets this: customer messages still need an APPROVED order.
+    assert CONFIRMATION not in Allowances.for_decision(decision).approvals
 
 
 def test_owner_card_drops_sections_to_fit(catalogue: Catalogue) -> None:

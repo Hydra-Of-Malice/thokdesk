@@ -10,6 +10,8 @@ sku         SKU ids (set ``sku_id`` and mark the match MATCHED)
 unit        ``UnitKind`` values, ``"case"``, ``"piece"`` (set ``unit``)
 quantity    a quantity in the line's unit, ``"5"``, ``"1.5"`` (set ``qty_in_unit``)
 asr         ``"<line_no>|<qty>|<unit>"``, the current reading (set ``qty_in_unit`` and ``unit``)
+asr         ``"reading:<key>"`` for an order-level question: a whole-message reading from
+            ``DecisionContext.readings`` (re-read the order from that reading)
 duplicate   ``"new"`` or ``"duplicate"``
 =========== ==============================================================================
 
@@ -20,7 +22,7 @@ never produce a fractional piece count.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 
 from thokdesk.domain import (
@@ -36,6 +38,7 @@ from thokdesk.rules.labels import (
     fit_label,
     format_qty,
     qty_with_pieces_label,
+    reading_labels,
     sku_labels,
     unique_labels,
 )
@@ -43,6 +46,9 @@ from thokdesk.rules.policy import RulesPolicy
 from thokdesk.rules.quantities import QuantityIssue
 
 _UNIT_ORDER = (UnitKind.CASE, UnitKind.INNER, UnitKind.STRIP, UnitKind.PIECE)
+
+READING_VALUE_PREFIX = "reading:"
+"""Option values of a whole-message reading question are ``"reading:<key>"``."""
 
 _DUPLICATE_OPTIONS: dict[Language, tuple[str, str]] = {
     Language.HINGLISH: ("Naya order", "Pehle wala hi"),
@@ -179,9 +185,34 @@ def reading_question(line: OrderLine, language: Language, policy: RulesPolicy) -
     )
 
 
-def order_reading_question(order: Order) -> Clarification:
-    """Ask the buyer to confirm a whole message whose two readings disagree."""
-    return Clarification(line_no=None, kind="asr", heard_text=_heard(order))
+def order_reading_question(
+    order: Order, readings: Mapping[str, str], policy: RulesPolicy
+) -> Clarification:
+    """Ask the buyer which reading of a whole message is right.
+
+    Each distinct reading in ``readings`` (whitespace and case ignored, first key kept, at most
+    ``policy.max_clarification_options``) becomes an option valued ``"reading:<key>"`` with a
+    short label from :func:`reading_labels`. With fewer than two distinct readings the question
+    has no options, and the buyer has to send the order again.
+    """
+    keys: list[str] = []
+    texts: list[str] = []
+    for key, text in readings.items():
+        cleaned = " ".join(text.split())
+        if cleaned and cleaned.casefold() not in {t.casefold() for t in texts}:
+            keys.append(key)
+            texts.append(cleaned)
+    keep = policy.max_clarification_options
+    keys, texts = keys[:keep], texts[:keep]
+    if len(keys) < 2:
+        return Clarification(line_no=None, kind="asr", heard_text=_heard(order))
+    return Clarification(
+        line_no=None,
+        kind="asr",
+        heard_text=_heard(order),
+        options=reading_labels(texts, policy.button_label_max_chars),
+        option_values=[READING_VALUE_PREFIX + key for key in keys],
+    )
 
 
 def duplicate_question(order: Order, policy: RulesPolicy) -> Clarification:

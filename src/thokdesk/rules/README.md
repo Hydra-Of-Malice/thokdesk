@@ -6,7 +6,8 @@ Deterministic code that turns a matched order into a decision: **ACCEPT**, **PAR
 
 ```python
 from thokdesk.rules import (
-    DecisionContext,  # customer, ledger, stock (by sku_id), history, today
+    DecisionContext,  # customer, ledger, stock (by sku_id), history, today,
+    #                   owner_credit_override=False, readings={}
     Quoter,  # Protocol: quote_line(...) -> LineQuote, check_mov(...) -> list[ReasonCode]
     RulesPolicy,  # thresholds with documented defaults
     ledger_summary,  # (customer, invoices, today) -> LedgerSummary
@@ -42,12 +43,17 @@ Then the order-level rules run:
 |---|---|---|
 | outstanding + this order's subtotal > `credit_limit_paise` | `CREDIT_LIMIT_EXCEEDED` | HOLD |
 | oldest unpaid invoice is more than `overdue_grace_days` (7) **days past its due date** (`due_on` already includes the customer's credit days, so they are not added again) | `OVERDUE_INVOICE` | HOLD |
+| either credit rule fires and `ctx.owner_credit_override` is set | `OWNER_CREDIT_OVERRIDE` instead of the two codes above | no hold; the credit facts stay in the explanation |
 | `customer.sender_tier` is UNKNOWN or BLOCKED (or upstream set the code) | `UNKNOWN_SENDER` / `BLOCKED_SENDER` | HOLD |
-| upstream set `ASR_DISAGREEMENT` / `OCR_LOW_CONFIDENCE` on the order | (kept) | ASK (`asr`) |
+| upstream set `ASR_DISAGREEMENT` / `OCR_LOW_CONFIDENCE` on the order | (kept) | ASK (`asr`), offering each distinct reading in `ctx.readings` |
 | upstream set `POSSIBLE_DUPLICATE_ORDER`, or `FORWARDED_MESSAGE` with `ask_on_forwarded` | (kept) | ASK (`duplicate`: "Naya order" / "Pehle wala hi") |
 | `engine.check_mov`, only once nothing is left to ask | `BELOW_MOV` | informational; standard rate applies |
 
 **Precedence:** HOLD > ASK > REJECT (nothing at all can be supplied, or the order is empty) > PART_FILL > ACCEPT. A held order keeps its clarifications, so they can be asked after the owner clears the hold. Other upstream codes, such as `INJECTION_SUSPECTED`, pass through unchanged as signals.
+
+**Owner credit override.** `DecisionContext.owner_credit_override=True` says the owner has lifted this order's credit hold; the caller passes it only from a recorded owner decision (the app reads it from the order's audit log). The credit-limit and overdue rules still run and their explanation lines stay, followed by "The owner lifted the credit hold on this order, ...", but their codes are replaced by `OWNER_CREDIT_OVERRIDE` and they no longer hold the order. Nothing else changes: sender holds, every line gate and its question, stock, price and MOV apply as before. `OWNER_CREDIT_OVERRIDE` is a derived code, so it appears only while a credit rule would otherwise have held the order.
+
+**Whole-message readings.** When the order itself (not a line) carries `ASR_DISAGREEMENT` or `OCR_LOW_CONFIDENCE`, the two readings found different lines. Each distinct reading in `DecisionContext.readings` (for a voice note, the `thokdesk.intake` `alt_texts` keys `stt_primary` and `stt_crosscheck`, in that order) becomes an option of one order-level `asr` question, up to `max_clarification_options`. Labels come from `labels.reading_labels`: a reading that fits is shown whole, a longer one from the first word where the readings differ ("…aur maggi 2 dabba"), or by its last words if it ends before that point ("…10 wala 1 peti"). With fewer than two distinct readings (whitespace and case ignored) the question has no options.
 
 `Decision.reason_codes` is the order codes followed by every line code, without repeats. `Decision.explanation` has one English line per finding, then a closing `Decision: ...` line.
 
@@ -63,6 +69,7 @@ Labels fit WhatsApp's 20-character button limit, are unique within a question, a
 | `unit` | `UnitKind` value (`"case"`) | `unit` |
 | `quantity` | quantity **in the line's unit** (`"5"`, `"1.5"`) | `qty_in_unit` |
 | `asr` | `"<line_no>\|<qty>\|<unit>"` | `qty_in_unit` and `unit`; drop the reading code |
+| `asr` (order level, `line_no` None) | `"reading:<key>"`, a key of `DecisionContext.readings` | re-read the whole order from that reading; drop the order's reading code |
 | `duplicate` | `"new"` or `"duplicate"` | on `new`, drop `POSSIBLE_DUPLICATE_ORDER` and `FORWARDED_MESSAGE` |
 
 Quantity options are always whole units (or the buyer's own quantity), so applying one can never produce a fractional piece count.
@@ -102,5 +109,5 @@ These defaults are synthetic and should be confirmed with the distributor.
 - The credit check counts invoices only. Orders that are approved but not yet invoiced do not reduce headroom until the caller adds them to the ledger.
 - The subtotal is the sum of `LineQuote.line_total_paise`. GST handling follows whatever pricing puts in that field.
 - A fractional piece count uses `QTY_ANOMALY`, because the domain has no dedicated code for it.
-- A disputed voice reading offers only the current reading as a button, because the alternative reading is not carried on `OrderLine`.
+- A disputed voice reading of one line offers only the current reading as a button, because the alternative reading is not carried on `OrderLine`. A disputed whole message offers every reading the caller passes in `DecisionContext.readings`.
 - Anomaly thresholds are static multiples. Festival-season demand may need seasonal thresholds.

@@ -5,8 +5,12 @@ approved (the Chevrolet "$1 Tahoe" failure). This checker does. For one outbound
 
 1. canonicalises the text and button titles (``replies.figures.canonical``);
 2. records every catalogue product named (``Sku.name``);
-3. masks text that is allowed to carry figures: allowed phrases (the buyer's own words), product
-   names and the order id;
+3. masks text that is allowed to carry figures: full product names (with the pack sizes and
+   price points inside them, "5.5 ml (₹1 pack)"), allowed phrases (the buyer's own words) and the
+   order id. Every one is matched against the same unmasked text and all matches are blanked
+   together, so overlapping spans cannot cut each other apart: a buyer who typed part of a name
+   ("clinic plus") cannot leave the rest of that name's figures exposed, and a product name
+   cannot cut a longer allowed phrase around it (an owner-card explanation line);
 4. flags
    * ``secret_leak``: a secret pricing term (cost, margin, floor, लागत ...);
    * ``unapproved_promise``: a promise phrase whose category has no approval record;
@@ -99,8 +103,12 @@ class CommitmentChecker:
         allow = allow.merged(Allowances(numbers=numeric_ids))
         trusted = self.verified_offers(offers, order=order)
         text = canonical(message_surface(message))
-        text, named_skus = self._mask_skus(_mask(text, _phrases(order, allow)), text)
-        text = _mask(text, ids)
+        named_skus = self._named_skus(text)
+        allowed_spans = [
+            *(pattern for _, pattern in self._sku_patterns),
+            *_phrase_patterns([*_phrases(order, allow), *ids]),
+        ]
+        text = _mask(text, allowed_spans)
         violations = [
             *self._secret_violations(text),
             *_promise_violations(text, order, trusted, allow),
@@ -120,18 +128,18 @@ class CommitmentChecker:
             and self._verify_offer(offer)
         ]
 
-    def _mask_skus(self, text: str, original: str) -> tuple[str, set[str]]:
-        """Blank out product names in ``text``; also return every SKU named in ``original``.
+    def _named_skus(self, text: str) -> set[str]:
+        """Every SKU whose ``Sku.name`` appears in ``text``.
 
-        Names are taken longest first, so "Parle-G 70 g Gold" is not read as "Parle-G 70 g".
+        Names are taken longest first and blanked once counted, so "Parle-G 70 g Gold" is not
+        also read as "Parle-G 70 g".
         """
         named: set[str] = set()
         for sku_id, pattern in self._sku_patterns:
-            original, count = pattern.subn(_MASK, original)
+            text, count = pattern.subn(_MASK, text)
             if count:
                 named.add(sku_id)
-            text = pattern.sub(_MASK, text)
-        return text, named
+        return named
 
     def _secret_violations(self, text: str) -> list[CommitmentViolation]:
         return [
@@ -250,13 +258,36 @@ def _phrases(order: Order | None, allow: Allowances) -> list[str]:
     return phrases
 
 
-def _mask(text: str, phrases: Iterable[str]) -> str:
-    """Blank out each phrase (longest first). Phrases without a letter are not masked, so a
+def _phrase_patterns(phrases: Iterable[str]) -> list[re.Pattern[str]]:
+    """Whole-span patterns for allowed phrases. A phrase without a letter gets no pattern, so a
     bare number such as "100" can never hide a figure."""
     keys = {canonical(p).strip() for p in phrases}
-    for key in sorted((k for k in keys if any(ch.isalpha() for ch in k)), key=len, reverse=True):
-        text = _bounded(key).sub(_MASK, text)
-    return text
+    return [_bounded(key) for key in sorted(keys) if any(ch.isalpha() for ch in key)]
+
+
+def _mask(text: str, patterns: Iterable[re.Pattern[str]]) -> str:
+    """Blank out every match of every pattern, all found in the same unmasked ``text``.
+
+    Masking one pattern before matching the next would let a short span cut a longer one apart
+    (the buyer's "clinic plus" inside "Clinic Plus ... 5.5 ml (₹1 pack)"), leaving the rest of the
+    longer span's figures exposed. Matching everything first and then blanking the union of the
+    matches makes the result independent of pattern order. Overlapping or touching matches merge
+    into one blank.
+    """
+    spans = sorted(match.span() for pattern in patterns for match in pattern.finditer(text))
+    merged: list[tuple[int, int]] = []
+    for start, end in spans:
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    pieces: list[str] = []
+    cursor = 0
+    for start, end in merged:
+        pieces += [text[cursor:start], _MASK]
+        cursor = end
+    pieces.append(text[cursor:])
+    return "".join(pieces)
 
 
 def _bounded(phrase: str) -> re.Pattern[str]:

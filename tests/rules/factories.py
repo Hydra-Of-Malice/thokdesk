@@ -175,6 +175,8 @@ def context(
     invoices: list[Invoice] | None = None,
     stock: dict[str, int] | None = None,
     hist: CustomerHistory | None = None,
+    override: bool = False,
+    readings: dict[str, str] | None = None,
 ) -> DecisionContext:
     """A decision context; stock defaults to plenty of everything."""
     cust = cust or customer()
@@ -185,6 +187,8 @@ def context(
         stock={k: StockLevel(sku_id=k, on_hand_pieces=v) for k, v in levels.items()},
         history=hist or CustomerHistory(customer_id=cust.customer_id),
         today=TODAY,
+        owner_credit_override=override,
+        readings=dict(readings or {}),
     )
 
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import random
 from datetime import timedelta
 from decimal import Decimal
@@ -83,6 +84,48 @@ def test_content_fingerprint_changes_with_the_order(changed: list[OrderLineDraft
 def test_content_fingerprint_is_per_customer() -> None:
     lines = [_draft("parle g", "2")]
     assert content_fingerprint("C001", lines) != content_fingerprint("C002", lines)
+
+
+def _ask(product: str, qty: str, asked_paise: int | None) -> OrderLineDraft:
+    return _draft(product, qty).model_copy(update={"asked_unit_price_paise": asked_paise})
+
+
+def test_a_price_ask_on_the_same_items_is_not_the_same_order() -> None:
+    order = content_fingerprint("C001", [_draft("maggi", "100")])
+    ask = content_fingerprint("C001", [_ask("maggi", "100", 11600)])
+    counter = content_fingerprint("C001", [_ask("maggi", "100", 12000)])
+    assert len({order, ask, counter}) == 3
+    assert ask == content_fingerprint("C001", [_ask("maggi", "100", 11600)])  # a true re-send
+
+
+def test_lines_without_an_asked_price_keep_their_key() -> None:
+    plain = [_draft("parle g 5 wala", "2"), _ask("surf", "1", None), _ask("lux", "3", 0)]
+    expected = "\x1e".join(
+        [
+            "C001",
+            *sorted(
+                [
+                    "parle g 5 wala\x1f2\x1fcase\x1f",
+                    "surf\x1f1\x1fcase\x1f",
+                    "lux\x1f3\x1fcase\x1f",
+                ]
+            ),
+        ]
+    )
+    digest = hashlib.sha256(expected.encode("utf-8")).hexdigest()
+    assert content_fingerprint("C001", plain) == "c1:" + digest
+
+
+def test_a_price_ask_after_an_order_is_not_flagged_but_a_resent_ask_is(
+    store: Store, clock: Clock
+) -> None:
+    order = content_fingerprint("C001", [_draft("maggi", "100")])
+    ask = content_fingerprint("C001", [_ask("maggi", "100", 11600)])
+    assert store.record_fingerprint("C001", order, "O-1") is None
+    clock.advance(minutes=5)
+    assert store.record_fingerprint("C001", ask, "O-2") is None  # negotiation, not a re-send
+    clock.advance(minutes=5)
+    assert store.record_fingerprint("C001", ask, "O-3") == "O-2"
 
 
 def test_missing_quantity_falls_back_to_the_quantity_text() -> None:

@@ -59,6 +59,10 @@ TEMPLATES: dict[str, str] = {
     ),
     "nego.owner_pending": "यह रेट मेरे हाथ में नहीं है, मैं साहब से पूछ के बताता हूँ।",
     "nego.open_offer": "तब तक {price} प्रति {unit_one} वाला रेट खुला है।",
+    "nego.owner_approved": (
+        "जी, मालिक जी ने {qty} {unit} {name} के लिए {price} प्रति {unit_one} का रेट मंज़ूर कर दिया है।"
+    ),
+    "nego.owner_condition": "{condition}, तभी यह रेट मिलेगा।",
     "nego.reject": (
         "जी, {qty} {unit} {name} पर इतना कम रेट नहीं हो पाएगा। "
         "इस मात्रा पर हमारा रेट {price} प्रति {unit_one} है।"
