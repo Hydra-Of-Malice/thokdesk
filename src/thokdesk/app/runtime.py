@@ -125,13 +125,19 @@ class Runtime:
 
 
 def load_world(settings: Settings) -> World:
-    """Load the seed world, or generate the synthetic one if the seed directory is empty."""
+    """Load the seed world (or generate the synthetic one if the seed directory is empty), then
+    map any real demo phones from the git-ignored ``settings.demo_contacts_path`` onto it."""
     data = mod("data")
     seed = Path(settings.thokdesk_data_dir)
     if seed.is_dir() and any(seed.iterdir()):
-        return data.load_world(seed)
-    log.warning("no seed data in %s; using the generated synthetic world", seed)
-    return data.generate_world()
+        world = data.load_world(seed)
+    else:
+        log.warning("no seed data in %s; using the generated synthetic world", seed)
+        world = data.generate_world()
+    overrides = data.load_contact_overrides(settings.demo_contacts_path)
+    if overrides:
+        log.info("mapped %d demo phone number(s) onto synthetic shops", len(overrides))
+    return data.apply_contact_overrides(world, overrides, owner_wa_id=settings.owner_wa_id)
 
 
 def open_store(settings: Settings, world: World) -> Any:
