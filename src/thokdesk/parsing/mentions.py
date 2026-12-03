@@ -172,7 +172,30 @@ class _Scanner:
         number = read_number(self.tokens, i) if i not in self.skipped else None
         if number is None:
             return i + 1
+        name_end = self.hyphen_name_end(number)
+        if name_end is not None:
+            return name_end
         return self.number(number)
+
+    def hyphen_name_end(self, number: NumberMatch) -> int | None:
+        """End of a number glued into a name ("2-minute", "20-20", "50-50"), else ``None``.
+
+        Such numbers are part of the product name, never quantities. A range ("2-3") and a
+        unit or "wala" after the hyphen ("2-peti", "10-wala") are read normally.
+        """
+        if number.spoken or number.end != number.start + 1:
+            return None
+        hyphen, after = self.tok(number.end), self.tok(number.end + 1)
+        if hyphen is None or after is None or hyphen.text != "-":
+            return None
+        if not (self.tokens[number.start].end == hyphen.start and hyphen.end == after.start):
+            return None
+        if after.is_number:
+            return number.end + 2 if after.text == self.tokens[number.start].text else None
+        key = after.key if after.is_word else None
+        if key is None or self.unit_at(number.end + 1) is not None:
+            return None
+        return None if key in WALA_WORDS or key in KA_WORDS else number.end
 
     def rupee(self, i: int) -> int:
         number = read_number(self.tokens, i + 1, context=False)
@@ -188,12 +211,26 @@ class _Scanner:
             return self.add(
                 MentionKind.PRICE_POINT, value, i, j + 1, price_point_paise=rupees_to_paise(value)
             )
+        if self.names_pack(i, j):
+            return self.add(
+                MentionKind.PRICE_POINT, value, i, j, price_point_paise=rupees_to_paise(value)
+            )
         ask_end = self.ask_end(i, j, priced=True)
         if ask_end is not None:
             return self.add(MentionKind.ASK, value, i, ask_end)
         if self.word_key(j) in PRICE_COMPLAINT_AFTER:
             return self.add(MentionKind.REFERENCE, value, i, j)
         return self.add(MentionKind.MONEY, value, i, j)
+
+    def names_pack(self, i: int, j: int) -> bool:
+        """ "parleg ₹5 2 carton": an amount between a product word and a count is the pack."""
+        before = self.word_key(i - 1)
+        if before is None or before in PRICE_BEFORE:
+            return False
+        if any(m.first <= i - 1 < m.last for m in self.mentions):
+            return False  # "2 peti ₹116 ...": the word before belongs to a count
+        count = read_number(self.tokens, j)
+        return count is not None and self.unit_at(count.end) is not None
 
     def multiplier(self, i: int) -> int | None:
         j = i + 1
@@ -291,7 +328,9 @@ class _Scanner:
         alternatives, j = self.alternatives(number)
         spoken = number.spoken
         nxt = self.tok(j)
-        if not alternatives and nxt is not None and nxt.kind == "rupee":
+        after_rupee = self.tok(j + 1)
+        lone_rupee = after_rupee is None or not after_rupee.is_number  # not "2 ₹116"
+        if not alternatives and nxt is not None and nxt.kind == "rupee" and lone_rupee:
             return self.money(value, first, j + 1)  # "paanch ₹ wala", "116 ₹ me do"
         if not alternatives and nxt is not None and nxt.text == "+":
             scheme = read_number(self.tokens, j + 1, context=False)

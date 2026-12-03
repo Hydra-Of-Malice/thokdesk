@@ -26,10 +26,10 @@ from decimal import Decimal
 from thokdesk.domain.enums import UnitKind
 from thokdesk.parsing.mentions import Mention, MentionKind, Scan
 from thokdesk.parsing.numbers import rupees_to_paise
-from thokdesk.parsing.roles import Role, follows_product, token_roles
-from thokdesk.parsing.tokens import Token, join_tokens
+from thokdesk.parsing.roles import Role, follows_product, has_product, token_roles
+from thokdesk.parsing.tokens import Token, fold, join_tokens
 from thokdesk.parsing.units import unit_for_key
-from thokdesk.parsing.vocab import CORRECTION_WORDS, LOOSE_WORDS
+from thokdesk.parsing.vocab import CORRECTION_WORDS, LOOSE_WORDS, PACK_WORDS
 
 _COUNTISH = frozenset({MentionKind.COUNT, MentionKind.AMBIGUOUS, MentionKind.MULTIPLIER})
 _DROPPED = frozenset(
@@ -78,18 +78,44 @@ def _is_strong(mention: Mention) -> bool:
     )
 
 
-def quantity_mentions(mentions: list[Mention], roles: list[Role]) -> list[Mention]:
+def quantity_mentions(mentions: list[Mention], roles: list[Role], first: int = 0) -> list[Mention]:
     """Mentions that can be an item's ordered quantity, in text order.
 
-    Bare numbers next to a unit-bearing count are noise (rate and amount columns) unless they
-    directly follow a product word ("parle do peti maggi teen").
+    ``first`` is the token index where the item (or segment) starts. When a count with a unit
+    is present, a bare number is a quantity only if it ends a product name that has its own
+    count ("parle do peti maggi teen"). Otherwise it is a pack size or variant kept in the
+    product text:
+
+    * after a count that opens the item: "4 peti tata tea premium 250", "15 peti lays 10";
+    * inside the name, before the count: "agarbatti 20 sticks 2 cases", "5 star x 3 inners";
+    * a column of rates or amounts next to the count.
+
+    "N pack" next to a count in another unit is a pack size too ("maggi 12 pack - 1 peti").
     """
-    strong = [m for m in mentions if _is_strong(m)]
+    strong = _without_pack_sizes([m for m in mentions if _is_strong(m)])
     bare = [m for m in mentions if m.is_bare_count]
-    picked = strong + [m for m in bare if not strong or follows_product(roles, m.first)]
+    picked = strong + [m for m in bare if not strong or _bare_is_quantity(m, strong, roles, first)]
     if not picked:
         picked = [m for m in mentions if m.kind is MentionKind.MEASURE and not m.descriptor]
     return sorted(picked, key=lambda m: m.first)
+
+
+def _without_pack_sizes(strong: list[Mention]) -> list[Mention]:
+    """Drop "12 pack" counts when another count in a different unit says how many to send."""
+    if len({m.unit for m in strong}) < 2:
+        return strong
+    kept = [m for m in strong if not (m.unit_text and fold(m.unit_text) in PACK_WORDS)]
+    return kept or strong
+
+
+def _bare_is_quantity(bare: Mention, strong: list[Mention], roles: list[Role], first: int) -> bool:
+    if not follows_product(roles, bare.first):
+        return False
+    after = roles[bare.last] if bare.last < len(roles) else None
+    if after is Role.PRODUCT and any(m.first > bare.first for m in strong):
+        return False  # "agarbatti 20 sticks 2 cases"
+    earlier = [m for m in strong if m.last <= bare.first]
+    return not earlier or has_product(roles, first, earlier[-1].first)
 
 
 def _split(scan: Scan, roles: list[Role]) -> list[tuple[int, int]]:
@@ -168,7 +194,7 @@ def _choose(scan: Scan, roles: list[Role], first: int, last: int) -> _Choice:
             choice.unit = earlier_units[-1].unit
             choice.unit_text = earlier_units[-1].unit_text
         return choice
-    candidates = quantity_mentions(mentions, roles)
+    candidates = quantity_mentions(mentions, roles, first)
     multipliers = [m for m in candidates if m.kind is MentionKind.MULTIPLIER]
     strong = [m for m in candidates if _is_strong(m) and m.kind is not MentionKind.MULTIPLIER]
     bare = [m for m in candidates if m.is_bare_count]

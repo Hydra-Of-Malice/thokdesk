@@ -220,3 +220,14 @@ class TestBadLlmOutput:
         result = extract("Fortune do peti", llm=llm, language=HL)
         assert len(result.lines) <= MAX_LINES
         assert any("kept the first" in note for note in result.notes)
+
+
+def test_headers_and_sign_offs_never_become_lines() -> None:
+    # The offline arm's LLM returns no lines; the rule lines must already be clean.
+    llm = ScriptedLLM([reply("order")])
+    text = "Bhaiya order likh lo:\n- 4 peti tata tea premium 250\n- 2 dabba perk\nDhanyavaad"
+    result = extract(text, llm=llm, language=HL)
+    assert [(line.product_text, line.quantity, line.unit) for line in result.lines] == [
+        ("tata tea premium 250", Decimal(4), UnitKind.CASE),
+        ("perk", Decimal(2), UnitKind.INNER),
+    ]

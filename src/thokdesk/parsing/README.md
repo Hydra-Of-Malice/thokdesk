@@ -50,6 +50,7 @@ normalize -> tokenize -> scan (label every number) -> roles (product / unit / fi
 | `roles.py`, `items.py` | Which words name the product, and which number is the quantity |
 | `quantities.py` | `parse_quantities`, `resolve_quantity`, `parse_price_paise` |
 | `lines.py`, `intent.py`, `language.py`, `rule_extract.py` | Line splitting, intent, language and the baseline extractor |
+| `framing.py` | Drops header and purchase-order address lines that frame a multi-line order |
 
 ## Design decisions
 
@@ -86,7 +87,27 @@ normalize -> tokenize -> scan (label every number) -> roles (product / unit / fi
   `nahi`/`sorry`/`matlab` is used, the earlier unit carries over, and a note records it.
 * **Pack sizes stay in the name.** `"Surf excel 1 kg wala"`, `"Colgate 100 gram"` and
   `"Clg 200 x 12"` keep the size in `product_text`. A weight is the quantity only when nothing
-  else is: `"saade teen kilo jeera khula"` is 3.5 kg.
+  else is: `"saade teen kilo jeera khula"` is 3.5 kg. When a line has a count with a unit, a
+  bare number is a pack size or variant, not a second item:
+  * after a count that opens the line: `"4 peti tata tea premium 250"`;
+  * inside the name before the count: `"agarbatti 20 sticks 2 cases"`, `"5 Star x 3 inners"`;
+  * `"N pack"` next to a count in another unit: `"maggi 12 pack - 1 peti"`;
+  * glued into a name: `"parle 20-20"`, `"Maggi 2-Minute"`.
+
+  A number that ends a second product name is still its quantity (`"parle 2 peti maggi 3"`).
+* **Amount between name and count is the pack.** `"parleg 5 rupay 2 carton"` and `"Parle G ₹10
+  3 peti"` read the amount as a price point. A currency word after a number belongs to that
+  number (`"5 rupay 2 carton"` normalises to `"₹5 2 carton"`).
+* **Framing is not an order line.**
+  * Greetings, thanks and sign-offs are filler words, so they never become lines:
+    `"Dhanyavaad"`, `"धन्यवाद"`, `"Please send the bill too."`, `"deliver by Thursday"`.
+  * A first line with no number and a framing word (order, list, maal, following) is a header
+    when later lines carry quantities: `"Agarwal ji ka order -"`, `"ye maal bhej dena:"`.
+  * In a purchase order with item codes, lines with no code and no number are dropped (store
+    name, address).
+  * A real product line without a quantity in the middle or at the end is kept, so the desk
+    asks.
+  * In English, `" and "` with a single word on one side joins a name: `"head and shoulders"`.
 * **Segments help each other.**
   * A trailing `", 5 wala"` attaches to the previous line.
   * A lone quantity (`"naya shampoo, 1 darjan"`) completes the previous line.

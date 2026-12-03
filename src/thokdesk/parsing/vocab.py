@@ -83,6 +83,9 @@ CORRECTION_WORDS = _words("nahi nahin nai nhi sorry matlab galat galti balki न
 # Negation that marks an exclusion when no quantity follows ("Bikaner wala nahi").
 NEGATION_WORDS = _words("nahi nahin nai nhi mat नहीं नही मत")
 
+# "maggi 12 pack - 1 peti": a count in packs next to a trade-unit count is a pack size.
+PACK_WORDS = _words("pack packs pk पैक पैक्स")
+
 # Loose-goods cue: a weight is then clearly the ordered amount.
 LOOSE_WORDS = _words("khula khulla khule loose खुला खुले")
 
@@ -90,22 +93,26 @@ LOOSE_WORDS = _words("khula khulla khule loose खुला खुले")
 FILLER_WORDS = _words(
     # address and politeness
     "bhaiya bhaiyaa bhaiyya bhaia bhai bhaisahab bhaisaab sir boss yaar please pls plz plzz "
-    "kindly thanks thank regards dear sirf bas only just "
+    "kindly thanks thank thanku thankyou regards dear sirf bas only just dhanyavaad dhanyawad "
+    "dhanyavad dhanyabad shukriya shukria "
     # verbs of sending, giving and wanting
     "bhej bhejo bhejna bhejiye bhejdo bhejdena bhijwa bhijwado bhijwana bhijwa dena de dedo "
     "dijiye dijie chahiye chaiye chahie chaahiye chahiyen lena lunga lenge le lo leni dunga denge "
     "kar karo kardo karna kariye kijiye karke rakh rakhna rakho rakhdo dalna dalo daalna "
-    "send need want supply deliver delivery dispatch order"
+    "send need want supply deliver delivery dispatch order likh likho likhna likhiye likhlo "
+    "following below list bill bills too"
     # copulas and particles
     " hai hain he ho hoga tha thi hi bhi aur and also ka ki ke ko se me mein mai pe par tak "
     "to toh the a an of for by we i us you is are please "
     # time and urgency
     "kal aaj abhi jaldi turant urgent asap subah shaam sham raat today tomorrow "
+    "monday tuesday wednesday thursday friday saturday sunday somvar mangalvar budhvar "
+    "guruvar shukravar shanivar ravivar itvaar "
     # quantifiers and pointers that are not products
     "sab sabhi kuch jo koi wo woh vo voh ye yeh is us maal saman samaan item items "
     "agar wahi vahi saath sath pichhli pichli pichhle pichle pichhla pichla same repeat double "
     "paisa paise agle agla aaya aayi aaye udhaar udhar credit cash cheque cd dukaan dukan "
-    "as time previous usual "
+    "as previous usual "
     # price, negotiation, payment, confirmation and question words
     "rate price bhav kya kitna kitne batao bata bolo thoda kam zyada jyada bahut sasta saste "
     "mehenga mehnga discount lagao lagado lagana laga final best last net chalega chalegi "
@@ -115,11 +122,16 @@ FILLER_WORDS = _words(
     "भैया भइया भाई भेज भेजो भेजना भेजिए भेजिये भेजदो देना दे दीजिए दीजिये चाहिए चाहिये "
     "है हैं था थी कर करो करना करके और भी का की के को से में पे पर तक कल आज अभी जल्दी "
     "सब कुछ जो कोई वो वह ये यह प्लीज़ मुझे हमें रख रखना माल सामान ऑर्डर आर्डर साथ "
-    "पिछली पिछले पिछला वही वैसा वैसे"
+    "पिछली पिछले पिछला वही वैसा वैसे धन्यवाद शुक्रिया नमस्ते नमस्कार प्रणाम लिख लिखो लिखिए "
+    "लिखना लिस्ट बिल सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार रविवार"
 )
 
 # "daal"/"dal" before a give-verb is the verb "put in" ("bhi daal dena"), otherwise lentils.
 DAAL_WORDS = _words("daal dal डाल")
+
+# Words that make a quantity-less first line a header ("Agarwal ji ka order -",
+# "ye maal bhej dena:", "please send the following:").
+FRAMING_WORDS = _words("order list maal saman samaan following below ऑर्डर आर्डर लिस्ट माल सामान")
 
 # "ji"/"जी" is filler after a filler ("bhaiya ji") but part of a name after a product word
 # ("parle ji" is how many people spell Parle-G).

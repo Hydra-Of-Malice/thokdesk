@@ -33,7 +33,7 @@ _UNIT_WORDS: dict[UnitKind, tuple[str, str]] = {
     UnitKind.PIECE: (
         "pcs pc piece pieces peice pis nag nug packet packets pakit pkt pkts pack packs pkg "
         "pouch pouches bottle bottles btl sachet sachets nos ea unit units",
-        "पीस नग पैकेट पैकेट्स पाकेट पाउच बोतल",
+        "पीस नग पैकेट पैकेट्स पाकेट पैक पैक्स पाउच बोतल",
     ),
     UnitKind.KG: ("kg kgs kilo kilos kilogram kilograms kgm", "किलो किग्रा किलोग्राम"),
     UnitKind.GRAM: ("g gm gms gram grams gramme gr grm grms", "ग्राम ग्रा"),

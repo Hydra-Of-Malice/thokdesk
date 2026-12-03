@@ -13,12 +13,16 @@ from thokdesk.domain.enums import Script
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 _EMOJI_RE = re.compile("[\U0001f000-\U0001faff\U00002600-\U000027bf\U0001f900-\U0001f9ff‍️]+")
 # Currency words become "₹"; the symbol is then glued in front of its number ("116 rs" -> "₹116").
-_RUPEE_WORD_RE = re.compile(
+_RUPEE_WORDS = (
     r"(?<![a-z])(?:rs|inr|rupees?|rupa?ye?|rupaiy[ae]|rupiy[ae]|rupya|rupey)(?![a-z])\.?"
-    r"|रुपये|रुपए|रुपया|रुपयों|रूपये|रूपए|रूपया|(?<=\d)\s*रु(?![ऀ-ॿ])\.?|रु\.?(?=\s*\d)",
-    re.IGNORECASE,
+    r"|रुपये|रुपए|रुपया|रुपयों|रूपये|रूपए|रूपया"
 )
+_RUPEE_WORD_RE = re.compile(_RUPEE_WORDS + r"|(?<=\d)\s*रु(?![ऀ-ॿ])\.?|रु\.?(?=\s*\d)", re.IGNORECASE)
 _NUM = r"\d[\d,]*(?:\.\d+)?"
+# A currency word right after a number belongs to that number: "5 rupay 2 carton" is ₹5.
+_NUM_RUPEE_WORD_RE = re.compile(
+    rf"(?<![₹\d.,])({_NUM})\s*(?:{_RUPEE_WORDS}|रु(?![ऀ-ॿ])\.?)", re.IGNORECASE
+)
 _RUPEE_GLUE_RE = re.compile(r"₹\s+(?=\d)")
 _RUPEE_AFTER_RE = re.compile(rf"(?<![₹\d.,])({_NUM})\s*₹(?!\s*\d)")
 _SLASH_DASH_RE = re.compile(rf"(?<![₹\d.,])({_NUM})\s*/-")
@@ -66,6 +70,7 @@ def normalize(text: str) -> str:
     text = text.translate(_DEVANAGARI_DIGITS)
     text = _EMOJI_RE.sub(" ", text)
     text = text.lower()
+    text = _NUM_RUPEE_WORD_RE.sub(r"₹\1", text)
     text = _RUPEE_WORD_RE.sub(" ₹ ", text)
     text = _PRICED_SLASH_DASH_RE.sub(r"\1", text)
     text = _SLASH_DASH_RE.sub(r"₹\1", text)

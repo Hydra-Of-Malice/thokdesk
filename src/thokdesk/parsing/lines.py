@@ -1,9 +1,10 @@
 """Split a message into order segments: one per line, list item or joined clause.
 
 Separators: newlines, ";", "।", commas, " / " (chit style), "+", " aur ", " और ", " and ".
-Numbered and bulleted list markers ("1.", "2)", "(3)", "-", "•") are removed. Two things are
-protected from splitting: digit groups ("1,000", "12,450", "1,00,000") and scheme counts such
-as "12+2". Markdown table rows stay whole (their "|" cells are read by ``rule_extract``).
+Numbered and bulleted list markers ("1.", "2)", "(3)", "-", "•") are removed. Protected from
+splitting: digit groups ("1,000", "12,450", "1,00,000"), scheme counts such as "12+2", and an
+English " and " with a single word on one side ("head and shoulders 1 case"). Markdown table
+rows stay whole (their "|" cells are read by ``rule_extract``).
 """
 
 from __future__ import annotations
@@ -25,8 +26,12 @@ _SCHEME_MARK = ""  # private-use placeholder for a protected "+"
 _GROUP_MARK = ""  # private-use placeholder for a thousands comma ("1,460")
 _BULLET_RE = re.compile(r"^\s*(?:\(\d{1,2}\)|\d{1,2}[.)](?=\s)|[-*•●▪➤→>]+(?=\s))\s*")
 _SEPARATOR_RE = re.compile(
-    r"\s*(?:[;।॥,+]|\s/\s|\s(?:aur|and|और)\s)\s*",
+    r"\s*([;।॥,+]|\s/\s|\s(?:aur|and|और)\s)\s*",
     re.IGNORECASE,
+)
+_AND_RE = re.compile(r"\s*and\s*", re.IGNORECASE)
+_TITLE_PHRASES = frozenset(
+    {"purchase order", "sales order", "tax invoice", "proforma invoice", "delivery challan"}
 )
 _ONLY_PUNCT_RE = re.compile(r"^[\W_]*$")
 
@@ -42,11 +47,29 @@ def split_order_lines(text: str) -> list[str]:
     segments: list[str] = []
     for line in text.splitlines():
         line = _BULLET_RE.sub("", line, count=1)
-        for part in _SEPARATOR_RE.split(f" {line} "):
+        for part in _split_line(line):
             part = part.replace(_SCHEME_MARK, "+").replace(_GROUP_MARK, ",").strip()
             if part and not _ONLY_PUNCT_RE.match(part):
                 segments.append(part)
     return segments
+
+
+def _split_line(line: str) -> list[str]:
+    """Split one line on separators, re-joining "head and shoulders"-style names."""
+    pieces = _SEPARATOR_RE.split(f" {line} ")  # [text, separator, text, separator, ...]
+    parts = [pieces[0]]
+    for separator, piece in zip(pieces[1::2], pieces[2::2], strict=True):
+        name_and = _AND_RE.fullmatch(separator) and (_one_word(parts[-1]) or _one_word(piece))
+        if name_and:
+            parts[-1] = f"{parts[-1].strip()} and {piece.strip()}"
+        else:
+            parts.append(piece)
+    return parts
+
+
+def _one_word(text: str) -> bool:
+    words = text.split()
+    return len(words) == 1 and not any(ch.isdigit() for ch in words[0])
 
 
 def is_document_noise(line: str) -> bool:
@@ -62,7 +85,7 @@ def is_document_noise(line: str) -> bool:
     words = [token.key for token in tokenize(normalize(cells)) if token.is_word]
     if not words:
         return False
-    if words[0] in PO_TOTAL_WORDS:
+    if words[0] in PO_TOTAL_WORDS or " ".join(words[:2]) in _TITLE_PHRASES:
         return True
     metadata = _METADATA_RE.match(line)
     if metadata and fold(metadata.group(1).split()[0]) in PO_METADATA_KEYS:

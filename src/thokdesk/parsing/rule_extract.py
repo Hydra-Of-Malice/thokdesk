@@ -3,8 +3,9 @@
 Steps:
 
 1. ``detect_intent`` and ``detect_language`` on the whole message.
-2. For order-like intents, ``split_order_lines`` and skip purchase-order noise (headers,
-   totals, "key: value" metadata) in multi-line documents.
+2. For order-like intents, drop framing lines ("Agarwal ji ka order -", a PO's address; see
+   ``framing``), ``split_order_lines``, and skip purchase-order noise (headers, totals,
+   "key: value" metadata) in multi-line documents.
 3. Each segment is scanned and classified:
 
    * quantity or product words -> one or more items (``items.build_items``);
@@ -28,6 +29,7 @@ from dataclasses import dataclass, field
 from thokdesk.domain.enums import Intent
 from thokdesk.domain.orders import ExtractionResult, OrderLineDraft
 from thokdesk.parsing.codes import find_item_codes
+from thokdesk.parsing.framing import drop_framing_lines
 from thokdesk.parsing.intent import REPEAT_PHRASES, detect_intent, key_line
 from thokdesk.parsing.items import LineItem, build_items, quantity_mentions
 from thokdesk.parsing.language import detect_language
@@ -170,19 +172,30 @@ class _Reader:
 
 
 def _segments(text: str) -> list[str]:
-    segments = split_order_lines(text)
-    if looks_like_document(text):
-        segments = [s for s in segments if not is_document_noise(s)]
-    return segments
+    lines = [line for line in text.splitlines() if line.strip()]
+    document = looks_like_document(text)
+    if document:
+        lines = [line for line in lines if not is_document_noise(line)]
+    segments = [part for line in drop_framing_lines(lines) for part in split_order_lines(line)]
+    return [s for s in segments if not is_document_noise(s)] if document else segments
 
 
-def _extract_lines(text: str) -> tuple[list[OrderLineDraft], list[str]]:
+def _says_something(line: _Line) -> bool:
+    item = line.item
+    numbers = (item.quantity, item.unit, item.price_point_paise, item.asked_unit_price_paise)
+    return line.code is not None or any(value is not None for value in numbers)
+
+
+def _extract_lines(text: str, *, repeat: bool) -> tuple[list[OrderLineDraft], list[str]]:
     reader = _Reader()
     for segment in _segments(text):
         reader.read(segment)
+    lines = reader.finish()
+    if repeat:  # "same as last time": words without a number are not new items
+        lines = [line for line in lines if _says_something(line)]
     drafts: list[OrderLineDraft] = []
     notes: list[str] = []
-    for number, line in enumerate(reader.finish(), start=1):
+    for number, line in enumerate(lines, start=1):
         drafts.append(line.draft())
         notes.extend(f"line {number}: {note}" for note in [*line.item.notes, *line.notes])
     return drafts, notes
@@ -202,10 +215,11 @@ def rule_extract(text: str) -> ExtractionResult:
     """
     intent = detect_intent(text)
     language = detect_language(text)
+    repeat = intent in (Intent.ORDER, Intent.CHANGE) and _is_repeat(text)
     lines: list[OrderLineDraft] = []
     notes: list[str] = []
     if intent in LINE_INTENTS:
-        lines, notes = _extract_lines(text)
-    if intent in (Intent.ORDER, Intent.CHANGE) and _is_repeat(text):
+        lines, notes = _extract_lines(text, repeat=repeat)
+    if repeat:
         notes.append(REPEAT_NOTE)
     return ExtractionResult(intent=intent, lines=lines, language=language, notes=notes)
