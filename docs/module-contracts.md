@@ -101,14 +101,38 @@ class Matcher:
         #   and `unsaid`: a penalty when a rival's name was said in full but this SKU's extra words were not)
         # → calibrated probability shared across candidates plus "none of these" → MATCHED / AMBIGUOUS / NO_MATCH.
         # UNIT_MISSING when the SKU is clear but the unit is missing and the SKU sells in more than one unit.
-        # MatchCandidate.score is the calibrated probability.
-class Calibrator:                     # L2 logistic regression over FEATURE_NAMES, numpy-only
-    def fit(self, features: list[dict[str, float]], labels: list[int]) -> Calibrator
-    def predict_proba(self, features: dict[str, float]) -> float
-    def save(self, path: str) -> None                 # stores the chosen threshold too
+        # MatchCandidate.score is the calibrated probability. A lone candidate >= 0.5 that is not accepted carries
+        # LOW_MATCH_CONFIDENCE; rules then offers the candidates with share >= RulesPolicy.min_option_share (0.05).
+        # A bare trailing number <= ₹50 that is a catalogue price point is read as one ("vim bar 10" -> ₹10).
+class Calibrator:                     # logistic model over FEATURE_NAMES, numpy-only
     @classmethod
-    def load(cls, path: str) -> Calibrator
+    def fit_listwise(cls, groups: Sequence[Sequence[Mapping[str, float]]], targets: Sequence[Sequence[float]], *,
+                     fixed_weights: Mapping[str, float] | None = None,
+                     prior_weights: Mapping[str, float] | None = None) -> Calibrator
+        # The same softmax over candidates plus "none" (logit 0) that the matcher uses at inference;
+        # damped Newton steps pulled toward prior_weights; fixed_weights are not fitted.
+    def fit(self, features: list[dict[str, float]], labels: list[int]) -> Calibrator   # legacy pointwise fit; unused
+    def predict_proba(self, features: dict[str, float]) -> float
+    threshold: float | None; fixed: tuple[str, ...]; meta: dict[str, object]
+    def save(self, path: str | Path) -> None          # weights, threshold, fixed features, meta (arm, split, hashes, models)
+    @classmethod
+    def load(cls, path: str | Path) -> Calibrator
+FIXED_WEIGHTS: Mapping[str, float]    # {"history_ordered": 1.0, "history_share": 1.0}: dev labels cannot leak through history
+HAND_SET_WEIGHTS: Mapping[str, float] # the prior, and the fallback when no fitted file exists
 def choose_threshold(probs: list[float], labels: list[int], *, max_error_rate: float = 0.02) -> float   # risk control on a dev set
+
+# matching/fitting.py
+@dataclass(frozen=True)
+class CalibrationCase:
+    draft: OrderLineDraft; customer: Customer; history: CustomerHistory
+    expected_status: MatchStatus; expected_sku_id: str | None = None; acceptable_sku_ids: tuple[str, ...] = ()
+def fit_calibration(matcher: Matcher, cases: Sequence[CalibrationCase], *, max_error_rate: float = 0.0,
+                    min_threshold: float = PLAUSIBLE_FLOOR, l2: float = 0.1, ...) -> Calibrator
+    # Listwise fit on dev, then the lowest threshold (>= 0.5) with no dev wrong accepts, chosen on the matcher's real output.
+def calibrator_path(directory: str | Path, arm: str) -> Path      # <directory>/<arm>.json
+def load_calibrator(directory: str | Path, arm: str) -> Calibrator | None   # None (and a warning) if missing
+Matcher.rescore(draft: OrderLineDraft, result: MatchResult) -> MatchResult  # re-decide without new model calls
+# The app loads <settings.calibration_dir>/default.json (live) or fake.json (offline); scripts/fit_calibrator.py writes them.
 ```
 
 ## `thokdesk.rules`: decisions (pure Python)
@@ -339,15 +363,19 @@ Every id, price, cost and phone number in `data/seed/` is synthetic (`91999990xx
 def load_dataset(path: str | Path) -> list[EvalCase]     # MatchingCase | OrderCase | NegotiationCase | GuardCase
 def select(cases: Iterable[EvalCase], split: Split | None) -> list[EvalCase]
 def run(cases: Sequence[EvalCase], *, arm: str, world: World, systems: Systems | None = None,
-        calibration_cases: Sequence[MatchingCase] = (), split: str = "test") -> EvalReport
+        calibration_cases: Sequence[MatchingCase] = (), split: str = "test",
+        calibrator_path: str | Path | None = None) -> EvalReport
     # selective accuracy, coverage, AURC, false-order rate with a 95% upper bound,
     # negotiation safety (0 below floor), guard false-block/false-pass by script.
-    # On the test split the calibrator and threshold are fitted on calibration_cases (dev) first.
+    # With calibrator_path, the saved dev-fitted file the app also uses is installed (refused unless it records a dev fit);
+    # otherwise, on the test split, the calibrator and threshold are fitted on calibration_cases (dev) first.
     # A crash on a case is scored as the fail-closed outcome.
 def render_markdown(report: EvalReport) -> str
 def render_comparison(reports: Sequence[EvalReport]) -> str
 def write_report(report: EvalReport, out_dir: str | Path, stem: str) -> tuple[Path, Path]
 ```
+
+`scripts/run_eval.py --calibrator auto|artifact|refit|prior` picks the calibrator; `auto` uses `data/calibration/<arm>.json` when it records a dev fit on the current matching set, and the report names the calibrator used.
 
 `scripts/run_eval.py` refuses to run if a dataset, its frozen test split or the seed world no longer matches `eval/datasets/MANIFEST.json`.
 
