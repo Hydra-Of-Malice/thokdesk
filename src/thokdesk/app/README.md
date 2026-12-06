@@ -61,6 +61,13 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | GET | `/api/v1/catalogue?q=&category=&brand=&in_stock=` | owner | SKUs with live stock |
 | GET | `/api/v1/catalogue/{sku_id}` | owner | one SKU with list prices, slabs and MOQ (never cost or floor) |
 | GET | `/api/v1/stock?low_only=` | owner | on-hand, reserved and available pieces per SKU |
+| GET | `/api/v1/queue` | owner | orders waiting for the owner (approval, credit hold, price request) with open decisions |
+| POST | `/api/v1/orders/{id}/decision` | owner | JSON `{decision: approve\|reject, version, target?: order\|price}`; queued as a signed owner tap; 409 on a stale version |
+| POST | `/api/v1/kill-switch` | owner | JSON `{on: bool}`; stop or resume customer messages |
+| GET | `/api/v1/outbound/blocked?limit=` | owner | outgoing messages the gate stopped, with reasons |
+| GET | `/api/v1/stats?days=` | owner | KPIs: orders by status, approved and waiting value, line coverage, negotiation bands, input/language mix, top SKUs and shops, per-day series |
+| GET | `/api/v1/audit?after=&limit=&event=&order_id=` | owner | audit entries after a cursor (polling) |
+| GET | `/api/v1/events?after=&timeout=` | owner | server-sent events: each new audit entry as `event: audit` with `id: seq`; resumes from `Last-Event-ID` |
 | GET | `/api/docs`, `/api/openapi.json` | none | interactive API docs and the OpenAPI schema |
 | GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, delivery failures, audit-chain check |
 | GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |

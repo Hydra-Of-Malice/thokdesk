@@ -14,7 +14,14 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from thokdesk import __version__
-from thokdesk.app import routes_api, routes_chat, routes_ops, routes_owner, routes_webhook
+from thokdesk.app import (
+    routes_api,
+    routes_api_actions,
+    routes_chat,
+    routes_ops,
+    routes_owner,
+    routes_webhook,
+)
 from thokdesk.app.runtime import Runtime, build_runtime
 from thokdesk.app.security import dashboard_token, is_exposed
 from thokdesk.app.web import STATIC_DIR
@@ -86,6 +93,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_chat.router)
     app.include_router(routes_ops.router)
     app.include_router(routes_api.router)
+    app.include_router(routes_api_actions.router)
 
     @app.get("/", include_in_schema=False)
     async def index() -> RedirectResponse:
