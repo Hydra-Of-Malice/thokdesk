@@ -96,6 +96,8 @@ class Pipeline:
         self.settings = settings
         self.outbox = outbox
         self.kill_switch = settings.thokdesk_kill_switch
+        self._kill_lock = threading.Lock()
+        self._kill_touched = False
         self.secret = settings.button_hmac_secret.encode("utf-8")
         self._clock = clock or (lambda: datetime.now(tz=UTC))
         self._components: dict[str, Any] = {}
@@ -196,10 +198,17 @@ class Pipeline:
         """Build the heavy components now and restore the kill switch from the audit log."""
         _ = self.engine, self.matcher, self.keyterms
         self.gate()
-        for entry in reversed(self.store.audit_log(None)):
-            if entry_event(entry) == "kill_switch":
-                self.kill_switch = bool(entry_payload(entry).get("on")) or self.kill_switch
-                break
+        self.restore_kill_switch()
+
+    def restore_kill_switch(self) -> None:
+        """Restore the kill switch from the newest ``kill_switch`` audit entry, unless it was
+        already set in this process (a toggle during warm-up must not be overwritten)."""
+        with self._kill_lock:
+            if self._kill_touched:
+                return
+            entries = self.store.audit_since(0, limit=None, events=["kill_switch"])
+            if entries:
+                self.kill_switch = bool(entry_payload(entries[-1]).get("on")) or self.kill_switch
 
     # ------------------------------------------------------------------ identities
 
@@ -642,8 +651,10 @@ class Pipeline:
 
     def set_kill_switch(self, on: bool, *, actor: str) -> None:
         """Turn the kill switch on or off (audited; restored on restart)."""
-        self.kill_switch = on
-        self.audit("kill_switch", {"on": on, "actor": actor})
+        with self._kill_lock:
+            self._kill_touched = True
+            self.kill_switch = on
+            self.audit("kill_switch", {"on": on, "actor": actor})
 
     def verified_offers(self, order: Order | None) -> list[Offer]:
         """Counter offers on ``order`` whose signatures verify and that have not expired."""

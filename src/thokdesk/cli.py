@@ -35,6 +35,12 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument(
         "--log-level", default="info", choices=["critical", "error", "warning", "info", "debug"]
     )
+    serve.add_argument(
+        "--log-format",
+        default=os.environ.get("THOKDESK_LOG_FORMAT", "text"),
+        choices=["text", "json"],
+        help="log line format (default: $THOKDESK_LOG_FORMAT or text)",
+    )
     serve.set_defaults(handler=_serve)
 
     warm = sub.add_parser("warm-up", help="warm every configured model and print latencies")
@@ -56,7 +62,9 @@ def main(argv: list[str] | None = None) -> int:
 def _serve(args: argparse.Namespace) -> int:
     import uvicorn
 
-    logging.basicConfig(level=args.log_level.upper(), format=_LOG_FORMAT)
+    from thokdesk.app.observability import configure_logging
+
+    configure_logging(args.log_level, args.log_format)
     uvicorn.run(
         "thokdesk.app:create_app",
         factory=True,
@@ -66,6 +74,8 @@ def _serve(args: argparse.Namespace) -> int:
         log_level=args.log_level,
         proxy_headers=True,
         forwarded_allow_ips="*",
+        log_config=None,  # keep the handlers configure_logging installed
+        access_log=False,  # RequestIdMiddleware writes one access line per request
     )
     return 0
 

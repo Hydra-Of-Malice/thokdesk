@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.database import database_url
 from tests.orders.factories import Clock
 from thokdesk.orders import Store
 
@@ -20,7 +21,7 @@ def clock() -> Clock:
 @pytest.fixture
 def store(clock: Clock) -> Iterator[Store]:
     """A fresh in-memory store (``sqlite://``)."""
-    db = Store("sqlite://", clock=clock)
+    db = Store(database_url("sqlite://"), clock=clock)
     db.create_all()
     yield db
     db.close()
@@ -29,7 +30,7 @@ def store(clock: Clock) -> Iterator[Store]:
 @pytest.fixture
 def file_store(tmp_path: Path) -> Iterator[Store]:
     """A file-backed store in WAL mode, safe to share between threads."""
-    db = Store(f"sqlite:///{tmp_path / 'thokdesk.db'}")
+    db = Store(database_url(f"sqlite:///{tmp_path / 'thokdesk.db'}"))
     db.create_all()
     yield db
     db.close()

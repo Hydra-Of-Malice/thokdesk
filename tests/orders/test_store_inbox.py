@@ -53,3 +53,12 @@ def test_a_message_that_keeps_failing_is_parked(store: Store) -> None:
 def test_finishing_an_unknown_message_is_harmless(store: Store) -> None:
     store.finish_inbound("nope")
     assert store.inbox_counts() == {"pending": 0, "done": 0, "failed": 0}
+
+
+def test_hosted_postgres_urls_use_psycopg() -> None:
+    from thokdesk.orders.db import normalize_database_url
+
+    assert normalize_database_url("postgres://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
+    assert normalize_database_url("postgresql://u:p@h/db") == "postgresql+psycopg://u:p@h/db"
+    assert normalize_database_url("postgresql+psycopg://x") == "postgresql+psycopg://x"
+    assert normalize_database_url("sqlite:///./a.db") == "sqlite:///./a.db"

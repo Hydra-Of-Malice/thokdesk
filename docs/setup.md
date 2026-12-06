@@ -48,3 +48,19 @@ SIE Serverless models can take a few minutes to start cold (LightOnOCR took abou
 ## Secrets
 
 `.env` and `var/` are git-ignored. Never commit keys or real phone numbers. Use long random values for `BUTTON_HMAC_SECRET`, `OFFER_HMAC_SECRET` and `OWNER_DASHBOARD_TOKEN`.
+
+## Running the tests on PostgreSQL
+
+The store and app tests run on SQLite by default. To run them on PostgreSQL as well (CI does both):
+
+```bash
+docker run -d --name thokdesk-pg -e POSTGRES_USER=thokdesk -e POSTGRES_PASSWORD=thokdesk \
+  -e POSTGRES_DB=thokdesk -p 55439:5432 postgres:16
+uv sync --extra postgres
+THOKDESK_TEST_DATABASE_URL=postgresql+psycopg://thokdesk:thokdesk@127.0.0.1:55439/thokdesk \
+  uv run pytest tests/orders tests/app
+```
+
+## Logs
+
+`thokdesk serve --log-format json` (or `THOKDESK_LOG_FORMAT=json`, set in `render.yaml`) writes one JSON object per line. Every line written during an HTTP request carries its `request_id`, which is also returned as the `X-Request-ID` header (a caller's own `X-Request-ID` is kept). After 10 failed owner logins in 5 minutes a client address gets `429` with `Retry-After`.
