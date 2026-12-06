@@ -12,10 +12,11 @@ from collections.abc import Callable, Collection
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, exists, insert, select, update
+from sqlalchemy import Connection, exists, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from thokdesk.domain import Order, OrderStatus, StockLevel
+from thokdesk.domain.messages import InboundMessage
 from thokdesk.orders import audit
 from thokdesk.orders import stock as stock_ops
 from thokdesk.orders.db import make_engine, utc_now
@@ -28,6 +29,7 @@ from thokdesk.orders.state_machine import (
 )
 from thokdesk.orders.tables import (
     fingerprints,
+    inbox,
     metadata,
     order_versions,
     orders,
@@ -37,6 +39,8 @@ from thokdesk.orders.tables import (
 logger = logging.getLogger(__name__)
 
 _AUDIT_ATTEMPTS = 20
+MAX_INBOX_ATTEMPTS = 3
+"""A message whose processing raised this many times is parked as ``failed``."""
 
 
 class StaleOrderVersion(RuntimeError):
@@ -100,6 +104,92 @@ class Store:
             return False
         return True
 
+    # Durable inbox ---------------------------------------------------------------------------
+
+    def enqueue_inbound(self, message: InboundMessage) -> bool:
+        """Claim ``message``'s id and keep the message until it is processed, in one transaction.
+
+        True the first time; False for a webhook retry or duplicate. A message stays ``pending``
+        until :meth:`finish_inbound`, so a process that dies after acknowledging Meta can replay
+        it on restart (:meth:`pending_inbound`).
+        """
+        now = self._now()
+        try:
+            with self._engine.begin() as conn:
+                conn.execute(
+                    insert(processed_messages).values(message_id=message.message_id, created_at=now)
+                )
+                conn.execute(
+                    insert(inbox).values(
+                        message_id=message.message_id,
+                        sender_id=message.sender_id,
+                        status="pending",
+                        attempts=0,
+                        data=message.model_dump_json(),
+                        created_at=now,
+                        updated_at=now,
+                    )
+                )
+        except IntegrityError:
+            logger.info("duplicate message %s ignored", message.message_id)
+            return False
+        return True
+
+    def finish_inbound(self, message_id: str, *, error: str | None = None) -> None:
+        """Mark an inbox message ``done``, or count a failed attempt (``failed`` after
+        ``MAX_INBOX_ATTEMPTS``; otherwise it stays ``pending`` for the next replay)."""
+        with self._engine.begin() as conn:
+            row = conn.execute(
+                select(inbox.c.attempts).where(inbox.c.message_id == message_id).with_for_update()
+            ).first()
+            if row is None:
+                return
+            attempts = row.attempts + 1
+            if error is None:
+                status = "done"
+            else:
+                status = "failed" if attempts >= MAX_INBOX_ATTEMPTS else "pending"
+            conn.execute(
+                update(inbox)
+                .where(inbox.c.message_id == message_id)
+                .values(status=status, attempts=attempts, error=error, updated_at=self._now())
+            )
+
+    def pending_inbound(self, limit: int = 500) -> list[InboundMessage]:
+        """Inbox messages not yet processed, oldest first (replayed at startup)."""
+        query = (
+            select(inbox.c.data)
+            .where(inbox.c.status == "pending")
+            .order_by(inbox.c.created_at, inbox.c.message_id)
+            .limit(limit)
+        )
+        with self._engine.connect() as conn:
+            return [InboundMessage.model_validate_json(d) for d in conn.execute(query).scalars()]
+
+    def inbox_counts(self) -> dict[str, int]:
+        """Inbox messages per status (``pending``, ``done``, ``failed``)."""
+        query = select(inbox.c.status, func.count()).group_by(inbox.c.status)
+        with self._engine.connect() as conn:
+            counts = {status: int(n) for status, n in conn.execute(query)}
+        return {key: counts.get(key, 0) for key in ("pending", "done", "failed")}
+
+    def failed_inbound(self, limit: int = 20) -> list[dict[str, Any]]:
+        """Messages that failed ``MAX_INBOX_ATTEMPTS`` times, newest first, with the error."""
+        query = (
+            select(inbox.c.message_id, inbox.c.sender_id, inbox.c.error, inbox.c.updated_at)
+            .where(inbox.c.status == "failed")
+            .order_by(inbox.c.updated_at.desc())
+            .limit(limit)
+        )
+        with self._engine.connect() as conn:
+            return [dict(row._mapping) for row in conn.execute(query)]
+
+    def order_counts(self) -> dict[str, int]:
+        """Number of orders per status value."""
+        query = select(orders.c.status, func.count()).group_by(orders.c.status)
+        with self._engine.connect() as conn:
+            return {status: int(n) for status, n in conn.execute(query)}
+
     # Orders ----------------------------------------------------------------------------------
 
     def save_order(self, order: Order) -> None:
@@ -118,7 +208,8 @@ class Store:
                 if attempt:
                     raise StaleOrderVersion(order.order_id, order.version, None) from err
 
-    def _save_order(self, conn: Connection, order: Order) -> None:
+    def _save_order(self, conn: Connection, order: Order, *, strict: bool = False) -> None:
+        """Write ``order``; with ``strict`` the identical stored version is stale, not a no-op."""
         data = order.model_dump_json()
         current = conn.execute(
             select(orders.c.version, orders.c.data)
@@ -146,7 +237,7 @@ class Store:
             )
             if result.rowcount != 1:
                 raise StaleOrderVersion(order.order_id, order.version, current.version)
-        elif order.version == current.version and data == current.data:
+        elif order.version == current.version and data == current.data and not strict:
             return
         else:
             raise StaleOrderVersion(order.order_id, order.version, current.version)
@@ -246,7 +337,7 @@ class Store:
         for _ in range(_AUDIT_ATTEMPTS):
             try:
                 with self._engine.begin() as conn:
-                    self._save_order(conn, expired)
+                    self._save_order(conn, expired, strict=True)
                     released = stock_ops.reservations(conn, order.order_id)
                     stock_ops.release(conn, order.order_id)
                     audit.append_entry(

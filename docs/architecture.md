@@ -108,7 +108,7 @@ Every provider failure reaches the pipeline as a `ProviderError`. The rule is to
 
 ## Known limitations
 
-- The webhook queue is in memory. If the process crashes, messages it has already acknowledged to Meta are lost.
+- The webhook keeps each message in a durable inbox (`orders.Store.enqueue_inbound`) before it acknowledges Meta, and a restarted process replays what it did not finish. Delivery is at least once: a message that crashed half-way through the pipeline runs again, and the duplicate-order fingerprint catches a repeated order. A message that fails three times is parked as `failed` and shown in `/ops/metrics`.
 - One dashboard password; no per-user accounts.
 - WhatsApp message templates are not used, so the owner must have messaged the business number in the last 24 hours to receive approval cards.
 - Intent detection is keyword-based. The LLM proposes text spans but can't override CANCEL, PAYMENT_CLAIM or PRICE_ASK found by the rules.

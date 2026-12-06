@@ -31,6 +31,7 @@ class Job:
     message: InboundMessage
     media_bytes: bytes | None = None
     already_claimed: bool = False  # the webhook already claimed the message id in the store
+    durable: bool = False  # kept in the store's inbox until processed (replayed after a crash)
 
 
 class SenderSerialWorker:

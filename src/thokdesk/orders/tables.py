@@ -96,3 +96,17 @@ fingerprints = Table(
     UniqueConstraint("customer_id", "fingerprint", "order_id", name="uq_fingerprints_entry"),
     Index("ix_fingerprints_customer_time", "customer_id", "created_at"),
 )
+
+inbox = Table(
+    "inbox",
+    metadata,
+    Column("message_id", String(255), primary_key=True),
+    Column("sender_id", String(64), nullable=False),
+    Column("status", String(16), nullable=False, index=True),  # pending | done | failed
+    Column("attempts", Integer, nullable=False, default=0),
+    Column("data", Text, nullable=False),  # InboundMessage.model_dump_json()
+    Column("error", Text, nullable=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Index("ix_inbox_status_created", "status", "created_at"),
+)
