@@ -118,6 +118,8 @@ TEMPLATES: dict[str, str] = {
         "Yeh purana summary hai. Kripya sabse naya summary dekh kar button dabaiye."
     ),
     # Owner-approved order
+    "delivery.header": "Aapka order #{order_id} pahunch gaya hai.",
+    "dispatch.header": "Aapka order #{order_id} rawana ho gaya hai.",
     "confirm.header": "Aapka order #{order_id} pakka ho gaya hai. Dhanyavaad ji!",
 }
 

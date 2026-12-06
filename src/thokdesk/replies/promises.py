@@ -31,6 +31,8 @@ DISCOUNT = "discount"
 FREE = "free"
 GUARANTEE = "guarantee"
 CONFIRMATION = "confirmation"
+DISPATCH = "dispatch"
+DELIVERY_RECORDED = "delivery_recorded"
 PAYMENT_RECEIVED = "payment_received"
 DELIVERY = "delivery"
 
@@ -115,6 +117,16 @@ _PATTERNS: dict[str, tuple[str, ...]] = {
         r"\bbooked\b",
         r"\b(?:confirm|book|final)\s+(?:ho\s+gaya|kar\s+diya)",
         r"(?:कन्फ़र्म|कन्फर्म|बुक|फाइनल)\s+(?:हो\s+गया|कर\s+दिया)",
+    ),
+    DISPATCH: (
+        r"\b(?:has\s+been|was|is)\s+dispatched\b",
+        r"\brawana\s+ho\s+gaya\b",
+        r"रवाना\s+हो\s+गया",
+    ),
+    DELIVERY_RECORDED: (
+        r"\b(?:has\s+been|was|is)\s+delivered\b",
+        r"\bpahunch\s+gaya\b",
+        r"पहुँच\s+गया",
     ),
     PAYMENT_RECEIVED: (
         r"\bpayment\s+(?:mil\s+gay|aa\s+gay|received|ho\s+gay|credit\s+ho)",

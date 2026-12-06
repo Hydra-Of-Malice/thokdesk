@@ -51,7 +51,9 @@ from thokdesk.replies.formatting import clock_numbers
 from thokdesk.replies.promises import (
     CONFIRMATION,
     DEFAULT_SECRET_TERMS,
+    DELIVERY_RECORDED,
     DISCOUNT,
+    DISPATCH,
     find_promises,
     secret_term_pattern,
 )
@@ -174,6 +176,10 @@ def _promise_violations(
         approved.add(DISCOUNT)
     if order is not None and order.status is OrderStatus.APPROVED:
         approved.add(CONFIRMATION)
+    if order is not None and order.status is OrderStatus.DISPATCHED:
+        approved.add(DISPATCH)
+    if order is not None and order.status is OrderStatus.DELIVERED:
+        approved.add(DELIVERY_RECORDED)
     return [
         CommitmentViolation(
             kind="unapproved_promise",

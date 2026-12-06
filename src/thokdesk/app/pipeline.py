@@ -329,7 +329,9 @@ class Pipeline:
         if primary.intent is Intent.PRICE_ASK and not product_lines:
             return results + self.negotiation.follow_up(message, customer, primary, language)
         if primary.intent not in (Intent.ORDER, Intent.PRICE_ASK) or not product_lines:
-            return results + self._non_order(message, customer, primary.intent, language)
+            return results + self._non_order(
+                message, customer, primary.intent, language, summary.text
+            )
 
         order = self._new_order(message, customer, language, product_lines, reasons, disputed)
         record_readings(self.store, order, summary.alt_texts)  # whole-message disagreement only
@@ -449,7 +451,7 @@ class Pipeline:
 
     def ledger(self, customer: Customer) -> LedgerSummary:
         """The shop's credit position on the world's business date."""
-        invoices = [i for i in self.world.invoices if i.customer_id == customer.customer_id]
+        invoices = self.store.list_invoices(customer_id=customer.customer_id, status="open")
         return mod("rules").ledger_summary(customer, invoices, self.world.today)
 
     def mov_paise(self, customer: Customer) -> int | None:
@@ -531,6 +533,25 @@ class Pipeline:
         )
         return self.release(message, order=order, channel=order.channel)
 
+    def dispatch(self, order_id: str, *, expected_version: int | None = None) -> Order:
+        """Commit dispatch and report the stored state through the shop's outbound gate."""
+        with self.order_lock(order_id):
+            order = self.store.dispatch_order(order_id, expected_version=expected_version)
+            self._notify_fulfilment(order)
+            return order
+
+    def deliver(self, order_id: str, *, expected_version: int | None = None) -> Order:
+        """Commit delivery and report the stored state through the shop's outbound gate."""
+        with self.order_lock(order_id):
+            order = self.store.deliver_order(order_id, expected_version=expected_version)
+            self._notify_fulfilment(order)
+            return order
+
+    def _notify_fulfilment(self, order: Order) -> None:
+        customer = self.world.customer(order.customer_id)
+        message = mod("replies").render_fulfilment(order, to=customer.wa_id)
+        self.release(message, order=order, channel=order.channel)
+
     def owner_card(
         self, decision: Decision, remap: dict[str, str] | None = None
     ) -> list[GateResult]:
@@ -557,14 +578,22 @@ class Pipeline:
         )
 
     def _non_order(
-        self, message: InboundMessage, customer: Customer, intent: Intent, language: Language
+        self,
+        message: InboundMessage,
+        customer: Customer,
+        intent: Intent,
+        language: Language,
+        text: str,
     ) -> list[GateResult]:
         if intent is not Intent.PAYMENT_CLAIM:
             return self.notify(_NOTICE_FOR_INTENT.get(intent, "enquiry"), message, language)
-        self.audit(
-            "payment_claim",
-            {"customer_id": customer.customer_id, "reason": ReasonCode.PAYMENT_CLAIM_UNVERIFIED},
-        )
+        if not self.store.record_payment_claim(
+            customer.customer_id,
+            message.message_id,
+            text,
+            message.received_at,
+        ):
+            return []
         results = self.reason_notice(ReasonCode.PAYMENT_CLAIM_UNVERIFIED, message, language)
         return results + self.owner_note(
             f"{customer.shop_name} says a payment was made. It is unverified: match the UTR "

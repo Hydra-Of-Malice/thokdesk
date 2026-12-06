@@ -96,6 +96,8 @@ TEMPLATES: dict[str, str] = {
     ),
     "notice.stale_button": "यह पुराना सारांश है। कृपया सबसे नया सारांश देखकर बटन दबाइए।",
     # Owner-approved order
+    "delivery.header": "आपका ऑर्डर #{order_id} पहुँच गया है।",
+    "dispatch.header": "आपका ऑर्डर #{order_id} रवाना हो गया है।",
     "confirm.header": "आपका ऑर्डर #{order_id} पक्का हो गया है। धन्यवाद जी!",
 }
 

@@ -196,6 +196,7 @@ def build_runtime(
     """Wire a runtime from settings; any piece can be injected (tests, the CLI demo)."""
     world = world or load_world(settings)
     store = store if store is not None else open_store(settings, world)
+    store.initialize_ledger(world.invoices, world.customers, world.catalogue, world.today)
     if providers is None:
         arm = "fake" if settings.thokdesk_provider_mode == "fake" else "default"
         providers = mod("providers").build_providers(settings, arm=arm)
