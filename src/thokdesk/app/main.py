@@ -9,11 +9,12 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from thokdesk import __version__
-from thokdesk.app import routes_chat, routes_ops, routes_owner, routes_webhook
+from thokdesk.app import routes_api, routes_chat, routes_ops, routes_owner, routes_webhook
 from thokdesk.app.runtime import Runtime, build_runtime
 from thokdesk.app.security import dashboard_token, is_exposed
 from thokdesk.app.web import STATIC_DIR
@@ -60,8 +61,22 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
                 runtime.whatsapp.close()
 
     app = FastAPI(
-        title="ThokDesk", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None
+        title="ThokDesk",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
     )
+    origins = [o.strip() for o in settings.cors_allow_origins.split(",") if o.strip()]
+    if origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
     app.state.settings = settings
     app.state.runtime = runtime
     app.state.startup_error = startup_error
@@ -70,6 +85,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_owner.router)
     app.include_router(routes_chat.router)
     app.include_router(routes_ops.router)
+    app.include_router(routes_api.router)
 
     @app.get("/", include_in_schema=False)
     async def index() -> RedirectResponse:

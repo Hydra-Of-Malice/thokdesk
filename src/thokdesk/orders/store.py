@@ -279,12 +279,34 @@ class Store:
         )
         return self._load_orders(query)
 
-    def list_orders(self, status: OrderStatus | None = None, limit: int = 100) -> list[Order]:
-        """Orders, most recently updated first, optionally only those in ``status``."""
+    def list_orders(
+        self,
+        status: OrderStatus | None = None,
+        limit: int = 100,
+        *,
+        offset: int = 0,
+        customer_id: str | None = None,
+        statuses: Collection[OrderStatus] | None = None,
+    ) -> list[Order]:
+        """Orders, most recently updated first, optionally only those in ``status`` (or any of
+        ``statuses``) and of ``customer_id``; ``offset`` pages through the list."""
         query = select(orders.c.data).order_by(orders.c.updated_at.desc(), orders.c.order_id)
-        if status is not None:
-            query = query.where(orders.c.status == status.value)
-        return self._load_orders(query.limit(limit))
+        query = _order_filters(query, status, customer_id, statuses)
+        return self._load_orders(query.limit(limit).offset(offset))
+
+    def count_orders(
+        self,
+        status: OrderStatus | None = None,
+        *,
+        customer_id: str | None = None,
+        statuses: Collection[OrderStatus] | None = None,
+    ) -> int:
+        """How many orders :meth:`list_orders` would return with no limit."""
+        query = _order_filters(
+            select(func.count()).select_from(orders), status, customer_id, statuses
+        )
+        with self._engine.connect() as conn:
+            return int(conn.execute(query).scalar_one())
 
     def _load_orders(self, query: Any) -> list[Order]:
         with self._engine.connect() as conn:
@@ -471,6 +493,21 @@ class Store:
             ):
                 return row.order_id
         return None
+
+
+def _order_filters(
+    query: Any,
+    status: OrderStatus | None,
+    customer_id: str | None,
+    statuses: Collection[OrderStatus] | None,
+) -> Any:
+    if status is not None:
+        query = query.where(orders.c.status == status.value)
+    if statuses is not None:
+        query = query.where(orders.c.status.in_(sorted(s.value for s in statuses)))
+    if customer_id is not None:
+        query = query.where(orders.c.customer_id == customer_id)
+    return query
 
 
 def _as_utc(moment: datetime) -> datetime:

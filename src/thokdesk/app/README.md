@@ -52,11 +52,21 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | POST | `/owner/orders/{id}/reject` | owner + signed token | reject the order, or decline a price request |
 | POST | `/owner/kill-switch` | owner + signed token | stop or resume every customer-facing message |
 | GET | `/orders/{id}.json` | owner | the stored order as JSON |
+| GET | `/api/v1/meta` | owner | distributor, business date, mode, enum values, categories, areas |
+| GET | `/api/v1/orders?status=&customer_id=&limit=&offset=` | owner | order list (status may be a comma list), with total for paging |
+| GET | `/api/v1/orders/{id}` | owner | stored order JSON, display view with signed action tokens, audit trail |
+| GET | `/api/v1/orders/{id}/versions` | owner | every saved version of the order |
+| GET | `/api/v1/customers?q=&area=&overdue_only=` | owner | shops with outstanding, overdue and credit limit |
+| GET | `/api/v1/customers/{id}` | owner | profile, ledger with open invoices and headroom, usual items, recent orders |
+| GET | `/api/v1/catalogue?q=&category=&brand=&in_stock=` | owner | SKUs with live stock |
+| GET | `/api/v1/catalogue/{sku_id}` | owner | one SKU with list prices, slabs and MOQ (never cost or floor) |
+| GET | `/api/v1/stock?low_only=` | owner | on-hand, reserved and available pieces per SKU |
+| GET | `/api/docs`, `/api/openapi.json` | none | interactive API docs and the OpenAPI schema |
 | GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, delivery failures, audit-chain check |
 | GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |
 | GET | `/` | none | redirects to `/owner` |
 
-"owner" auth means HTTP Basic auth with `OWNER_DASHBOARD_TOKEN` as the password (any user name). Without a token the pages are open only on an offline install (fake providers, no WhatsApp). A server that talks to WhatsApp or paid models answers 503 until a token is set.
+"owner" auth means HTTP Basic auth with `OWNER_DASHBOARD_TOKEN` as the password (any user name), or `Authorization: Bearer <OWNER_DASHBOARD_TOKEN>` (what a frontend calling `/api/v1` sends). `CORS_ALLOW_ORIGINS` (comma-separated) lists the browser origins allowed to call the API. Money in API responses comes as `{"paise": n, "display": "₹…"}`. Without a token the pages are open only on an offline install (fake providers, no WhatsApp). A server that talks to WhatsApp or paid models answers 503 until a token is set.
 
 The dashboard's Approve and Reject buttons do not change orders themselves. Each form carries a signed button payload for the exact order version on screen. The route checks it and queues a synthetic owner tap through the same pipeline path as a WhatsApp tap. That gives CSRF protection and stale-page protection, with no second code path.
 
