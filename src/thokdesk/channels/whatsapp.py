@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from thokdesk.channels.whatsapp_client import (
+    ERR_OUTSIDE_WINDOW,
     OutsideWindowError,
     RecipientNotAllowedError,
     WhatsAppClient,
@@ -28,6 +29,7 @@ from thokdesk.domain.enums import InputKind
 from thokdesk.domain.messages import InboundMessage, MediaRef
 
 __all__ = [
+    "ERR_OUTSIDE_WINDOW",
     "DeliveryFailure",
     "OutsideWindowError",
     "RecipientNotAllowedError",

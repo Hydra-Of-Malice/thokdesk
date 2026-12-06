@@ -18,16 +18,16 @@ class RulesPolicy(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    anomaly_max_multiplier: float = Field(default=3.0, gt=1.0)
+    anomaly_max_multiplier: float = Field(default=3.0, gt=1.0, le=100.0)
     """Ask when the requested pieces exceed this multiple of the shop's largest past quantity."""
 
-    anomaly_median_multiplier: float = Field(default=5.0, gt=1.0)
+    anomaly_median_multiplier: float = Field(default=5.0, gt=1.0, le=100.0)
     """Ask when the requested pieces exceed this multiple of the shop's median past quantity."""
 
-    anomaly_min_times_ordered: int = Field(default=1, ge=1)
+    anomaly_min_times_ordered: int = Field(default=1, ge=1, le=1000)
     """History is used for anomaly checks only after the shop bought the SKU this many times."""
 
-    overdue_grace_days: int = Field(default=7, ge=0)
+    overdue_grace_days: int = Field(default=7, ge=0, le=365)
     """Hold when the oldest unpaid invoice is more than this many days past its due date.
     ``Invoice.due_on`` already includes the customer's credit days, so they are not added again."""
 

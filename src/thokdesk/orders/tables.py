@@ -176,3 +176,29 @@ payment_claims = Table(
     Column("decided_at", DateTime(timezone=True)),
     Column("note", Text),
 )
+
+replenishment_drafts = Table(
+    "replenishment_drafts",
+    metadata,
+    Column("draft_id", String(64), primary_key=True),
+    Column("status", String(32), nullable=False, index=True),
+    Column("data", Text, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("received_at", DateTime(timezone=True), nullable=True),
+)
+
+owner_settings = Table(
+    "owner_settings",
+    metadata,
+    Column("key", String(128), primary_key=True),
+    Column("data", Text, nullable=False),
+)
+
+owner_approval_deliveries = Table(
+    "owner_approval_deliveries",
+    metadata,
+    Column("message_id", String(255), primary_key=True),
+    Column("order_id", String(64), nullable=False),
+    Column("order_version", Integer, nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False, index=True),
+)

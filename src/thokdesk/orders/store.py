@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import json
 import logging
+from collections import Counter
 from collections.abc import Callable, Collection
 from datetime import UTC, date, datetime, timedelta
+from operator import or_
 from typing import Any
 
 from sqlalchemy import Connection, delete, exists, func, insert, select, update
@@ -37,9 +39,13 @@ from thokdesk.orders.tables import (
     metadata,
     order_versions,
     orders,
+    owner_approval_deliveries,
+    owner_settings,
     processed_messages,
+    replenishment_drafts,
 )
 from thokdesk.orders.tables import stock as stock_table
+from thokdesk.replenishment import DraftPurchaseOrder, POStateError, POStatus
 
 logger = logging.getLogger(__name__)
 
@@ -139,6 +145,55 @@ class Store:
             logger.info("duplicate message %s ignored", message.message_id)
             return False
         return True
+
+    def latest_whatsapp_inbound(self, sender_id: str, *, since: datetime) -> datetime | None:
+        """The latest WhatsApp message timestamp for a sender within the supplied window."""
+        query = select(inbox.c.data).where(
+            inbox.c.sender_id == sender_id, inbox.c.created_at >= since
+        )
+        with self._engine.connect() as conn:
+            messages = (
+                InboundMessage.model_validate_json(raw) for raw in conn.execute(query).scalars()
+            )
+            return max(
+                (
+                    _as_utc(message.received_at)
+                    for message in messages
+                    if message.channel == "whatsapp" and _as_utc(message.received_at) >= since
+                ),
+                default=None,
+            )
+
+    def track_owner_approval_delivery(
+        self, message_id: str, order_id: str, order_version: int, *, ttl: timedelta
+    ) -> None:
+        """Correlate a free-form owner card with a possible failed Meta delivery status."""
+        table = owner_approval_deliveries
+        now = self._now()
+        with self._engine.begin() as conn:
+            conn.execute(delete(table).where(table.c.expires_at <= now))
+            conn.execute(
+                insert(table).values(
+                    message_id=message_id,
+                    order_id=order_id,
+                    order_version=order_version,
+                    expires_at=now + ttl,
+                )
+            )
+
+    def take_owner_approval_delivery(self, message_id: str) -> tuple[str, int] | None:
+        """Claim an owner-card delivery correlation once, even across webhook retries."""
+        table = owner_approval_deliveries
+        key = table.c.message_id == message_id
+        with self._engine.begin() as conn:
+            row = conn.execute(
+                select(table.c.order_id, table.c.order_version).where(
+                    key, table.c.expires_at > self._now()
+                )
+            ).one_or_none()
+            if row is None or conn.execute(delete(table).where(key)).rowcount != 1:
+                return None
+            return row.order_id, row.order_version
 
     def finish_inbound(self, message_id: str, *, error: str | None = None) -> None:
         """Mark an inbox message ``done``, or count a failed attempt (``failed`` after
@@ -575,9 +630,15 @@ class Store:
             ).all()
             for data in missing:
                 order = Order.model_validate_json(data)
-                ledger.issue_invoice(
-                    conn, order, by_customer[order.customer_id], catalogue, today, at
-                )
+                customer = by_customer.get(order.customer_id)
+                if customer is None:
+                    logger.warning(
+                        "no invoice backfill for %s: customer %s is not in the seed",
+                        order.order_id,
+                        order.customer_id,
+                    )
+                    continue
+                ledger.issue_invoice(conn, order, customer, catalogue, today, at)
 
         self._write_change(initialize)
 
@@ -636,6 +697,208 @@ class Store:
         return self._write_change(
             lambda conn: ledger.resolve_claim(conn, claim_id, self._now(), note=note)
         )
+
+    # Replenishment ---------------------------------------------------------------------------
+
+    def save_replenishment_draft(self, draft: DraftPurchaseOrder) -> None:
+        """Save a new PO proposal and audit its creation in the same transaction."""
+        if draft.status not in (POStatus.DRAFT, POStatus.AWAITING_APPROVAL):
+            raise POStateError("a new PO must start as a draft")
+        with self._engine.begin() as conn:
+            now = self._now()
+            conn.execute(
+                insert(replenishment_drafts).values(
+                    draft_id=draft.po_draft_id,
+                    status=draft.status,
+                    data=draft.model_dump_json(),
+                    created_at=now,
+                )
+            )
+            audit.append_transaction_entry(
+                conn,
+                "replenishment_created",
+                {
+                    "status": draft.status,
+                    "supplier_id": draft.supplier_id,
+                    "cases": draft.total_cases,
+                },
+                draft.po_draft_id,
+                now,
+            )
+
+    def get_replenishment_draft(
+        self, draft_id: str
+    ) -> tuple[DraftPurchaseOrder, datetime | None] | None:
+        """Load a draft and its receipt timestamp, if it exists."""
+        with self._engine.connect() as conn:
+            return self._get_replenishment_draft(conn, draft_id)
+
+    def _get_replenishment_draft(
+        self, conn: Connection, draft_id: str
+    ) -> tuple[DraftPurchaseOrder, datetime | None] | None:
+        table = replenishment_drafts
+        row = conn.execute(
+            select(table.c.data, table.c.received_at).where(table.c.draft_id == draft_id)
+        ).one_or_none()
+        if row is None:
+            return None
+        return DraftPurchaseOrder.model_validate_json(row.data), (
+            _as_utc(row.received_at) if row.received_at is not None else None
+        )
+
+    def list_replenishment_drafts(
+        self, limit: int, offset: int
+    ) -> tuple[list[tuple[DraftPurchaseOrder, datetime | None]], int]:
+        """List saved drafts, newest first, and return the total for pagination."""
+        table = replenishment_drafts
+        query = (
+            select(table.c.data, table.c.received_at)
+            .order_by(table.c.created_at.desc(), table.c.draft_id)
+            .limit(limit)
+            .offset(offset)
+        )
+        with self._engine.connect() as conn:
+            total = conn.execute(select(func.count()).select_from(table)).scalar_one()
+            items = [
+                (
+                    DraftPurchaseOrder.model_validate_json(data),
+                    _as_utc(received_at) if received_at is not None else None,
+                )
+                for data, received_at in conn.execute(query)
+            ]
+        return items, total
+
+    def replenishment_on_order(self) -> dict[str, int]:
+        """Pieces on approved POs that have yet to be received."""
+        table = replenishment_drafts
+        with self._engine.connect() as conn:
+            data = conn.execute(
+                select(table.c.data).where(
+                    table.c.status == POStatus.APPROVED, table.c.received_at.is_(None)
+                )
+            ).scalars()
+            pieces: Counter[str] = Counter()
+            for raw in data:
+                for line in DraftPurchaseOrder.model_validate_json(raw).lines:
+                    pieces[line.sku_id] += line.pieces
+        return dict(pieces)
+
+    def decide_replenishment_draft(
+        self, draft_id: str, *, approve: bool, actor: str, note: str | None = None
+    ) -> DraftPurchaseOrder | None:
+        """Apply the module's approval rules and audit the decision atomically."""
+        table = replenishment_drafts
+        with self._engine.begin() as conn:
+            record = self._get_replenishment_draft(conn, draft_id)
+            if record is None:
+                return None
+            draft, _ = record
+            now = self._now()
+            decide = draft.approve if approve else draft.reject
+            decided = decide(actor, at=now, note=note)
+            result = conn.execute(
+                update(table)
+                .where(table.c.draft_id == draft_id, table.c.status == draft.status)
+                .values(status=decided.status, data=decided.model_dump_json())
+            )
+            if result.rowcount != 1:
+                raise POStateError("the draft was already decided")
+            audit.append_transaction_entry(
+                conn,
+                "replenishment_approved" if approve else "replenishment_rejected",
+                {"old": draft.status, "new": decided.status, "actor": actor, "note": note},
+                draft_id,
+                now,
+            )
+            return decided
+
+    def receive_replenishment_draft(
+        self, draft_id: str, *, actor: str
+    ) -> tuple[DraftPurchaseOrder, datetime] | None:
+        """Receive all approved lines once, atomically posting stock and the receipt audit."""
+        table = replenishment_drafts
+        now = self._now()
+        with self._engine.begin() as conn:
+            result = conn.execute(
+                update(table)
+                .where(
+                    table.c.draft_id == draft_id,
+                    table.c.status == POStatus.APPROVED,
+                    table.c.received_at.is_(None),
+                )
+                .values(received_at=now)
+            )
+            record = self._get_replenishment_draft(conn, draft_id)
+            if record is None:
+                return None
+            draft, received_at = record
+            if draft.status is not POStatus.APPROVED:
+                raise POStateError("only an approved PO can be received")
+            if result.rowcount == 0 and received_at is not None:
+                return draft, received_at
+            pieces: Counter[str] = Counter()
+            for line in draft.lines:
+                pieces[line.sku_id] += line.pieces
+            stock_ops.add_received(conn, dict(pieces))
+            audit.append_transaction_entry(
+                conn,
+                "replenishment_received",
+                {"actor": actor, "pieces": dict(pieces)},
+                draft_id,
+                now,
+            )
+            return draft, now
+
+    # Owner settings --------------------------------------------------------------------------
+
+    def settings_snapshot(self) -> dict[str, dict[str, Any]]:
+        """Read the saved key-value overrides for startup."""
+        with self._engine.connect() as conn:
+            return {key: json.loads(data) for key, data in conn.execute(select(owner_settings))}
+
+    def update_setting(
+        self,
+        key: str,
+        default: dict[str, Any],
+        changes: dict[str, Any],
+        *,
+        merge: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]] = or_,
+    ) -> dict[str, Any]:
+        """Save only overrides, auditing the effective values before and after the change."""
+        table = owner_settings
+        row = table.c.key == key
+        for attempt in range(2):
+            try:
+                with self._engine.begin() as conn:
+                    if conn.dialect.name == "sqlite":
+                        # Get the write lock before reading on SQLite.
+                        conn.execute(update(table).where(row).values(data=table.c.data))
+                    stored = conn.execute(
+                        select(table.c.data).where(row).with_for_update()
+                    ).scalar_one_or_none()
+                    previous = json.loads(stored) if stored is not None else {}
+                    overrides = merge(previous, changes)
+                    old, new = merge(default, previous), merge(default, overrides)
+                    if overrides == previous:
+                        return new
+                    data = audit.canonical_json(overrides)
+                    if stored is None:
+                        conn.execute(insert(table).values(key=key, data=data))
+                    else:
+                        conn.execute(update(table).where(row).values(data=data))
+                    audit.append_transaction_entry(
+                        conn,
+                        "owner_setting_changed",
+                        {"key": key, "old": old, "new": new},
+                        None,
+                        self._now(),
+                    )
+                    return new
+            except IntegrityError:
+                if attempt:
+                    raise
+                # A PostgreSQL writer may have inserted the first value for this key.
+        raise AssertionError("setting update attempts exhausted")
 
     # Stock -----------------------------------------------------------------------------------
 

@@ -107,6 +107,22 @@ class WhatsAppClient:
             self.send_audio(message.to, Path(message.audio_path).read_bytes())
         return message_id
 
+    def send_template(
+        self, to: str, name: str, language: str, components: Sequence[dict[str, Any]]
+    ) -> str:
+        """Send a registered Meta template and return its WhatsApp message id."""
+        return self._post_message(
+            to,
+            {
+                "type": "template",
+                "template": {
+                    "name": name,
+                    "language": {"code": language},
+                    "components": list(components),
+                },
+            },
+        )
+
     def send_text(self, to: str, text: str) -> str:
         """Send plain text, split into several messages if it exceeds 4,096 characters.
 

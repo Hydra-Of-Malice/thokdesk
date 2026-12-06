@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic_core import to_jsonable_python
 from sqlalchemy import Connection, insert, select
+from sqlalchemy.exc import IntegrityError
 
 from thokdesk.orders.tables import audit_log
 
@@ -64,6 +65,19 @@ def append_entry(
         )
     )
     return digest
+
+
+def append_transaction_entry(
+    conn: Connection, event: str, payload: Mapping[str, Any], order_id: str | None, at: datetime
+) -> str:
+    """Audit a pending write, retrying a contested chain head without replaying the write."""
+    for _ in range(20):
+        try:
+            with conn.begin_nested():
+                return append_entry(conn, event, payload, order_id, at)
+        except IntegrityError:  # another PostgreSQL transaction extended the chain first
+            continue
+    raise RuntimeError("could not append to the audit log: too much contention")
 
 
 def read_entries(

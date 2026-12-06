@@ -87,6 +87,15 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | GET | `/api/v1/insights/dormant?days=` | owner | previous buyers dormant at least this many days (default 30), with usual items |
 | GET | `/api/v1/insights/share?by=brand\|category&area=` | owner | sales value share by brand or category, for one area or all areas |
 | POST | `/api/v1/insights/resync` | owner | rebuild from seed history and approved orders |
+| POST | `/api/v1/replenishment/drafts` | owner | forecast and save one supplier's draft PO, including held lines and reasons |
+| GET | `/api/v1/replenishment/drafts?limit=&offset=` | owner | saved drafts and receipt timestamps |
+| GET | `/api/v1/replenishment/drafts/{id}` | owner | one draft with its audit trail |
+| POST | `/api/v1/replenishment/drafts/{id}/approve` | owner | approve an orderable draft |
+| POST | `/api/v1/replenishment/drafts/{id}/reject` | owner | reject an undecided draft |
+| POST | `/api/v1/replenishment/drafts/{id}/receive` | owner | receive the full approved quantity into stock |
+| GET, PUT | `/api/v1/settings/pricing-policy` | owner | read or update agent band, negotiation rounds, offer validity and MOV |
+| GET, PUT | `/api/v1/settings/rules-policy` | owner | read or update order decision thresholds |
+| PUT | `/api/v1/customers/{id}/credit` | owner | update the shop's credit limit and days |
 | GET | `/api/docs`, `/api/openapi.json` | none | interactive API docs and the OpenAPI schema |
 | GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, delivery failures, audit-chain check |
 | GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |
@@ -97,6 +106,17 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 The dashboard's Approve and Reject buttons do not change orders themselves. Each form carries a signed button payload for the exact order version on screen. The route checks it and queues a synthetic owner tap through the same pipeline path as a WhatsApp tap. That gives CSRF protection and stale-page protection, with no second code path.
 
 The fulfilment routes take a JSON object. Send `{}` or include an integer `expected_version` from the order API. Payments take `customer_id`, integer `amount_paise`, `mode` (`cash`, `upi`, `cheque` or `neft`), an optional `reference` and `received_on` (YYYY-MM-DD). Claim confirmation uses the same receipt fields and takes the shop from the claim. The rejection body takes an optional `note`. Stale order versions, invalid transitions, resolved claims and duplicate payment references for the same shop and mode return HTTP 409. Use a stable reference when retrying a receipt. Opening invoices expose their balance and dates with empty lines and null GST totals because the seed provides only opening balances.
+### Replenishment requests
+
+Create a draft with a `terms` array containing each SKU's `sku_id`, `supplier_id`, `lead_time_days`, `case_pack`, and `price_per_case_paise`. Use one supplier per request. Terms also accept `moq_cases`, `shelf_life_days`, `new_launch`, and `discontinued`. Optional `cash_budget_paise` caps the draft, and optional `trigger_order_id` identifies an approved sales order whose shortfall should count as backorders. The forecast uses available stock, approved but unreceived POs, and the last 56 days of approved sales, with seed purchase history as the planner's fallback.
+
+Approve and reject accept an optional `{"note": "..."}`. Approval records the owner's decision. Call receive with no body after verifying delivery of every approved line. Receive adds the approved pieces to on-hand stock in one transaction, and a retry returns the original receipt timestamp.
+
+### Owner settings requests
+
+Send the fields to change in a pricing or rules PUT. Pricing accepts `agent_band_bp`, `max_negotiation_rounds`, `offer_validity_hours`, and `mov_paise_by_tier` (for example, `{"retailer": 300000}`). Responses show the effective policy with formatted amounts under `mov_by_tier`. A credit PUT takes both `credit_limit_paise` and `credit_days`. Existing invoices keep their recorded due dates.
+
+Changes are audited with the previous and new values, applied to subsequent pipeline messages, and loaded from the database on restart.
 
 ## Pipeline
 

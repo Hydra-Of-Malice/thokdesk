@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     whatsapp_verify_token: str = "change-me"
     whatsapp_app_secret: str = ""
     whatsapp_graph_version: str = "v23.0"
+    whatsapp_owner_template: str = ""
+    whatsapp_owner_template_lang: str = "en"
     owner_wa_id: str = ""
 
     # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.

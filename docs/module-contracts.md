@@ -330,6 +330,7 @@ def delivery_failures(payload: dict) -> list[DeliveryFailure]                   
 class WhatsAppClient:
     def __init__(self, access_token: str, phone_number_id: str, *, graph_version: str = "v23.0", ...)
     def send(self, message: OutboundMessage) -> str                                    # text or interactive buttons (≤3, titles ≤20)
+    def send_template(self, to: str, name: str, language: str, components: Sequence[dict]) -> str
     def send_audio(self, to: str, audio: bytes, *, mime_type: str = "audio/ogg") -> str
     def download_media(self, media_id: str) -> tuple[bytes, str]                       # immediately; URLs expire in 5 minutes
     def mark_read(self, message_id: str, *, typing: bool = False) -> None

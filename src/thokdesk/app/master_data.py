@@ -1,24 +1,25 @@
 """Owner-maintained master data on top of the seed world: new shops, shop edits and taught
 phrases ("laal wala" means this SKU for this shop).
 
-Changes are stored in the ``master_records`` table (audited there) and applied to the running
-``World`` in place, so the next message from that shop already sees them. At startup
-:func:`apply_overlay` re-applies every stored record over the freshly loaded seed.
-
-The world's lists are replaced, never mutated element by element, so a pipeline thread that is
-reading ``world.customers`` sees either the old list or the new one.
+Changes are stored in the ``master_records`` table (audited there) and published to the running
+pipeline as a new ``World`` snapshot (``Pipeline.refresh_policies``), so the next message from
+that shop already sees them while a message in flight keeps the snapshot it started with. At
+startup :meth:`MasterData.apply_overlay` re-applies every stored record over the seed. All
+publishing happens under ``Pipeline.policy_lock``, shared with the owner settings.
 """
 
 from __future__ import annotations
 
 import re
-import threading
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from thokdesk.domain.customers import Customer, CustomerHistory
 from thokdesk.domain.enums import CustomerTier, Language, SenderTier
 from thokdesk.domain.world import World
 from thokdesk.parsing import normalize
+
+if TYPE_CHECKING:
+    from thokdesk.app.pipeline import Pipeline
 
 CUSTOMER = "customer"
 ALIAS = "alias"
@@ -33,17 +34,31 @@ class MasterDataError(ValueError):
 class MasterData:
     """Applies and persists owner edits to customers and shop phrases."""
 
-    def __init__(self, world: World, store: Any, *, owner_wa_id: str = "") -> None:
-        """Bind to the live ``world`` and the ``store`` that keeps the records."""
-        self.world = world
+    def __init__(self, pipeline: Pipeline, store: Any, *, owner_wa_id: str = "") -> None:
+        """Publish through ``pipeline``; keep the records in ``store``."""
+        self.pipeline = pipeline
         self.store = store
         self.owner_wa_id = owner_wa_id
-        self._lock = threading.Lock()
+        self._lock = pipeline.policy_lock
+
+    @property
+    def world(self) -> World:
+        """The latest published world."""
+        return self.pipeline.world
+
+    def _publish(self, **update: Any) -> None:
+        self.pipeline.refresh_policies(
+            self.world.model_copy(update=update), self.pipeline.rules_policy
+        )
 
     # ----------------------------------------------------------------- startup
 
     def apply_overlay(self) -> int:
         """Apply every stored record to the world; returns how many were applied."""
+        with self._lock:
+            return self._apply_overlay()
+
+    def _apply_overlay(self) -> int:
         customers = self.store.master(CUSTOMER)
         for data in customers.values():
             self._put_customer(Customer.model_validate(data))
@@ -116,15 +131,9 @@ class MasterData:
     def _save_customer(
         self, customer: Customer, event: str, actor: str, *, before: Customer | None
     ) -> None:
-        changed = (
-            sorted(
-                k
-                for k, v in customer.model_dump(mode="json").items()
-                if before is None or before.model_dump(mode="json").get(k) != v
-            )
-            if before is not None
-            else None
-        )
+        after = customer.model_dump(mode="json")
+        prior = before.model_dump(mode="json") if before is not None else {}
+        changed = sorted(k for k, v in after.items() if prior.get(k) != v) if before else None
         self.store.put_master(
             CUSTOMER,
             customer.customer_id,
@@ -134,13 +143,15 @@ class MasterData:
                 "customer_id": customer.customer_id,
                 "actor": actor,
                 "changed": changed,
+                "old": {k: prior[k] for k in changed} if changed else None,
+                "new": {k: after[k] for k in changed} if changed else None,
             },
         )
         self._put_customer(customer)
 
     def _put_customer(self, customer: Customer) -> None:
         others = [c for c in self.world.customers if c.customer_id != customer.customer_id]
-        self.world.customers = [*others, customer]
+        self._publish(customers=[*others, customer])
 
     def _customer(self, customer_id: str) -> Customer:
         found = next((c for c in self.world.customers if c.customer_id == customer_id), None)
@@ -221,4 +232,4 @@ class MasterData:
 
     def _put_history(self, history: CustomerHistory) -> None:
         others = [h for h in self.world.histories if h.customer_id != history.customer_id]
-        self.world.histories = [*others, history]
+        self._publish(histories=[*others, history])

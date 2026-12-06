@@ -19,6 +19,8 @@ import logging
 import threading
 from collections import defaultdict
 from collections.abc import Callable
+from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
@@ -55,7 +57,9 @@ from thokdesk.domain.orders import (
 from thokdesk.domain.pricing import Offer
 from thokdesk.domain.world import World
 from thokdesk.parsing.text import normalize
+from thokdesk.pricing import PriceEngine
 from thokdesk.providers.base import ProviderSet
+from thokdesk.rules.policy import RulesPolicy
 
 log = logging.getLogger(__name__)
 
@@ -77,6 +81,13 @@ def hash_id(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()[:12]
 
 
+@dataclass(slots=True)
+class _PolicyState:
+    world: World
+    rules: RulesPolicy
+    engine: PriceEngine | None = None
+
+
 class Pipeline:
     """Process one inbound message end to end and return the outbound gate results."""
 
@@ -90,7 +101,6 @@ class Pipeline:
         outbox: Outbox | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
-        self.world = world
         self.store = store
         self.providers = providers
         self.settings = settings
@@ -101,6 +111,13 @@ class Pipeline:
         self._kill_touched = False
         self.secret = settings.button_hmac_secret.encode("utf-8")
         self._clock = clock or (lambda: datetime.now(tz=UTC))
+        self._policy = _PolicyState(world, RulesPolicy())
+        # Held by everything that publishes a new world (owner settings, master data), so two
+        # owner edits never publish from the same stale copy.
+        self.policy_lock = threading.RLock()
+        self._active_policy: ContextVar[_PolicyState | None] = ContextVar(
+            "active_policy", default=None
+        )
         self._components: dict[str, Any] = {}
         self._components_lock = threading.RLock()
         self._stock_lock = threading.Lock()
@@ -121,18 +138,43 @@ class Pipeline:
                 self._components[name] = factory()
             return self._components[name]
 
-    @property
-    def engine(self) -> Any:
-        """The deterministic ``pricing.PriceEngine`` (built once, sharing the pipeline clock)."""
-        return self._component(
-            "engine",
-            lambda: mod("pricing").PriceEngine(
-                self.world.price_book,
-                self.world.catalogue,
-                offer_secret=self.settings.offer_hmac_secret.encode("utf-8"),
-                now=self.now,
-            ),
+    def _price_engine(self, world: World) -> PriceEngine:
+        return PriceEngine(
+            world.price_book,
+            world.catalogue,
+            offer_secret=self.settings.offer_hmac_secret.encode("utf-8"),
+            now=self.now,
         )
+
+    @property
+    def world(self) -> World:
+        """The world for the current message, or the latest one outside message handling."""
+        return (self._active_policy.get() or self._policy).world
+
+    @property
+    def engine(self) -> PriceEngine:
+        """The deterministic price engine for the current policy snapshot."""
+        state = self._active_policy.get() or self._policy
+        with self._components_lock:
+            if state.engine is None:
+                state.engine = self._price_engine(state.world)
+            return state.engine
+
+    @property
+    def rules_policy(self) -> RulesPolicy:
+        """The decision thresholds for the current policy snapshot."""
+        return (self._active_policy.get() or self._policy).rules
+
+    def refresh_policies(self, world: World, rules: RulesPolicy) -> None:
+        """Publish owner policy changes for new messages in one snapshot."""
+        with self._components_lock:
+            engine = (
+                self._policy.engine if world.price_book is self._policy.world.price_book else None
+            )
+            self._policy = _PolicyState(world, rules, engine)
+
+    def _verify_offer(self, offer: Offer) -> bool:
+        return self.engine.verify_offer(offer)
 
     @property
     def matcher(self) -> Any:
@@ -167,7 +209,7 @@ class Pipeline:
         def build() -> Any:
             replies = mod("replies")
             checker = replies.CommitmentChecker(
-                self.world.catalogue, verify_offer=self.engine.verify_offer
+                self.world.catalogue, verify_offer=self._verify_offer
             )
             return replies.OutboundGate(checker, self.providers.guard, kill_switch=kill)
 
@@ -256,6 +298,7 @@ class Pipeline:
             )
             return []
         self.audit("inbound", inbound_payload(message))
+        policy = self._active_policy.set(self._policy)
         try:
             return self._route(message, media_bytes)
         except Exception as exc:
@@ -271,6 +314,8 @@ class Pipeline:
                     channel=message.channel,
                 )
             return self.notify("fallback", message, self.language_of(message))
+        finally:
+            self._active_policy.reset(policy)
 
     def _route(self, message: InboundMessage, media_bytes: bytes | None) -> list[GateResult]:
         if self.is_owner(message.sender_id):
@@ -491,7 +536,9 @@ class Pipeline:
                 today=self.world.today,
                 **facts,
             )
-            decision = rules.decide(order, context, self.engine, catalogue)
+            decision = rules.decide(
+                order, context, self.engine, catalogue, policy=self.rules_policy
+            )
             target = mod("orders").status_for_action(decision.action)
             moved = self.move(decision.order, target)
             if moved.status is OrderStatus.AWAITING_CUSTOMER_CONFIRMATION:
@@ -829,13 +876,15 @@ class Pipeline:
             order_id=order_id,
         )
         if result.released:
-            self._deliver(message, channel, order_id)
+            self._deliver(message, channel, order_id, owner=owner)
 
-    def _deliver(self, message: OutboundMessage, channel: str, order_id: str | None) -> None:
+    def _deliver(
+        self, message: OutboundMessage, channel: str, order_id: str | None, *, owner: bool
+    ) -> None:
         if self.outbox is None:
             return
         try:
-            self.outbox.send(message, channel)
+            self.outbox.send(message, channel, now=self.now(), owner=owner)
         except Exception as exc:
             log.warning("delivery to %s failed: %s", channel, exc)
             self.audit(
