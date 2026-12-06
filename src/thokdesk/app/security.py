@@ -27,16 +27,32 @@ KILL_SWITCH_SUBJECT = "kill-switch"
 MAX_FAILED_LOGINS = 10
 """Failed owner logins allowed per client address inside ``FAILED_LOGIN_WINDOW_S``."""
 FAILED_LOGIN_WINDOW_S = 300.0
+MAX_FAILED_LOGINS_ALL = 100
+"""Failed owner logins allowed from all addresses together inside the window."""
+MAX_TRACKED_CLIENTS = 10_000
 
 
 class LoginThrottle:
     """Counts failed logins per client address in a sliding window (in memory, per process)."""
 
-    def __init__(self, limit: int = MAX_FAILED_LOGINS, window_s: float = FAILED_LOGIN_WINDOW_S):
-        """``limit`` failures per ``window_s`` seconds before :meth:`blocked` is True."""
+    def __init__(
+        self,
+        limit: int = MAX_FAILED_LOGINS,
+        window_s: float = FAILED_LOGIN_WINDOW_S,
+        *,
+        global_limit: int = MAX_FAILED_LOGINS_ALL,
+        max_clients: int = MAX_TRACKED_CLIENTS,
+    ):
+        """``limit`` failures per client and ``global_limit`` failures from all clients per
+        ``window_s`` seconds before :meth:`blocked` is True. The global cap still holds when an
+        attacker rotates addresses (or forges ``X-Forwarded-For``). At most ``max_clients``
+        addresses are tracked; the stalest are dropped first, so memory stays bounded."""
         self.limit = limit
         self.window_s = window_s
+        self.global_limit = global_limit
+        self.max_clients = max_clients
         self._failures: dict[str, deque[float]] = {}
+        self._all: deque[float] = deque()
         self._lock = threading.Lock()
 
     def _recent(self, client: str, now: float) -> deque[float]:
@@ -45,10 +61,20 @@ class LoginThrottle:
             times.popleft()
         return times
 
+    def _prune_all(self, now: float) -> None:
+        while self._all and now - self._all[0] > self.window_s:
+            self._all.popleft()
+
     def blocked(self, client: str) -> float:
         """Seconds until ``client`` may try again (0 when not blocked)."""
         now = time.monotonic()
         with self._lock:
+            self._prune_all(now)
+            if len(self._all) >= self.global_limit:
+                return max(1.0, self.window_s - (now - self._all[0]))
+            times = self._failures.get(client)
+            if times is None:
+                return 0.0
             times = self._recent(client, now)
             if len(times) < self.limit:
                 return 0.0
@@ -58,7 +84,12 @@ class LoginThrottle:
         """Record one failed login from ``client``."""
         now = time.monotonic()
         with self._lock:
+            self._prune_all(now)
+            self._all.append(now)
             self._recent(client, now).append(now)
+            self._failures[client] = self._failures.pop(client)  # newest last
+            while len(self._failures) > self.max_clients:
+                self._failures.pop(next(iter(self._failures)))
 
     def succeed(self, client: str) -> None:
         """Forget ``client``'s failures after a good login."""

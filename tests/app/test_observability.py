@@ -64,3 +64,24 @@ def test_repeated_bad_logins_get_429(runtime: Runtime, tmp_path: Any) -> None:
         blocked = web.get("/api/v1/meta", headers={"Authorization": "Bearer right"})
         assert blocked.status_code == 429
         assert int(blocked.headers["retry-after"]) >= 1
+
+
+def test_global_cap_holds_when_addresses_rotate() -> None:
+    throttle = LoginThrottle(limit=5, window_s=60, global_limit=3)
+    for i in range(3):
+        throttle.fail(f"10.0.0.{i}")
+    assert throttle.blocked("10.9.9.9") > 0  # a fresh address is still refused
+
+
+def test_tracked_clients_are_bounded() -> None:
+    throttle = LoginThrottle(limit=5, window_s=60, global_limit=10**6, max_clients=50)
+    for i in range(500):
+        throttle.fail(f"10.{i // 256}.{i % 256}.1")
+    assert len(throttle._failures) == 50
+
+
+def test_log_paths_cannot_forge_lines() -> None:
+    from thokdesk.app.observability import safe_for_log
+
+    assert safe_for_log("/a\nFAKE 200") == "/a\\x0aFAKE 200"
+    assert safe_for_log("x" * 400).endswith("...")

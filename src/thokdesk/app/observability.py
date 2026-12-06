@@ -26,6 +26,14 @@ request_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
 _ACCESS = logging.getLogger("thokdesk.access")
 _VALID_ID = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _QUIET_PATHS = frozenset({"/health"})
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def safe_for_log(text: str, limit: int = 300) -> str:
+    """``text`` with control characters (newlines included) escaped and length capped, so a
+    crafted URL cannot forge extra log lines."""
+    escaped = _CONTROL.sub(lambda m: f"\\x{ord(m.group()):02x}", text)
+    return escaped if len(escaped) <= limit else escaped[:limit] + "..."
 
 
 class RequestIdFilter(logging.Filter):
@@ -104,7 +112,7 @@ class RequestIdMiddleware:
         try:
             await self.app(scope, receive, send_with_id)
         finally:
-            path = scope.get("path", "")
+            path = safe_for_log(scope.get("path", ""))
             if path not in _QUIET_PATHS:
                 _ACCESS.info(
                     "%s %s %s %.1fms",

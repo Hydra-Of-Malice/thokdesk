@@ -7,12 +7,13 @@ Every public method runs in its own transaction.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable, Collection
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, exists, func, insert, select, update
+from sqlalchemy import Connection, delete, exists, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from thokdesk.domain import Order, OrderStatus, StockLevel
@@ -31,11 +32,13 @@ from thokdesk.orders.tables import (
     audit_log,
     fingerprints,
     inbox,
+    master_records,
     metadata,
     order_versions,
     orders,
     processed_messages,
 )
+from thokdesk.orders.tables import stock as stock_table
 
 logger = logging.getLogger(__name__)
 
@@ -377,7 +380,131 @@ class Store:
                 continue
         raise RuntimeError(f"could not expire order {order.order_id}: too much contention")
 
+    # Owner-maintained master data -----------------------------------------------------------
+
+    def put_master(
+        self,
+        kind: str,
+        key: str,
+        data: dict[str, Any],
+        *,
+        audit_event: str,
+        audit_payload: dict[str, Any],
+    ) -> None:
+        """Insert or replace one master record and audit the change, in one transaction."""
+        now = self._now()
+        values = {"data": json.dumps(data, ensure_ascii=False, sort_keys=True), "updated_at": now}
+        for _ in range(_AUDIT_ATTEMPTS):
+            try:
+                with self._engine.begin() as conn:
+                    result = conn.execute(
+                        update(master_records)
+                        .where(master_records.c.kind == kind, master_records.c.key == key)
+                        .values(**values)
+                    )
+                    if result.rowcount == 0:
+                        conn.execute(insert(master_records).values(kind=kind, key=key, **values))
+                    audit.append_entry(conn, audit_event, audit_payload, None, now)
+                return
+            except IntegrityError:  # the audit head moved, or a concurrent insert of the key
+                continue
+        raise RuntimeError(f"could not save {kind} {key}: too much contention")
+
+    def delete_master(
+        self, kind: str, key: str, *, audit_event: str, audit_payload: dict[str, Any]
+    ) -> bool:
+        """Delete one master record (audited). False if it did not exist."""
+        now = self._now()
+        for _ in range(_AUDIT_ATTEMPTS):
+            try:
+                with self._engine.begin() as conn:
+                    result = conn.execute(
+                        delete(master_records).where(
+                            master_records.c.kind == kind, master_records.c.key == key
+                        )
+                    )
+                    if result.rowcount == 0:
+                        return False
+                    audit.append_entry(conn, audit_event, audit_payload, None, now)
+                return True
+            except IntegrityError:
+                continue
+        raise RuntimeError(f"could not delete {kind} {key}: too much contention")
+
+    def master(self, kind: str) -> dict[str, dict[str, Any]]:
+        """All master records of ``kind``, keyed by their key."""
+        query = select(master_records.c.key, master_records.c.data).where(
+            master_records.c.kind == kind
+        )
+        with self._engine.connect() as conn:
+            return {row.key: json.loads(row.data) for row in conn.execute(query)}
+
     # Stock -----------------------------------------------------------------------------------
+
+    def adjust_stock(
+        self,
+        sku_id: str,
+        *,
+        delta_pieces: int | None = None,
+        set_on_hand: int | None = None,
+        reason: str,
+        actor: str,
+    ) -> StockLevel:
+        """Change one SKU's on-hand pieces by ``delta_pieces`` or to ``set_on_hand`` (exactly
+        one), with a ``stock_adjusted`` audit entry, in one transaction.
+
+        Raises:
+            ValueError: both or neither change given, or the result would be negative or below
+                the pieces already reserved for open orders.
+        """
+        if (delta_pieces is None) == (set_on_hand is None):
+            raise ValueError("give exactly one of delta_pieces or set_on_hand")
+        for _ in range(_AUDIT_ATTEMPTS):
+            try:
+                with self._engine.begin() as conn:
+                    row = conn.execute(
+                        select(stock_table.c.on_hand, stock_table.c.reserved)
+                        .where(stock_table.c.sku_id == sku_id)
+                        .with_for_update()
+                    ).first()
+                    before, reserved = (row.on_hand, row.reserved) if row else (0, 0)
+                    after = before + delta_pieces if delta_pieces is not None else set_on_hand
+                    assert after is not None
+                    if after < 0:
+                        raise ValueError("stock cannot go below zero")
+                    if after < reserved:
+                        raise ValueError(
+                            f"{reserved} pieces are reserved for open orders; "
+                            f"on hand cannot drop to {after}"
+                        )
+                    if row is None:
+                        conn.execute(
+                            insert(stock_table).values(sku_id=sku_id, on_hand=after, reserved=0)
+                        )
+                    else:
+                        conn.execute(
+                            update(stock_table)
+                            .where(stock_table.c.sku_id == sku_id)
+                            .values(on_hand=after)
+                        )
+                    audit.append_entry(
+                        conn,
+                        "stock_adjusted",
+                        {
+                            "sku_id": sku_id,
+                            "before": before,
+                            "after": after,
+                            "reserved": reserved,
+                            "reason": reason,
+                            "actor": actor,
+                        },
+                        None,
+                        self._now(),
+                    )
+                return StockLevel(sku_id=sku_id, on_hand_pieces=after, reserved_pieces=reserved)
+            except IntegrityError:
+                continue
+        raise RuntimeError(f"could not adjust stock of {sku_id}: too much contention")
 
     def seed_stock(self, levels: list[StockLevel]) -> None:
         """Set absolute stock levels (insert or overwrite), e.g. from the warehouse sync."""

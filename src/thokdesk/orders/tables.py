@@ -110,3 +110,12 @@ inbox = Table(
     Column("updated_at", DateTime(timezone=True), nullable=False),
     Index("ix_inbox_status_created", "status", "created_at"),
 )
+
+master_records = Table(
+    "master_records",
+    metadata,
+    Column("kind", String(32), primary_key=True),  # "customer" | "alias"
+    Column("key", String(255), primary_key=True),
+    Column("data", Text, nullable=False),  # JSON
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
