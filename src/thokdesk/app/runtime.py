@@ -98,9 +98,42 @@ class Runtime:
             log.info("expired %d unanswered order(s): %s", len(expired), ", ".join(expired))
         return expired
 
+    def replay_inbox(self) -> int:
+        """Queue every message the webhook acknowledged but a previous process did not finish
+        (the durable inbox). Call once the worker has started. Returns how many were queued."""
+        try:
+            pending = self.store.pending_inbound()
+        except Exception:
+            log.exception("could not read the inbox; nothing replayed")
+            return 0
+        for message in pending:
+            self.worker.submit(
+                Job(key=message.sender_id, message=message, already_claimed=True, durable=True)
+            )
+        if pending:
+            log.warning("replaying %d unfinished inbound message(s)", len(pending))
+        return len(pending)
+
     def process(self, job: Job) -> None:
-        """Worker entry point (thread pool): expire stale orders on a cadence, download WhatsApp
-        media, then run the pipeline."""
+        """Worker entry point (thread pool): run :meth:`_process`, then settle the message in
+        the durable inbox (done, or one more failed attempt)."""
+        if not job.durable:
+            self._process(job)
+            return
+        error: str | None = None
+        try:
+            self._process(job)
+        except Exception as exc:
+            error = f"{type(exc).__name__}: {exc}"
+            raise
+        finally:
+            try:
+                self.store.finish_inbound(job.message.message_id, error=error)
+            except Exception:
+                log.exception("could not settle inbox entry %s", job.message.message_id)
+
+    def _process(self, job: Job) -> None:
+        """Expire stale orders on a cadence, download WhatsApp media, then run the pipeline."""
         self.sweep()
         message, media = job.message, job.media_bytes
         if message.channel == "whatsapp" and self.whatsapp is not None:

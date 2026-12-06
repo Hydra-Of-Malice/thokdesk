@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from thokdesk import __version__
-from thokdesk.app import routes_chat, routes_owner, routes_webhook
+from thokdesk.app import routes_chat, routes_ops, routes_owner, routes_webhook
 from thokdesk.app.runtime import Runtime, build_runtime
 from thokdesk.app.security import dashboard_token, is_exposed
 from thokdesk.app.web import STATIC_DIR
@@ -42,12 +42,17 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         warm: asyncio.Task[None] | None = None
+        sweeper: asyncio.Task[None] | None = None
         if runtime is not None:
             await runtime.worker.start()
             warm = asyncio.create_task(asyncio.to_thread(runtime.warm))
+            await asyncio.to_thread(runtime.replay_inbox)
+            sweeper = asyncio.create_task(_sweep_forever(runtime))
         _warn_if_exposed(settings)
         yield
         if runtime is not None:
+            if sweeper is not None:
+                sweeper.cancel()
             if warm is not None:
                 await asyncio.wait({warm}, timeout=1.0)
             await runtime.worker.stop()
@@ -64,6 +69,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_webhook.router)
     app.include_router(routes_owner.router)
     app.include_router(routes_chat.router)
+    app.include_router(routes_ops.router)
 
     @app.get("/", include_in_schema=False)
     async def index() -> RedirectResponse:
@@ -90,6 +96,14 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
         return JSONResponse(body)
 
     return app
+
+
+async def _sweep_forever(runtime: Runtime) -> None:
+    """Expire unanswered orders on the sweep cadence even when no message arrives."""
+    interval = max(runtime.sweep_interval.total_seconds(), 1.0)
+    while True:
+        await asyncio.sleep(interval)
+        await asyncio.to_thread(runtime.sweep)
 
 
 def _warn_if_exposed(settings: Settings) -> None:

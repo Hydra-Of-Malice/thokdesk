@@ -63,13 +63,15 @@ async def receive_webhook(request: Request) -> Response:
 
 
 async def _accept(runtime: Runtime, payload: dict[str, Any]) -> Response:
-    """Record delivery failures, claim each new message id and hand it to the worker."""
+    """Record delivery failures, claim and persist each new message, and hand it to the worker."""
     for failure in delivery_failures(payload):
         runtime.record_failure(failure)
     for message in parse_webhook(payload):
-        fresh = await run_in_threadpool(runtime.store.claim_message, message.message_id)
+        fresh = await run_in_threadpool(runtime.store.enqueue_inbound, message)
         if not fresh:
             log.info("duplicate webhook delivery for %s ignored", message.message_id)
             continue
-        runtime.worker.submit(Job(key=message.sender_id, message=message, already_claimed=True))
+        runtime.worker.submit(
+            Job(key=message.sender_id, message=message, already_claimed=True, durable=True)
+        )
     return Response(status_code=200)

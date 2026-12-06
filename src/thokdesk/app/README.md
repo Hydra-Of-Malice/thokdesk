@@ -52,6 +52,7 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | POST | `/owner/orders/{id}/reject` | owner + signed token | reject the order, or decline a price request |
 | POST | `/owner/kill-switch` | owner + signed token | stop or resume every customer-facing message |
 | GET | `/orders/{id}.json` | owner | the stored order as JSON |
+| GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, delivery failures, audit-chain check |
 | GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |
 | GET | `/` | none | redirects to `/owner` |
 
@@ -79,7 +80,9 @@ The dashboard's Approve and Reject buttons do not change orders themselves. Each
 
 **Order lifecycle.** A read-back with Haan / Badlav / Cancel buttons is sent and stock is reserved. "Haan" moves the order to AWAITING_OWNER_APPROVAL and sends the owner a card. The owner's Approve (WhatsApp, web chat or dashboard) moves it to APPROVED with `OWNER_APPROVED`, and the shop gets the "order pakka" message. Approving a credit hold lifts the hold; it does not approve the order. The tap is refused if the hold has a reason other than credit (an unknown or blocked sender). Otherwise the override is recorded as an `owner_override` audit event and the order is decided again with `DecisionContext.owner_credit_override`. The credit and overdue reasons give way to `OWNER_CREDIT_OVERRIDE`, but stock, matching and quantity rules still apply. So the order moves on to the read-back (HELD → AWAITING_OWNER_APPROVAL → AWAITING_CUSTOMER_CONFIRMATION), or to NEEDS_CLARIFICATION if a question is still open. Either way it still needs both human gates. Every later re-decide reads the event back, so answering the question does not bring the hold back. Rejecting a hold cancels it.
 
-**Expiry.** `Runtime.sweep` calls `orders.Store.expire_stale` before the worker handles a message. It runs at most once per `SWEEP_INTERVAL` (5 minutes), and never runs twice at once. An order left in NEEDS_CLARIFICATION or AWAITING_CUSTOMER_CONFIRMATION for `READBACK_TIMEOUT` (12 hours) moves to EXPIRED, its stock is released, and an `order_expired` audit entry is written. A later tap on its buttons gets the stale-button notice. A failed sweep is logged and never blocks the message.
+**Durable inbox.** The webhook stores each new message with `orders.Store.enqueue_inbound` (claim and keep, one transaction) before it answers Meta. The worker settles it with `finish_inbound` (done, or one more failed attempt; three failures park it as `failed`). At startup `Runtime.replay_inbox` queues every message still pending.
+
+**Expiry.** `Runtime.sweep` calls `orders.Store.expire_stale` before the worker handles a message, and a background task calls it on the same cadence when no message arrives. It runs at most once per `SWEEP_INTERVAL` (5 minutes), and never runs twice at once. An order left in NEEDS_CLARIFICATION or AWAITING_CUSTOMER_CONFIRMATION for `READBACK_TIMEOUT` (12 hours) moves to EXPIRED, its stock is released, and an `order_expired` audit entry is written. A later tap on its buttons gets the stale-button notice. A failed sweep is logged and never blocks the message.
 
 **Questions.** `rules.decide` asks instead of guessing. A tap on `clarify.<line>.<option>` is applied as `rules` documents:
 
