@@ -8,7 +8,12 @@ from typing import Any
 
 from tests.app.support import WebClient, make_settings
 from thokdesk.app.main import create_app
-from thokdesk.app.observability import JsonFormatter, RequestIdFilter, request_id_var
+from thokdesk.app.observability import (
+    JsonFormatter,
+    RequestIdFilter,
+    configure_logging,
+    request_id_var,
+)
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.security import LoginThrottle
 
@@ -85,3 +90,19 @@ def test_log_paths_cannot_forge_lines() -> None:
 
     assert safe_for_log("/a\nFAKE 200") == "/a\\x0aFAKE 200"
     assert safe_for_log("x" * 400).endswith("...")
+
+
+def test_neo4j_schema_notices_are_kept_out_of_info_logs() -> None:
+    root = logging.getLogger()
+    saved = (root.handlers[:], root.level)
+    neo4j_logger = logging.getLogger("neo4j.notifications")
+    saved_neo4j = neo4j_logger.level
+    try:
+        configure_logging("INFO", "json")
+        assert neo4j_logger.getEffectiveLevel() == logging.WARNING
+        configure_logging("ERROR", "text")
+        assert neo4j_logger.getEffectiveLevel() == logging.ERROR
+    finally:
+        root.handlers[:], _ = saved
+        root.setLevel(saved[1])
+        neo4j_logger.setLevel(saved_neo4j)
