@@ -114,3 +114,16 @@ def test_event_stream_replays_after_a_cursor(client: WebClient, runtime: Runtime
     assert names[0] == "ready" and names[-1] == "bye"
     audits = [d for n, d in events if n == "audit"]
     assert [a["seq"] for a in audits] == [head - 1, head]
+
+
+def test_dispatched_orders_still_count_as_booked(client: WebClient, runtime: Runtime) -> None:
+    order = confirmed_order(runtime)
+    client.post(
+        f"/api/v1/orders/{order.order_id}/decision",
+        json={"decision": "approve", "version": order.version},
+    )
+    assert client.post(f"/api/v1/orders/{order.order_id}/dispatch", json={}).status_code == 200
+    stats = client.get("/api/v1/stats").json()
+    assert stats["orders"]["booked"] == 1
+    assert stats["value"]["approved"]["paise"] == order.subtotal_paise
+    assert stats["orders"]["approval_rate"] == 1.0

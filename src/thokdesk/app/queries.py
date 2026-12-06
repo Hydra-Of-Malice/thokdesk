@@ -23,6 +23,8 @@ OPEN_STATUSES = frozenset(
         OrderStatus.HELD,
     }
 )
+BOOKED_STATUSES = frozenset({OrderStatus.APPROVED, OrderStatus.DISPATCHED, OrderStatus.DELIVERED})
+"""Owner-approved orders, whatever happened to them since."""
 STATS_SCAN_LIMIT = 5000
 
 
@@ -79,7 +81,7 @@ def business_stats(
     shops = {c.customer_id: c for c in runtime.world.customers}
 
     by_status = Counter(o.status.value for o in orders)
-    approved = [o for o in orders if o.status is OrderStatus.APPROVED]
+    approved = [o for o in orders if o.status in BOOKED_STATUSES]
     per_day: dict[str, dict[str, int]] = {
         (start_day + timedelta(days=i)).isoformat(): {"orders": 0, "approved": 0, "value_paise": 0}
         for i in range(days)
@@ -98,7 +100,7 @@ def business_stats(
                 lines_auto += 1
             if line.match is not None and line.match.sku_id:
                 confidences.append(line.match.confidence)
-        if order.status is OrderStatus.APPROVED:
+        if order.status in BOOKED_STATUSES:
             if day is not None:
                 day["approved"] += 1
                 day["value_paise"] += order.subtotal_paise
@@ -108,14 +110,16 @@ def business_stats(
                     sku_pieces[line.sku_id] += line.filled_pieces
 
     negotiations = [n for o in orders for n in o.negotiations]
-    decided = by_status.get("approved", 0) + by_status.get("rejected", 0)
+    booked = sum(1 for o in orders if o.status in BOOKED_STATUSES)
+    decided = booked + by_status.get("rejected", 0)
     return {
         "window": {"days": days, "from": start_day.isoformat(), "to": now.date().isoformat()},
         "orders": {
             "total": len(orders),
             "by_status": dict(by_status),
             "open": sum(1 for o in orders if o.status in OPEN_STATUSES),
-            "approval_rate": round(by_status.get("approved", 0) / decided, 4) if decided else None,
+            "booked": booked,
+            "approval_rate": round(booked / decided, 4) if decided else None,
         },
         "value": {
             "approved": _money(sum(o.subtotal_paise for o in approved)),
