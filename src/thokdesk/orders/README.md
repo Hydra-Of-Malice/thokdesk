@@ -53,6 +53,7 @@ Main flow (⟲ = may repeat into itself, with a new version)
   AWAITING_OWNER_APPROVAL ════ owner approves ══════► APPROVED   (only way in; reason OWNER_APPROVED)
   HELD ─────────────────────────── owner override ──► AWAITING_OWNER_APPROVAL
   HELD ─────────────────────────── cancel ──────────► CANCELLED
+  APPROVED ── owner dispatches ──► DISPATCHED ── owner records delivery ──► DELIVERED
   APPROVED ─────────────────────── cancel ──────────► CANCELLED  (before dispatch; release stock)
 
 Side exits
@@ -62,10 +63,10 @@ Side exits
   ──► CANCELLED  from the same four states
   ──► EXPIRED    from NEEDS_CLARIFICATION, AWAITING_CUSTOMER_CONFIRMATION, AWAITING_OWNER_APPROVAL
 
-  REJECTED, CANCELLED and EXPIRED are terminal.
+  REJECTED, CANCELLED, EXPIRED and DELIVERED are terminal.
 ```
 
-The full table is `TRANSITIONS` in `state_machine.py`, and `tests/orders/test_state_machine.py` checks all 81 (src, dst) pairs.
+The full table is `TRANSITIONS` in `state_machine.py`, and `tests/orders/test_state_machine.py` checks all (source, destination) pairs.
 
 - **Owner approval is the only path to APPROVED.** The only edge into APPROVED leaves AWAITING_OWNER_APPROVAL, and it also requires `reason=ReasonCode.OWNER_APPROVED`.
 - **HELD** can only go to AWAITING_OWNER_APPROVAL (owner override) or CANCELLED.
@@ -84,7 +85,7 @@ It returns the expired order ids, longest-waiting first. An order that changed a
 
 ## Schema
 
-All SQL is portable: there are no SQLite-only statements. SQLite is the default, `sqlite://` gives an in-memory store for tests, and PostgreSQL works through `DATABASE_URL=postgresql+psycopg://...`. The `psycopg` driver comes from the optional extra: `uv sync --extra postgres`.
+The schema and queries use SQLAlchemy Core. Audited fulfilment and ledger writes acquire a writer lock before reads on SQLite and retry serializable transactions on PostgreSQL. SQLite is the default, `sqlite://` gives an in-memory store for tests, and PostgreSQL works through `DATABASE_URL=postgresql+psycopg://...`. The `psycopg` driver comes from the optional extra: `uv sync --extra postgres`.
 
 | Table | Columns | Keys and constraints |
 |---|---|---|
@@ -93,6 +94,10 @@ All SQL is portable: there are no SQLite-only statements. SQLite is the default,
 | `order_versions` | `id`, `order_id`, `version`, `status`, `data`, `recorded_at` | unique (`order_id`, `version`); append-only |
 | `stock` | `sku_id`, `on_hand` int, `reserved` int | PK `sku_id`; check `on_hand >= 0`, `reserved >= 0` |
 | `stock_reservations` | `order_id`, `sku_id`, `pieces`, `created_at` | PK (`order_id`, `sku_id`); makes reserve and release idempotent |
+| `invoices` | `invoice_id`, `customer_id`, `order_id`, issue and due dates, issue timestamp, gross amount, opening paid amount, GST state and lines, void timestamp | PK `invoice_id`, unique `order_id` for order invoices |
+| `payments` | `payment_id`, `customer_id`, amount, mode, reference, receipt date | PK `payment_id`, unique non-null reference per shop and mode |
+| `payment_allocations` | `payment_id`, `invoice_id`, amount applied | PK (`payment_id`, `invoice_id`) |
+| `payment_claims` | `claim_id`, inbound message and shop, text, receipt timestamp, review status, payment, decision timestamp and note | PK `claim_id`, unique inbound message and linked payment |
 | `audit_log` | `seq`, `created_at` (ISO-8601 UTC text), `event`, `order_id`, `payload` (canonical JSON), `prev_hash`, `hash` | PK `seq`; **unique `prev_hash`**, unique `hash` |
 | `fingerprints` | `id`, `customer_id`, `fingerprint`, `order_id`, `created_at` | unique (`customer_id`, `fingerprint`, `order_id`); index (`customer_id`, `created_at`) |
 

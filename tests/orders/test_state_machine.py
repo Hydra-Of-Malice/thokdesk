@@ -46,6 +46,8 @@ ALLOWED = {
     (S.HELD, S.AWAITING_OWNER_APPROVAL),
     (S.HELD, S.CANCELLED),
     (S.APPROVED, S.CANCELLED),
+    (S.APPROVED, S.DISPATCHED),
+    (S.DISPATCHED, S.DELIVERED),
 }
 ALL_PAIRS = list(itertools.product(OrderStatus, repeat=2))
 FORBIDDEN = [pair for pair in ALL_PAIRS if pair not in ALLOWED]
@@ -94,7 +96,7 @@ def test_held_order_can_only_be_overridden_or_cancelled() -> None:
 
 
 def test_terminal_statuses_have_no_way_out() -> None:
-    assert {S.REJECTED, S.CANCELLED, S.EXPIRED} == TERMINAL_STATUSES
+    assert {S.REJECTED, S.CANCELLED, S.EXPIRED, S.DELIVERED} == TERMINAL_STATUSES
 
 
 def test_transition_bumps_version_and_time_and_records_the_reason() -> None:
