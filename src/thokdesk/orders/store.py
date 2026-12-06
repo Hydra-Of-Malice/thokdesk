@@ -305,14 +305,15 @@ class Store:
     def list_orders(
         self,
         status: OrderStatus | None = None,
-        limit: int = 100,
+        limit: int | None = 100,
         *,
         offset: int = 0,
         customer_id: str | None = None,
         statuses: Collection[OrderStatus] | None = None,
     ) -> list[Order]:
         """Orders, most recently updated first, optionally only those in ``status`` (or any of
-        ``statuses``) and of ``customer_id``; ``offset`` pages through the list."""
+        ``statuses``) and of ``customer_id``. Use ``offset`` to page and ``limit=None`` to
+        read all matches."""
         query = select(orders.c.data).order_by(orders.c.updated_at.desc(), orders.c.order_id)
         query = _order_filters(query, status, customer_id, statuses)
         return self._load_orders(query.limit(limit).offset(offset))

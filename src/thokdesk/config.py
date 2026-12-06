@@ -9,6 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    """Environment-backed settings for one ThokDesk process."""
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # "fake": deterministic offline stand-ins; "live": SIE Serverless + Sarvam
@@ -56,6 +58,12 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./var/thokdesk.db"
     media_dir: str = "var/media"
 
+    # Optional Neo4j purchase graph (empty URI uses the in-memory graph)
+    neo4j_uri: str = ""
+    neo4j_user: str = ""
+    neo4j_password: str = ""
+    neo4j_database: str = ""
+
     # Matching thresholds (overridden by the fitted calibrator's chosen threshold)
     match_accept_threshold: float = 0.80
     match_ambiguity_margin: float = 0.10
@@ -65,4 +73,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """Load and cache the process settings."""
     return Settings()

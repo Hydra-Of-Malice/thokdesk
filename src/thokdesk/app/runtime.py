@@ -18,7 +18,10 @@ from thokdesk.app.worker import Job, SenderSerialWorker
 from thokdesk.channels.webchat import WebChatChannel
 from thokdesk.channels.whatsapp import DeliveryFailure, WhatsAppClient, WhatsAppError
 from thokdesk.config import Settings
+from thokdesk.domain.orders import Order
 from thokdesk.domain.world import World
+from thokdesk.graph import MemoryGraph, Neo4jGraph, PurchaseGraph, resync, upsert_approved_order
+from thokdesk.graph.base import Snapshot
 from thokdesk.providers.base import ProviderSet
 
 log = logging.getLogger(__name__)
@@ -61,6 +64,59 @@ class Runtime:
         self.sweep_interval = sweep_interval
         self._last_sweep: float | None = None  # time.monotonic() of the last sweep
         self._sweep_lock = threading.Lock()
+        self._graph: PurchaseGraph | None = None
+        self._graph_lock = threading.Lock()
+        pipeline.on_order_approved = self.sync_approved_order
+
+    @property
+    def graph(self) -> PurchaseGraph:
+        """Lazily initialize the graph from the seed world and stored approvals."""
+        with self._graph_lock:
+            if self._graph is None:
+                self._initialize_graph()
+            return self._graph
+
+    def resync_graph(self) -> Snapshot:
+        """Refresh the graph from the source data, serializing with approval updates."""
+        with self._graph_lock:
+            if self._graph is None:
+                return self._initialize_graph()
+            return resync(self._graph, self.world, self.store)
+
+    def sync_approved_order(self, order: Order) -> None:
+        """Index a newly stored approval, or include it in the first sync."""
+        with self._graph_lock:
+            if self._graph is None:
+                self._initialize_graph()
+            else:
+                upsert_approved_order(self._graph, self.world, self.store, order)
+
+    def close_graph(self) -> None:
+        """Release the graph's resources if it was initialized."""
+        with self._graph_lock:
+            if self._graph is not None:
+                self._graph.close()
+                self._graph = None
+
+    def _initialize_graph(self) -> Snapshot:
+        settings = self.settings
+        graph: PurchaseGraph
+        if settings.neo4j_uri:
+            graph = Neo4jGraph(
+                settings.neo4j_uri,
+                user=settings.neo4j_user,
+                password=settings.neo4j_password,
+                database=settings.neo4j_database,
+            )
+        else:
+            graph = MemoryGraph()
+        try:
+            snapshot = resync(graph, self.world, self.store)
+        except Exception:
+            graph.close()
+            raise
+        self._graph = graph
+        return snapshot
 
     @property
     def owner_id(self) -> str:

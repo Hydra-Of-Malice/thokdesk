@@ -18,6 +18,7 @@ from thokdesk.app import (
     routes_api,
     routes_api_actions,
     routes_chat,
+    routes_insights,
     routes_ledger,
     routes_master,
     routes_ops,
@@ -67,6 +68,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
             if warm is not None:
                 await asyncio.wait({warm}, timeout=1.0)
             await runtime.worker.stop()
+            await asyncio.to_thread(runtime.close_graph)
             if runtime.whatsapp is not None:
                 runtime.whatsapp.close()
 
@@ -100,6 +102,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_api_actions.router)
     app.include_router(routes_master.router)
     app.include_router(routes_ledger.router)
+    app.include_router(routes_insights.router)
 
     @app.get("/", include_in_schema=False)
     async def index() -> RedirectResponse:

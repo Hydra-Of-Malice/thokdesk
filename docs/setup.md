@@ -45,6 +45,24 @@ SIE Serverless models can take a few minutes to start cold (LightOnOCR took abou
 
 `render.yaml` describes a Render web service. Use the Starter instance: the free tier sleeps, which causes slow first replies and duplicate webhooks. Use Postgres in production by setting `DATABASE_URL` and installing the `postgres` extra. A `Dockerfile` is included for other hosts.
 
+## Optional Neo4j purchase graph
+
+The owner insights API uses an in-memory graph by default. To persist it in Neo4j, run
+`uv sync --extra graph` and configure the connection in `.env`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `NEO4J_URI` | empty | Neo4j connection URI, such as `bolt://localhost:7687` or an Aura `neo4j+s://` URI. Leave empty for the in-memory graph. |
+| `NEO4J_USER` | empty | Neo4j account user. Omit both credentials for an authentication-disabled database. |
+| `NEO4J_PASSWORD` | empty | Neo4j account password. |
+| `NEO4J_DATABASE` | empty | Database name. Leave empty to use the server's default for the account. |
+
+Set `OWNER_DASHBOARD_TOKEN` to use the owner routes with Neo4j configured. Give the Neo4j account
+read and write access and permission to create uniqueness constraints. Use a separate database
+for each ThokDesk installation. The first graph request or approval loads the seed histories and
+approved orders. To rebuild it on demand, send `POST /api/v1/insights/resync` with the owner token.
+See [purchase graph](../src/thokdesk/graph/README.md) for the metrics and live test command.
+
 ## Secrets
 
 `.env` and `var/` are git-ignored. Never commit keys or real phone numbers. Use long random values for `BUTTON_HMAC_SECRET`, `OFFER_HMAC_SECRET` and `OWNER_DASHBOARD_TOKEN`.

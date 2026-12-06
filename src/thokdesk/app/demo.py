@@ -35,6 +35,7 @@ def demo_settings() -> Settings:
         _env_file=None,  # type: ignore[call-arg]
         thokdesk_provider_mode="fake",
         database_url="sqlite:///:memory:",
+        neo4j_uri="",
         thokdesk_kill_switch=False,
         whatsapp_access_token="",
         whatsapp_phone_number_id="",

@@ -121,6 +121,7 @@ Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use
 | `src/thokdesk/intake` | Voice / photo / PDF / text → text |
 | `src/thokdesk/channels` | WhatsApp Cloud API, signed buttons, web chat |
 | `src/thokdesk/app` | FastAPI app, worker, pipeline, owner dashboard |
+| `src/thokdesk/graph` | Owner sales insights from purchase history and approved orders |
 | `src/thokdesk/replenishment` | Draft purchase orders for the warehouse (extension) |
 | `src/thokdesk/data`, `data/seed` | The synthetic Delhi distributor (catalogue, shops, prices, ledger) |
 | `src/thokdesk/eval`, `eval/` | Labelled datasets and the proof-number scorer |

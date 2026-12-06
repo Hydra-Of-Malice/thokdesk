@@ -4,8 +4,8 @@
   ``OWNER_DASHBOARD_TOKEN`` environment variable), ``/owner``, ``/orders`` and ``/chat`` require
   HTTP Basic auth with the token as the password (any user name), or
   ``Authorization: Bearer <token>`` (what the JSON API under ``/api/v1`` expects).
-* Without a token the pages are open only for an offline install (fake providers, no WhatsApp).
-  A server that talks to WhatsApp or paid models refuses them (503) until a token is set.
+* Without a token the pages are open only on an offline install.
+  A server that talks to WhatsApp, paid models or Neo4j refuses them (503) until a token is set.
 * Every dashboard form posts a signed button payload for the exact order version it shows, so a
   forged cross-site POST cannot approve anything and a stale page cannot act on a newer order.
 """
@@ -111,8 +111,12 @@ def dashboard_token(settings: Settings) -> str:
 
 
 def is_exposed(settings: Settings) -> bool:
-    """True if this server talks to WhatsApp or to paid models (so it must not be open)."""
-    return bool(settings.whatsapp_access_token) or settings.thokdesk_provider_mode == "live"
+    """True when the desk uses a live service and requires an owner token."""
+    return bool(
+        settings.whatsapp_access_token
+        or settings.neo4j_uri
+        or settings.thokdesk_provider_mode == "live"
+    )
 
 
 def require_owner(request: Request) -> None:
