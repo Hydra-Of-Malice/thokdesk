@@ -22,7 +22,7 @@ _BUSY_TIMEOUT_MS = 30_000
 
 def make_engine(database_url: str) -> Engine:
     """Create an engine for ``database_url`` with the settings described in the module docstring."""
-    url = make_url(database_url)
+    url = make_url(normalize_database_url(database_url))
     if url.get_backend_name() != "sqlite":
         return create_engine(url, pool_pre_ping=True)
     in_memory = url.database in (None, "", ":memory:")
@@ -32,6 +32,15 @@ def make_engine(database_url: str) -> Engine:
         engine = create_engine(url, connect_args={"timeout": _BUSY_TIMEOUT_MS / 1000})
     event.listen(engine, "connect", partial(_sqlite_on_connect, wal=not in_memory))
     return engine
+
+
+def normalize_database_url(database_url: str) -> str:
+    """Point bare ``postgres://`` / ``postgresql://`` URLs (what Render, Neon and Heroku hand
+    out) at the psycopg 3 driver this project installs; other URLs are returned unchanged."""
+    for prefix in ("postgres://", "postgresql://"):
+        if database_url.startswith(prefix):
+            return "postgresql+psycopg://" + database_url.removeprefix(prefix)
+    return database_url
 
 
 def _sqlite_on_connect(dbapi_connection: Any, _record: Any, *, wal: bool) -> None:

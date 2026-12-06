@@ -439,7 +439,7 @@ class Store:
         self,
         after: int = 0,
         *,
-        limit: int = 200,
+        limit: int | None = 200,
         events: Collection[str] | None = None,
         order_id: str | None = None,
     ) -> list[dict[str, Any]]:

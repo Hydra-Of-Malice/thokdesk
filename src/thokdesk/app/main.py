@@ -22,6 +22,7 @@ from thokdesk.app import (
     routes_owner,
     routes_webhook,
 )
+from thokdesk.app.observability import RequestIdMiddleware
 from thokdesk.app.runtime import Runtime, build_runtime
 from thokdesk.app.security import dashboard_token, is_exposed
 from thokdesk.app.web import STATIC_DIR
@@ -84,6 +85,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type"],
         )
+    app.add_middleware(RequestIdMiddleware)
     app.state.settings = settings
     app.state.runtime = runtime
     app.state.startup_error = startup_error

@@ -23,3 +23,32 @@ jobs:
         run: uv run ruff format --check src tests scripts
       - name: Tests (offline)
         run: uv run pytest -q
+
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: thokdesk
+          POSTGRES_PASSWORD: thokdesk
+          POSTGRES_DB: thokdesk
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U thokdesk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      THOKDESK_TEST_DATABASE_URL: postgresql+psycopg://thokdesk:thokdesk@localhost:5432/thokdesk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen --extra postgres
+      - name: Store and app tests on PostgreSQL
+        run: uv run pytest -q tests/orders tests/app

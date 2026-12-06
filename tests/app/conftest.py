@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from tests.app.support import SEED_DIR, WebClient, make_settings
+from tests.database import database_url
 from thokdesk.app.main import create_app
 from thokdesk.app.runtime import Runtime, build_runtime
 from thokdesk.config import Settings
@@ -38,7 +39,7 @@ def world() -> World:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     """Offline settings with a file-backed SQLite database (safe across worker threads)."""
-    return make_settings(f"sqlite:///{(tmp_path / 'thokdesk.db').as_posix()}")
+    return make_settings(database_url(f"sqlite:///{(tmp_path / 'thokdesk.db').as_posix()}"))
 
 
 @pytest.fixture
