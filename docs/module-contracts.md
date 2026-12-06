@@ -200,7 +200,7 @@ class Store:                                  # SQLAlchemy; sqlite by default, P
     def get_order(self, order_id: str) -> Order | None
     def order_history(self, order_id: str) -> list[Order]
     def open_orders_for(self, customer_id: str) -> list[Order]
-    def list_orders(self, status: OrderStatus | None = None, limit: int = 100) -> list[Order]
+    def list_orders(self, status: OrderStatus | None = None, limit: int | None = 100) -> list[Order]   # None reads all matches
     def expire_stale(self, *, now: datetime | None = None, older_than: timedelta,
                      statuses: Collection[OrderStatus] = AWAITING_CUSTOMER) -> list[str]
         # each in one transaction: → EXPIRED, release stock, "order_expired" audit entry
@@ -369,6 +369,24 @@ def apply_contact_overrides(world: World, overrides: Mapping[str, str], *, owner
 ```
 
 Every id, price, cost and phone number in `data/seed/` is synthetic (`91999990xxxx` numbers).
+
+## `thokdesk.graph`: owner purchase insights
+
+```python
+class PurchaseGraph(Protocol):
+    def replace(self, snapshot: Snapshot) -> None
+    def replace_purchases(self, customer_id: str, purchases: tuple[Purchase, ...]) -> None
+    def snapshot(self) -> Snapshot
+    def close(self) -> None
+class MemoryGraph: ...
+class Neo4jGraph: ...
+def resync(graph: PurchaseGraph, world: World, store: Store) -> Snapshot
+def upsert_approved_order(graph: PurchaseGraph, world: World, store: Store, order: Order) -> None
+    # Call after persisting approval. Refreshes the shop's edges with absolute totals from SQL.
+```
+
+`graph.insights.Insights` computes lift, peer recommendations, dormant shops and sales shares
+from either backend's snapshot. See the [graph module](../src/thokdesk/graph/README.md).
 
 ## `thokdesk.eval`: proof numbers
 

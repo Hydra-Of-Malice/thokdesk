@@ -95,6 +95,7 @@ class Pipeline:
         self.providers = providers
         self.settings = settings
         self.outbox = outbox
+        self.on_order_approved: Callable[[Order], None] | None = None
         self.kill_switch = settings.thokdesk_kill_switch
         self._kill_lock = threading.Lock()
         self._kill_touched = False

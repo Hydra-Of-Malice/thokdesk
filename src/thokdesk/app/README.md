@@ -82,12 +82,17 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | GET | `/api/v1/payment-claims` | owner | shop claims with message text and review status |
 | POST | `/api/v1/payment-claims/{id}/confirm` | owner | confirm a pending claim and post the verified receipt |
 | POST | `/api/v1/payment-claims/{id}/reject` | owner | reject a pending claim, optionally with a note |
+| GET | `/api/v1/insights/together/{sku_id}` | owner | other SKUs bought by the same shops, ranked by lift |
+| GET | `/api/v1/insights/recommendations/{customer_id}` | owner | untried SKUs bought by comparable shops, with a reason |
+| GET | `/api/v1/insights/dormant?days=` | owner | previous buyers dormant at least this many days (default 30), with usual items |
+| GET | `/api/v1/insights/share?by=brand\|category&area=` | owner | sales value share by brand or category, for one area or all areas |
+| POST | `/api/v1/insights/resync` | owner | rebuild from seed history and approved orders |
 | GET | `/api/docs`, `/api/openapi.json` | none | interactive API docs and the OpenAPI schema |
 | GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, delivery failures, audit-chain check |
 | GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |
 | GET | `/` | none | redirects to `/owner` |
 
-"owner" auth means HTTP Basic auth with `OWNER_DASHBOARD_TOKEN` as the password (any user name), or `Authorization: Bearer <OWNER_DASHBOARD_TOKEN>` (what a frontend calling `/api/v1` sends). `CORS_ALLOW_ORIGINS` (comma-separated) lists the browser origins allowed to call the API. Money in API responses comes as `{"paise": n, "display": "₹…"}`. Without a token the pages are open only on an offline install (fake providers, no WhatsApp). A server that talks to WhatsApp or paid models answers 503 until a token is set.
+"owner" auth means HTTP Basic auth with `OWNER_DASHBOARD_TOKEN` as the password (any user name), or `Authorization: Bearer <OWNER_DASHBOARD_TOKEN>` (what a frontend calling `/api/v1` sends). `CORS_ALLOW_ORIGINS` (comma-separated) lists the browser origins allowed to call the API. Money in API responses comes as `{"paise": n, "display": "₹…"}`. Without a token the pages are open only on an offline install (fake providers, no WhatsApp or Neo4j). A server that uses any of these services answers 503 until a token is set.
 
 The dashboard's Approve and Reject buttons do not change orders themselves. Each form carries a signed button payload for the exact order version on screen. The route checks it and queues a synthetic owner tap through the same pipeline path as a WhatsApp tap. That gives CSRF protection and stale-page protection, with no second code path.
 
@@ -154,6 +159,8 @@ Quantity, unit and per-line reading answers mark the line `CUSTOMER_CONFIRMED`, 
 | `order_ops.py`, `notices.py`, `outbox.py`, `lazy.py` | small helpers, fixed notices, channel routing, lazy module import |
 | `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | channel and dashboard HTTP routes |
 | `routes_api.py`, `routes_ledger.py` | owner JSON API |
+| `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | HTTP routes |
+| `routes_insights.py` | owner JSON API for sales insights and graph resync |
 | `views.py`, `web.py`, `security.py` | dashboard view models, templates, auth and signed form tokens |
 | `demo.py` | the scripted offline conversation behind `thokdesk demo` |
 | `templates/`, `static/` | Jinja2 pages, one stylesheet, the web-chat script |

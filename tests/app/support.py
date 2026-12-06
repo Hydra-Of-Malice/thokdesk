@@ -50,6 +50,7 @@ def make_settings(database_url: str, **overrides: Any) -> Settings:
     values: dict[str, Any] = {
         "thokdesk_provider_mode": "fake",
         "database_url": database_url,
+        "neo4j_uri": "",
         "thokdesk_data_dir": str(SEED_DIR),
         "thokdesk_kill_switch": False,
         "whatsapp_access_token": "",

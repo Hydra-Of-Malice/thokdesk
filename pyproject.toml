@@ -26,6 +26,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+graph = ["neo4j>=5.20"]
 postgres = ["psycopg[binary]>=3.2"]
 
 [dependency-groups]
@@ -51,7 +52,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-q"
 markers = [
-    "live: calls real SIE / Sarvam / Meta APIs (needs keys; skipped by default)",
+    "live: calls real SIE, Sarvam, Meta or Neo4j (requires configuration, skipped by default)",
 ]
 
 [tool.ruff]

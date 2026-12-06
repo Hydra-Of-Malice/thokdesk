@@ -15,6 +15,7 @@ double tap or a race between the WhatsApp card and the dashboard changes the ord
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import TYPE_CHECKING
 
@@ -29,6 +30,8 @@ from thokdesk.domain.orders import Order
 
 if TYPE_CHECKING:
     from thokdesk.app.pipeline import Pipeline
+
+log = logging.getLogger(__name__)
 
 OWNER_ACTIONS = frozenset({"approve", "reject", "edit", "offer_ok", "offer_no"})
 
@@ -243,6 +246,11 @@ class ButtonFlow:
         order = p.store.approve_order(
             order, customer, p.world.catalogue, p.world.today, channel=channel
         )
+        if p.on_order_approved is not None:
+            try:
+                p.on_order_approved(order)
+            except Exception:
+                log.exception("purchase graph update failed for order %s", order.order_id)
         results = p.confirm_approved(order, customer)
         return results + self._owner_note(
             f"Approved {order.order_id} for {customer.shop_name}.", order, channel
