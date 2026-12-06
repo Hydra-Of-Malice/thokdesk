@@ -44,6 +44,11 @@ services:
         value: v23.0
       - key: OWNER_WA_ID
         sync: false
+      # Approved template for approval requests outside the 24-hour window (empty: off)
+      - key: WHATSAPP_OWNER_TEMPLATE
+        sync: false
+      - key: WHATSAPP_OWNER_TEMPLATE_LANG
+        value: en
       # Signing secrets for button payloads and price offers
       - key: BUTTON_HMAC_SECRET
         generateValue: true
@@ -57,6 +62,13 @@ services:
         value: json
       # The frontend's origin(s), comma-separated, once it is deployed
       - key: CORS_ALLOW_ORIGINS
+        sync: false
+      # Optional Neo4j purchase graph (for example Aura); leave NEO4J_URI empty for in-memory
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USER
+        sync: false
+      - key: NEO4J_PASSWORD
         sync: false
       - key: THOKDESK_DATA_DIR
         value: data/seed

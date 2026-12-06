@@ -80,6 +80,8 @@ def configure_logging(level: str = "INFO", fmt: str = "text") -> None:
     root = logging.getLogger()
     root.handlers[:] = [handler]
     root.setLevel(level.upper())
+    # Neo4j reports "constraint already exists" at INFO on every start; keep its warnings only.
+    logging.getLogger("neo4j.notifications").setLevel(max(root.level, logging.WARNING))
 
 
 class RequestIdMiddleware:

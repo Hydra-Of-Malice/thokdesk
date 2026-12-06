@@ -51,7 +51,30 @@ Set `WHATSAPP_OWNER_TEMPLATE=order_waiting` and `WHATSAPP_OWNER_TEMPLATE_LANG=en
 
 ## 4. Deploy
 
-`render.yaml` describes a Render web service. Use the Starter instance: the free tier sleeps, which causes slow first replies and duplicate webhooks. Use Postgres in production by setting `DATABASE_URL` and installing the `postgres` extra. A `Dockerfile` is included for other hosts.
+`render.yaml` is a Render Blueprint: one Docker web service (Standard instance, Singapore) and one
+Render Postgres database (Basic 256 MB). The free tier sleeps, which causes slow first replies and
+duplicate webhooks, so do not use it for WhatsApp. The Starter instance also works for a demo.
+
+1. In Render, choose **New > Blueprint** and select this repository. Render reads `render.yaml`.
+2. Enter the values marked `sync: false`: `SIE_API_KEY`, `SIE_BASE_URL`, `SARVAM_API_KEY`, the
+   WhatsApp settings, `OWNER_WA_ID` and, once the frontend is deployed, `CORS_ALLOW_ORIGINS`.
+   Leave `NEO4J_URI` empty to keep the in-memory graph. Render generates the HMAC secrets,
+   `WHATSAPP_VERIFY_TOKEN` and `OWNER_DASHBOARD_TOKEN`.
+3. Deploy. `DATABASE_URL` comes from the database; a `postgres://` URL is mapped to psycopg at
+   startup and the tables are created on first start.
+4. Check the deployed service end to end. Copy `OWNER_DASHBOARD_TOKEN` from the service's
+   Environment page, then run:
+
+   ```bash
+   OWNER_DASHBOARD_TOKEN=... uv run python scripts/smoke_deploy.py https://<service>.onrender.com
+   ```
+
+   It sends one web-chat order as a known shop, waits for the reply, checks that the order is
+   stored and reads every owner API. Exit status 0 means every step passed.
+5. Set the WhatsApp webhook to `https://<service>.onrender.com/webhook/whatsapp` (step 4 of the
+   WhatsApp section).
+
+The `Dockerfile` works on other hosts too. It installs the `postgres` and `graph` extras.
 
 ## Optional Neo4j purchase graph
 

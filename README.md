@@ -105,6 +105,25 @@ uv run thokdesk serve         # http://localhost:8000/chat (web chat) and /owner
 
 Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use the real models, and add the WhatsApp Cloud API settings to go live on WhatsApp. See [docs/setup.md](docs/setup.md).
 
+To deploy on Render, create a Blueprint from `render.yaml`. Then check the running service with `scripts/smoke_deploy.py` (see [docs/setup.md](docs/setup.md#4-deploy)).
+
+## JSON API
+
+A frontend uses the owner API under `/api/v1`. Send `Authorization: Bearer <OWNER_DASHBOARD_TOKEN>`. Allow its origin with `CORS_ALLOW_ORIGINS`. Interactive docs are at `/api/docs`.
+
+| Area | Routes |
+|---|---|
+| Orders | list, detail, versions, approval queue, approve or reject, edit lines, dispatch, deliver |
+| Shops | list, detail with credit ledger, create, edit, block, credit terms, taught phrases |
+| Catalogue and stock | items with live stock, stock levels, stock adjustments |
+| Money | GST invoices, payments, payment claims from shops (confirm or reject) |
+| Insights | items bought together, recommendations per shop, dormant shops, brand and category share |
+| Replenishment | purchase-order drafts from demand: create, approve, reject, receive |
+| Settings | pricing policy, rules policy, kill switch |
+| Live | `/audit` with paging, `/events` (server-sent events), `/stats`, `/outbound/blocked`, `/ops/metrics` |
+
+The full route table is in [src/thokdesk/app/README.md](src/thokdesk/app/README.md).
+
 ## Repository layout
 
 | Path | What it is |

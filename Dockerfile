@@ -23,10 +23,10 @@ WORKDIR /app
 
 # Dependencies first (cached until the lock file changes), then the project itself.
 COPY pyproject.toml uv.lock README.md LICENSE ./
-RUN uv sync --frozen --no-dev --extra postgres --no-install-project
+RUN uv sync --frozen --no-dev --extra postgres --extra graph --no-install-project
 COPY src ./src
 COPY data/seed ./data/seed
-RUN uv sync --frozen --no-dev --extra postgres
+RUN uv sync --frozen --no-dev --extra postgres --extra graph
 
 RUN useradd --create-home --uid 10001 thokdesk \
     && mkdir -p /app/var \
