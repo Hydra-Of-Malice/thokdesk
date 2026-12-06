@@ -106,7 +106,9 @@ Then:
 - **Next slab.** `next_slab` is the smallest slab not yet reached that would lower the price. It
   is `None` when an override applies.
 
-Prices stored per case are converted to piece, inner or dozen prices pro rata.
+Prices stored per case are converted to piece, inner or dozen prices pro rata. Seed prices are
+derived from MRP and the quotes are GST-inclusive. The invoice uses the filled line's quoted gross
+and extracts GST from that amount. See [Fulfilment and customer ledger](../../../docs/architecture.md#fulfilment-and-customer-ledger).
 
 ## Bands, with a worked example
 

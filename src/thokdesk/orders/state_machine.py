@@ -57,7 +57,9 @@ TRANSITIONS: Mapping[OrderStatus, frozenset[OrderStatus]] = {
         }
     ),
     S.HELD: frozenset({S.AWAITING_OWNER_APPROVAL, S.CANCELLED}),  # owner override or cancel
-    S.APPROVED: frozenset({S.CANCELLED}),  # cancelled before dispatch; release stock
+    S.APPROVED: frozenset({S.CANCELLED, S.DISPATCHED}),
+    S.DISPATCHED: frozenset({S.DELIVERED}),
+    S.DELIVERED: frozenset(),
     S.REJECTED: frozenset(),
     S.CANCELLED: frozenset(),
     S.EXPIRED: frozenset(),

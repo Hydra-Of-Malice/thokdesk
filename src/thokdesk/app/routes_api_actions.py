@@ -15,6 +15,7 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -23,6 +24,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from thokdesk.app.api_views import order_detail, order_summary
+from thokdesk.app.owner_edit import LineChange, NewLine, OwnerEditError, owner_edit
 from thokdesk.app.queries import approval_queue, blocked_outbound, business_stats
 from thokdesk.app.routes_api import audit_view
 from thokdesk.app.runtime import Runtime
@@ -30,7 +32,7 @@ from thokdesk.app.security import require_owner
 from thokdesk.app.views import order_actions
 from thokdesk.app.web import get_runtime
 from thokdesk.app.worker import Job
-from thokdesk.domain.enums import InputKind
+from thokdesk.domain.enums import InputKind, UnitKind
 from thokdesk.domain.messages import InboundMessage
 
 router = APIRouter(prefix="/api/v1", tags=["api"], dependencies=[Depends(require_owner)])
@@ -50,6 +52,33 @@ class DecisionBody(BaseModel):
         description="'price' for a pending price request, 'order' for the order or hold; "
         "default: the only one available",
     )
+
+
+class LineChangeBody(BaseModel):
+    """Change one line: product, unit, quantity, or remove it."""
+
+    line_no: int = Field(ge=1)
+    sku_id: str | None = None
+    unit: UnitKind | None = None
+    qty: Decimal | None = Field(default=None, gt=0, le=100000)
+    remove: bool = False
+
+
+class NewLineBody(BaseModel):
+    """A line to add."""
+
+    sku_id: str
+    unit: UnitKind
+    qty: Decimal = Field(gt=0, le=100000)
+
+
+class EditBody(BaseModel):
+    """Owner edits on one order version."""
+
+    version: int = Field(ge=1)
+    changes: list[LineChangeBody] = Field(default_factory=list, max_length=100)
+    add: list[NewLineBody] = Field(default_factory=list, max_length=100)
+    note: str | None = Field(default=None, max_length=300)
 
 
 class KillSwitchBody(BaseModel):
@@ -119,6 +148,33 @@ async def decide(order_id: str, body: DecisionBody, runtime: RuntimeDep) -> dict
         "settled": settled,
         "previous_status": order.status.value,
         **order_detail(after, runtime.world, runtime.pipeline.secret),
+    }
+
+
+@router.post("/orders/{order_id}/edit")
+async def edit_order(order_id: str, body: EditBody, runtime: RuntimeDep) -> dict[str, Any]:
+    """Change, remove or add lines before approving. The order is decided again and the shop
+    gets a new read-back to confirm; it then comes back to the queue. 409 on a stale version."""
+    try:
+        outcome = await run_in_threadpool(
+            lambda: owner_edit(
+                runtime.pipeline,
+                order_id,
+                version=body.version,
+                changes=[LineChange(**c.model_dump()) for c in body.changes],
+                additions=[NewLine(**a.model_dump()) for a in body.add],
+                note=body.note,
+                actor="api",
+            )
+        )
+    except OwnerEditError as err:
+        raise HTTPException(status_code=err.status, detail=str(err)) from err
+    return {
+        "messages": [
+            {"released": r.released, "kind": r.message.kind, "to": r.message.to}
+            for r in outcome.results
+        ],
+        **order_detail(outcome.order, runtime.world, runtime.pipeline.secret),
     }
 
 

@@ -10,15 +10,15 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable, Collection
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Connection, delete, exists, func, insert, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from thokdesk.domain import Order, OrderStatus, StockLevel
+from thokdesk.domain import Catalogue, Customer, Invoice, Order, OrderStatus, ReasonCode, StockLevel
 from thokdesk.domain.messages import InboundMessage
-from thokdesk.orders import audit
+from thokdesk.orders import audit, ledger
 from thokdesk.orders import stock as stock_ops
 from thokdesk.orders.db import make_engine, utc_now
 from thokdesk.orders.fingerprints import fingerprints_match
@@ -32,6 +32,7 @@ from thokdesk.orders.tables import (
     audit_log,
     fingerprints,
     inbox,
+    invoices,
     master_records,
     metadata,
     order_versions,
@@ -203,6 +204,9 @@ class Store:
         raises :class:`StaleOrderVersion` (optimistic concurrency: bump the version through
         ``orders.transition`` before saving a change).
         """
+        if order.status is OrderStatus.CANCELLED:
+            self._write_change(lambda conn: self._save_order(conn, order))
+            return
         for attempt in range(2):
             try:
                 with self._engine.begin() as conn:
@@ -216,7 +220,7 @@ class Store:
         """Write ``order``; with ``strict`` the identical stored version is stale, not a no-op."""
         data = order.model_dump_json()
         current = conn.execute(
-            select(orders.c.version, orders.c.data)
+            select(orders.c.version, orders.c.data, orders.c.status)
             .where(orders.c.order_id == order.order_id)
             .with_for_update()
         ).first()
@@ -245,6 +249,21 @@ class Store:
             return
         else:
             raise StaleOrderVersion(order.order_id, order.version, current.version)
+        if (
+            current is not None
+            and current.status == OrderStatus.APPROVED.value
+            and order.status is OrderStatus.CANCELLED
+        ):
+            at = self._now()
+            stock_ops.release(conn, order.order_id)
+            ledger.void_invoice(conn, order, at)
+            audit.append_entry(
+                conn,
+                "order_cancelled",
+                {"status": order.status, "version": order.version},
+                order.order_id,
+                at,
+            )
         conn.execute(
             insert(order_versions).values(
                 order_id=order.order_id,
@@ -438,6 +457,184 @@ class Store:
         )
         with self._engine.connect() as conn:
             return {row.key: json.loads(row.data) for row in conn.execute(query)}
+
+    # Fulfilment and ledger -------------------------------------------------------------------
+
+    def _write_change[T](self, operation: Callable[[Connection], T]) -> T:
+        # SQLite needs the writer lock before any reads. On PostgreSQL SERIALIZABLE prevents
+        # concurrent deposits and invoices from missing each other or spending the same credit.
+        for attempt in range(_AUDIT_ATTEMPTS):
+            try:
+                with self._engine.connect() as conn:
+                    sqlite = conn.dialect.name == "sqlite"
+                    if not sqlite:
+                        conn = conn.execution_options(isolation_level="SERIALIZABLE")
+                    with conn.begin():
+                        if sqlite:
+                            conn.exec_driver_sql("BEGIN IMMEDIATE")
+                        return operation(conn)
+            except DBAPIError as err:
+                sqlstate = getattr(err.orig, "sqlstate", None)
+                sqlite_code = getattr(err.orig, "sqlite_errorname", None)
+                retryable = sqlstate in {"23505", "40001", "40P01"} or sqlite_code == "SQLITE_BUSY"
+                if not retryable or attempt == _AUDIT_ATTEMPTS - 1:
+                    raise
+        raise AssertionError("transaction retry loop exhausted")
+
+    def _checked_order(
+        self, conn: Connection, order_id: str, expected_version: int | None
+    ) -> Order:
+        data = conn.scalar(
+            select(orders.c.data).where(orders.c.order_id == order_id).with_for_update()
+        )
+        if data is None:
+            raise LookupError(f"order {order_id} not found")
+        order = Order.model_validate_json(data)
+        if expected_version is not None and expected_version != order.version:
+            raise StaleOrderVersion(order_id, expected_version, order.version)
+        return order
+
+    def approve_order(
+        self, order: Order, customer: Customer, catalogue: Catalogue, today: date, *, channel: str
+    ) -> Order:
+        """Commit approval, its stock reservation, and the new invoice in one transaction."""
+
+        def approve(conn: Connection) -> Order:
+            current = self._checked_order(conn, order.order_id, order.version)
+            approved = transition(
+                current, OrderStatus.APPROVED, reason=ReasonCode.OWNER_APPROVED, at=self._now()
+            )
+            wanted = stock_ops.wanted_pieces(approved)
+            reserved = stock_ops.reservations(conn, order.order_id)
+            if not reserved:
+                reserved = stock_ops.reserve(conn, order.order_id, wanted, approved.updated_at)
+            if reserved != wanted:
+                raise ledger.LedgerConflict(
+                    f"stock reservation does not match order {order.order_id}"
+                )
+            self._save_order(conn, approved, strict=True)
+            audit.append_entry(
+                conn,
+                "owner_approved",
+                {
+                    "status": approved.status,
+                    "version": approved.version,
+                    "reason": ReasonCode.OWNER_APPROVED,
+                    "via": channel,
+                },
+                order.order_id,
+                approved.updated_at,
+            )
+            ledger.issue_invoice(conn, approved, customer, catalogue, today, approved.updated_at)
+            return approved
+
+        return self._write_change(approve)
+
+    def dispatch_order(self, order_id: str, *, expected_version: int | None = None) -> Order:
+        """Move an approved order to dispatched and consume its reserved pieces exactly once."""
+        return self._fulfil(order_id, OrderStatus.DISPATCHED, expected_version)
+
+    def deliver_order(self, order_id: str, *, expected_version: int | None = None) -> Order:
+        """Mark a dispatched order delivered."""
+        return self._fulfil(order_id, OrderStatus.DELIVERED, expected_version)
+
+    def _fulfil(self, order_id: str, target: OrderStatus, expected_version: int | None) -> Order:
+        def fulfil(conn: Connection) -> Order:
+            order = self._checked_order(conn, order_id, expected_version)
+            moved = transition(order, target, at=self._now())
+            self._save_order(conn, moved, strict=True)
+            payload = {
+                "status": moved.status,
+                "version": moved.version,
+                "from_status": order.status,
+            }
+            if target is OrderStatus.DISPATCHED:
+                payload["consumed"] = stock_ops.consume(conn, order)
+            audit.append_entry(conn, f"order_{target.value}", payload, order_id, moved.updated_at)
+            return moved
+
+        return self._write_change(fulfil)
+
+    def initialize_ledger(
+        self, seed: list[Invoice], customers: list[Customer], catalogue: Catalogue, today: date
+    ) -> None:
+        """Import opening balances and invoice orders approved before the ledger existed."""
+        by_customer = {c.customer_id: c for c in customers}
+
+        def initialize(conn: Connection) -> None:
+            at = self._now()
+            ledger.seed_invoices(conn, seed, at)
+            missing = conn.scalars(
+                select(orders.c.data)
+                .outerjoin(invoices, invoices.c.order_id == orders.c.order_id)
+                .where(
+                    orders.c.status == OrderStatus.APPROVED.value, invoices.c.invoice_id.is_(None)
+                )
+                .order_by(orders.c.updated_at, orders.c.order_id)
+            ).all()
+            for data in missing:
+                order = Order.model_validate_json(data)
+                ledger.issue_invoice(
+                    conn, order, by_customer[order.customer_id], catalogue, today, at
+                )
+
+        self._write_change(initialize)
+
+    def list_invoices(
+        self, *, customer_id: str | None = None, status: ledger.InvoiceStatus | None = None
+    ) -> list[ledger.TaxInvoice]:
+        """List stored invoices, optionally filtered by shop and collection status."""
+        with self._engine.connect() as conn:
+            return ledger.read_invoices(conn, customer_id=customer_id, status=status)
+
+    def get_invoice(self, invoice_id: str) -> ledger.TaxInvoice | None:
+        """Read one invoice including its GST lines and current balance."""
+        with self._engine.connect() as conn:
+            rows = ledger.read_invoices(conn, invoice_id=invoice_id)
+            return rows[0] if rows else None
+
+    def record_payment(self, customer_id: str, receipt: ledger.Receipt) -> ledger.Payment:
+        """Record a verified payment and apply it to the shop's open invoices."""
+        return self._write_change(
+            lambda conn: ledger.record_payment(conn, customer_id, receipt, self._now())
+        )
+
+    def list_payments(self, customer_id: str | None = None) -> list[ledger.Payment]:
+        """List recorded payments and their allocations, optionally for one shop."""
+        with self._engine.connect() as conn:
+            return ledger.read_payments(conn, customer_id)
+
+    def record_payment_claim(
+        self, customer_id: str, message_id: str, text: str, received_at: datetime
+    ) -> bool:
+        """Save an unverified claim once per inbound message."""
+        return self._write_change(
+            lambda conn: ledger.record_claim(
+                conn,
+                customer_id,
+                message_id,
+                text,
+                received_at,
+                self._now(),
+            )
+        )
+
+    def list_payment_claims(self) -> list[ledger.PaymentClaim]:
+        """List the newest payment claims first, including previous owner decisions."""
+        with self._engine.connect() as conn:
+            return ledger.read_claims(conn)
+
+    def confirm_payment_claim(self, claim_id: str, receipt: ledger.Receipt) -> ledger.PaymentClaim:
+        """Confirm a pending claim and post its payment atomically."""
+        return self._write_change(
+            lambda conn: ledger.resolve_claim(conn, claim_id, self._now(), receipt=receipt)
+        )
+
+    def reject_payment_claim(self, claim_id: str, note: str | None = None) -> ledger.PaymentClaim:
+        """Reject a pending claim, leaving the ledger balance as it was."""
+        return self._write_change(
+            lambda conn: ledger.resolve_claim(conn, claim_id, self._now(), note=note)
+        )
 
     # Stock -----------------------------------------------------------------------------------
 

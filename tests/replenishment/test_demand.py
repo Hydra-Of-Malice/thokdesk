@@ -103,3 +103,12 @@ def test_customer_history_alone_spreads_purchases_over_the_window() -> None:
 
 def test_no_data_gives_no_history() -> None:
     assert demand_from_orders([], CATALOGUE) == {}
+
+
+def test_fulfilled_orders_stay_in_demand_history() -> None:
+    """Dispatch and delivery preserve the demand from an approved sale."""
+    orders = [
+        make_order("O1", [("A", 7, 7, LineStatus.OK)], status=OrderStatus.DISPATCHED),
+        make_order("O2", [("A", 5, 5, LineStatus.OK)], status=OrderStatus.DELIVERED),
+    ]
+    assert demand_from_orders(orders, CATALOGUE)["A"].pieces == (12,)

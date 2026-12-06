@@ -217,7 +217,8 @@ class ButtonFlow:
             )
         if action == "edit":
             return self._owner_note(
-                f"Edit {order.order_id} on the dashboard: /owner/orders/{order.order_id}",
+                f"Edit {order.order_id} on the dashboard (/owner/orders/{order.order_id}) or "
+                f"with POST /api/v1/orders/{order.order_id}/edit; the shop then confirms again.",
                 order,
                 message.channel,
             )
@@ -238,10 +239,10 @@ class ButtonFlow:
 
     def _approve(self, order: Order, channel: str) -> list[GateResult]:
         p = self.p
-        order = p.move(order, OrderStatus.APPROVED, ReasonCode.OWNER_APPROVED)
-        p.reserve_stock(order)  # normally already held since the read-back; idempotent
-        p.save(order, "owner_approved", {"reason": ReasonCode.OWNER_APPROVED, "via": channel})
         customer = p.world.customer(order.customer_id)
+        order = p.store.approve_order(
+            order, customer, p.world.catalogue, p.world.today, channel=channel
+        )
         results = p.confirm_approved(order, customer)
         return results + self._owner_note(
             f"Approved {order.order_id} for {customer.shop_name}.", order, channel

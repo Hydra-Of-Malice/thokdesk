@@ -86,6 +86,8 @@ class OrderStatus(StrEnum):
     AWAITING_CUSTOMER_CONFIRMATION = "awaiting_customer_confirmation"
     AWAITING_OWNER_APPROVAL = "awaiting_owner_approval"
     APPROVED = "approved"
+    DISPATCHED = "dispatched"
+    DELIVERED = "delivered"
     HELD = "held"
     REJECTED = "rejected"
     CANCELLED = "cancelled"
@@ -191,4 +193,5 @@ class ReasonCode(StrEnum):
     OWNER_REJECTED = "owner_rejected"
 
     # Appended later (keep existing members and their order unchanged)
+    OWNER_EDITED = "owner_edited"  # the owner changed this line or order before approving
     OWNER_CREDIT_OVERRIDE = "owner_credit_override"  # owner lifted a credit / overdue hold

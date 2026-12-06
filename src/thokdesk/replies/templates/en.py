@@ -105,6 +105,8 @@ TEMPLATES: dict[str, str] = {
     ),
     "notice.stale_button": "This is an old summary. Please reply on the latest summary.",
     # Owner-approved order
+    "delivery.header": "Your order #{order_id} has been delivered.",
+    "dispatch.header": "Your order #{order_id} has been dispatched.",
     "confirm.header": "Your order #{order_id} is confirmed. Thank you!",
 }
 
@@ -179,6 +181,7 @@ REASONS: dict[ReasonCode, str] = {
     ReasonCode.CUSTOMER_CONFIRMED: "Shop confirmed the read-back",
     ReasonCode.OWNER_APPROVED: "Owner approved",
     ReasonCode.OWNER_REJECTED: "Owner rejected",
+    ReasonCode.OWNER_EDITED: "Owner changed this order; the shop confirms it again",
     ReasonCode.OWNER_CREDIT_OVERRIDE: "Owner lifted the credit hold for this order",
 }
 
