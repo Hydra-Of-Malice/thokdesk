@@ -86,6 +86,8 @@ class OrderStatus(StrEnum):
     AWAITING_CUSTOMER_CONFIRMATION = "awaiting_customer_confirmation"
     AWAITING_OWNER_APPROVAL = "awaiting_owner_approval"
     APPROVED = "approved"
+    DISPATCHED = "dispatched"
+    DELIVERED = "delivered"
     HELD = "held"
     REJECTED = "rejected"
     CANCELLED = "cancelled"

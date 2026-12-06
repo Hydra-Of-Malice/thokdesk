@@ -7,9 +7,13 @@ every backend. Other timestamps use ``DateTime(timezone=True)``.
 from __future__ import annotations
 
 from sqlalchemy import (
+    JSON,
+    BigInteger,
     CheckConstraint,
     Column,
+    Date,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     MetaData,
@@ -118,4 +122,57 @@ master_records = Table(
     Column("key", String(255), primary_key=True),
     Column("data", Text, nullable=False),  # JSON
     Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+
+invoices = Table(
+    "invoices",
+    metadata,
+    Column("invoice_id", String(80), primary_key=True),
+    Column("customer_id", String(64), nullable=False, index=True),
+    Column("order_id", ForeignKey("orders.order_id"), unique=True),
+    Column("issued_on", Date, nullable=False),
+    Column("issued_at", DateTime(timezone=True)),
+    Column("due_on", Date, nullable=False),
+    Column("amount_paise", BigInteger, nullable=False),
+    Column("opening_paid_paise", BigInteger, nullable=False, default=0),
+    Column("gst_state_code", String(2)),
+    Column("lines", JSON, nullable=False),
+    Column("voided", DateTime(timezone=True)),
+    CheckConstraint("opening_paid_paise BETWEEN 0 AND amount_paise", name="ck_invoice_paid"),
+)
+
+payments = Table(
+    "payments",
+    metadata,
+    Column("payment_id", String(64), primary_key=True),
+    Column("customer_id", String(64), nullable=False, index=True),
+    Column("amount_paise", BigInteger, nullable=False),
+    Column("mode", String(8), nullable=False),
+    Column("reference", String(128)),
+    Column("received_on", Date, nullable=False),
+    CheckConstraint("amount_paise > 0", name="ck_payment_amount"),
+    UniqueConstraint("customer_id", "mode", "reference", name="uq_payment_reference"),
+)
+
+payment_allocations = Table(
+    "payment_allocations",
+    metadata,
+    Column("payment_id", ForeignKey("payments.payment_id"), primary_key=True),
+    Column("invoice_id", ForeignKey("invoices.invoice_id"), primary_key=True, index=True),
+    Column("amount_paise", BigInteger, nullable=False),
+    CheckConstraint("amount_paise > 0", name="ck_allocation_amount"),
+)
+
+payment_claims = Table(
+    "payment_claims",
+    metadata,
+    Column("claim_id", String(64), primary_key=True),
+    Column("message_id", String(255), nullable=False, unique=True),
+    Column("customer_id", String(64), nullable=False),
+    Column("text", Text, nullable=False),
+    Column("received_at", DateTime(timezone=True), nullable=False),
+    Column("status", String(12), nullable=False),
+    Column("payment_id", ForeignKey("payments.payment_id"), unique=True),
+    Column("decided_at", DateTime(timezone=True)),
+    Column("note", Text),
 )

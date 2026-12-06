@@ -123,3 +123,26 @@ def snapshot(conn: Connection) -> dict[str, StockLevel]:
         )
         for row in rows
     }
+
+
+class ReservationConflict(ValueError):
+    """An order's reserved stock cannot fulfil the confirmed quantities."""
+
+
+def consume(conn: Connection, order: Order) -> dict[str, int]:
+    """Deduct this order's reserved pieces from on-hand stock and remove the reservation."""
+    reserved = reservations(conn, order.order_id)
+    if {sku: pieces for sku, pieces in reserved.items() if pieces} != wanted_pieces(order):
+        raise ReservationConflict(f"stock reservation does not match order {order.order_id}")
+    for sku_id, pieces in sorted(reserved.items()):
+        if not pieces:
+            continue
+        result = conn.execute(
+            update(stock)
+            .where(stock.c.sku_id == sku_id, stock.c.on_hand >= pieces, stock.c.reserved >= pieces)
+            .values(on_hand=stock.c.on_hand - pieces, reserved=stock.c.reserved - pieces)
+        )
+        if result.rowcount != 1:
+            raise ReservationConflict(f"reserved stock is unavailable for {sku_id}")
+    conn.execute(delete(stock_reservations).where(stock_reservations.c.order_id == order.order_id))
+    return reserved

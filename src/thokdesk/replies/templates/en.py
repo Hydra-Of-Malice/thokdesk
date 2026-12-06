@@ -105,6 +105,8 @@ TEMPLATES: dict[str, str] = {
     ),
     "notice.stale_button": "This is an old summary. Please reply on the latest summary.",
     # Owner-approved order
+    "delivery.header": "Your order #{order_id} has been delivered.",
+    "dispatch.header": "Your order #{order_id} has been dispatched.",
     "confirm.header": "Your order #{order_id} is confirmed. Thank you!",
 }
 

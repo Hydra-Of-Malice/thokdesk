@@ -103,6 +103,18 @@ def render_confirmation(
     return _message(to, "\n".join(parts), language, "confirmation", order)
 
 
+def render_fulfilment(order: Order, *, to: str) -> OutboundMessage:
+    """Render a shop notice for a recorded dispatch or delivery."""
+    if order.status is OrderStatus.DISPATCHED:
+        kind = "dispatch"
+    elif order.status is OrderStatus.DELIVERED:
+        kind = "delivery"
+    else:
+        raise ValueError("fulfilment notice requires recorded dispatch or delivery")
+    text = phrase(order.language, f"{kind}.header", order_id=order.order_id)
+    return _message(to, text, order.language, kind, order)
+
+
 def render_negotiation(
     outcome: NegotiationOutcome, *, language: Language, catalogue: Catalogue, to: str
 ) -> OutboundMessage:

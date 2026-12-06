@@ -72,6 +72,15 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | PATCH | `/api/v1/customers/{id}` | owner | edit a shop: name, number, area, language, price list, credit terms, block (`sender_tier`) |
 | GET, POST, DELETE | `/api/v1/customers/{id}/aliases` | owner | phrases a shop uses for particular SKUs; taught phrases feed the matcher at once |
 | POST | `/api/v1/stock/{sku_id}/adjust` | owner | JSON `{delta_pieces \| set_on_hand, reason}`; never below reserved pieces |
+| POST | `/api/v1/orders/{id}/dispatch` | owner | dispatch an approved order, consume reserved stock and notify the shop |
+| POST | `/api/v1/orders/{id}/deliver` | owner | record delivery of a dispatched order and notify the shop |
+| GET | `/api/v1/invoices?customer_id=&status=` | owner | invoice balances, optionally filtered by shop and `open` or `paid` |
+| GET | `/api/v1/invoices/{id}` | owner | one invoice with per-line and total GST breakdown |
+| POST | `/api/v1/payments` | owner | record a verified receipt and allocate it oldest-invoice-first |
+| GET | `/api/v1/payments?customer_id=` | owner | receipts with invoice allocations and unallocated balances |
+| GET | `/api/v1/payment-claims` | owner | shop claims with message text and review status |
+| POST | `/api/v1/payment-claims/{id}/confirm` | owner | confirm a pending claim and post the verified receipt |
+| POST | `/api/v1/payment-claims/{id}/reject` | owner | reject a pending claim, optionally with a note |
 | GET | `/api/docs`, `/api/openapi.json` | none | interactive API docs and the OpenAPI schema |
 | GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, delivery failures, audit-chain check |
 | GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |
@@ -80,6 +89,8 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 "owner" auth means HTTP Basic auth with `OWNER_DASHBOARD_TOKEN` as the password (any user name), or `Authorization: Bearer <OWNER_DASHBOARD_TOKEN>` (what a frontend calling `/api/v1` sends). `CORS_ALLOW_ORIGINS` (comma-separated) lists the browser origins allowed to call the API. Money in API responses comes as `{"paise": n, "display": "₹…"}`. Without a token the pages are open only on an offline install (fake providers, no WhatsApp). A server that talks to WhatsApp or paid models answers 503 until a token is set.
 
 The dashboard's Approve and Reject buttons do not change orders themselves. Each form carries a signed button payload for the exact order version on screen. The route checks it and queues a synthetic owner tap through the same pipeline path as a WhatsApp tap. That gives CSRF protection and stale-page protection, with no second code path.
+
+The fulfilment routes take a JSON object. Send `{}` or include an integer `expected_version` from the order API. Payments take `customer_id`, integer `amount_paise`, `mode` (`cash`, `upi`, `cheque` or `neft`), an optional `reference` and `received_on` (YYYY-MM-DD). Claim confirmation uses the same receipt fields and takes the shop from the claim. The rejection body takes an optional `note`. Stale order versions, invalid transitions, resolved claims and duplicate payment references for the same shop and mode return HTTP 409. Use a stable reference when retrying a receipt. Opening invoices expose their balance and dates with empty lines and null GST totals because the seed provides only opening balances.
 
 ## Pipeline
 
@@ -99,7 +110,7 @@ The dashboard's Approve and Reject buttons do not change orders themselves. Each
 | 10. render and gate every message | `replies.render*`, `replies.OutboundGate` | wired |
 | 11. save, audit, send | `orders.Store`, `Outbox` | wired |
 
-**Order lifecycle.** A read-back with Haan / Badlav / Cancel buttons is sent and stock is reserved. "Haan" moves the order to AWAITING_OWNER_APPROVAL and sends the owner a card. The owner's Approve (WhatsApp, web chat or dashboard) moves it to APPROVED with `OWNER_APPROVED`, and the shop gets the "order pakka" message. Approving a credit hold lifts the hold; it does not approve the order. The tap is refused if the hold has a reason other than credit (an unknown or blocked sender). Otherwise the override is recorded as an `owner_override` audit event and the order is decided again with `DecisionContext.owner_credit_override`. The credit and overdue reasons give way to `OWNER_CREDIT_OVERRIDE`, but stock, matching and quantity rules still apply. So the order moves on to the read-back (HELD → AWAITING_OWNER_APPROVAL → AWAITING_CUSTOMER_CONFIRMATION), or to NEEDS_CLARIFICATION if a question is still open. Either way it still needs both human gates. Every later re-decide reads the event back, so answering the question does not bring the hold back. Rejecting a hold cancels it.
+**Order lifecycle.** A read-back with Haan / Badlav / Cancel buttons is sent and stock is reserved. "Haan" moves the order to AWAITING_OWNER_APPROVAL and sends the owner a card. The owner's Approve (WhatsApp, web chat or dashboard) moves it to APPROVED with `OWNER_APPROVED`, and the shop gets the "order pakka" message. The approved order is invoiced immediately. The owner then records dispatch and delivery. Approving a credit hold lifts the hold; it does not approve the order. The tap is refused if the hold has a reason other than credit (an unknown or blocked sender). Otherwise the override is recorded as an `owner_override` audit event and the order is decided again with `DecisionContext.owner_credit_override`. The credit and overdue reasons give way to `OWNER_CREDIT_OVERRIDE`, but stock, matching and quantity rules still apply. So the order moves on to the read-back (HELD → AWAITING_OWNER_APPROVAL → AWAITING_CUSTOMER_CONFIRMATION), or to NEEDS_CLARIFICATION if a question is still open. Either way it still needs both human gates. Every later re-decide reads the event back, so answering the question does not bring the hold back. Rejecting a hold cancels it.
 
 **Durable inbox.** The webhook stores each new message with `orders.Store.enqueue_inbound` (claim and keep, one transaction) before it answers Meta. The worker settles it with `finish_inbound` (done, or one more failed attempt; three failures park it as `failed`). At startup `Runtime.replay_inbox` queues every message still pending.
 
@@ -140,7 +151,8 @@ Quantity, unit and per-line reading answers mark the line `CUSTOMER_CONFIRMED`, 
 | `records.py` | facts later decisions need, kept in the audit log: the owner's credit override, both voice readings |
 | `negotiation.py` | price asks, owner price cards, accepting an offer |
 | `order_ops.py`, `notices.py`, `outbox.py`, `lazy.py` | small helpers, fixed notices, channel routing, lazy module import |
-| `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | HTTP routes |
+| `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | channel and dashboard HTTP routes |
+| `routes_api.py`, `routes_ledger.py` | owner JSON API |
 | `views.py`, `web.py`, `security.py` | dashboard view models, templates, auth and signed form tokens |
 | `demo.py` | the scripted offline conversation behind `thokdesk demo` |
 | `templates/`, `static/` | Jinja2 pages, one stylesheet, the web-chat script |

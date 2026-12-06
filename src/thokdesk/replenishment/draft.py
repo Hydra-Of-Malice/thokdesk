@@ -173,10 +173,10 @@ def demand_from_orders(
     end_on: date | None = None,
     window_days: int = 56,
 ) -> dict[str, DemandHistory]:
-    """Daily demand per SKU from approved orders, with a fallback to shop purchase summaries.
+    """Daily demand per SKU from committed orders or shop purchase summaries.
 
-    * Approved orders count the pieces retailers *requested* (``qty_pieces``), so part-fills and
-      stock-outs do not hide demand. Removed and unclear lines are skipped.
+    * For approved, dispatched and delivered orders use the requested pieces (``qty_pieces``).
+      This preserves demand for part-fills and stock-outs. Removed and unclear lines are skipped.
     * The series runs from the later of ``end_on - window_days + 1`` and the first approved
       order, to ``end_on`` (default: the latest date seen).
     * SKUs with no approved-order lines but with ``CustomerHistory`` items get an estimate: each
@@ -228,7 +228,11 @@ def _approved_demand(
 ) -> Iterable[tuple[date, str, int]]:
     known_ids = set(known)
     for order in orders:
-        if order.status is not OrderStatus.APPROVED:
+        if order.status not in (
+            OrderStatus.APPROVED,
+            OrderStatus.DISPATCHED,
+            OrderStatus.DELIVERED,
+        ):
             continue
         day = order.created_at.date()
         for line in order.lines:

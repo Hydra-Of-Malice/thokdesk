@@ -20,7 +20,7 @@ from thokdesk.domain import (
     UnitKind,
 )
 from thokdesk.pricing import PriceEngine
-from thokdesk.replies import Allowances, CommitmentChecker, render
+from thokdesk.replies import Allowances, CommitmentChecker, render, render_fulfilment
 from thokdesk.replies.figures import words_available
 
 
@@ -441,3 +441,16 @@ def test_hindi_number_words_next_to_a_unit_are_checked(
 ) -> None:
     assert "unapproved_quantity" in _kinds(_check(checker, "Parle-G 70 g: das peti", order))
     assert _check(checker, "Parle-G 70 g: do peti", order) == []
+
+
+@pytest.mark.parametrize("language", list(Language))
+@pytest.mark.parametrize("status", [OrderStatus.DISPATCHED, OrderStatus.DELIVERED])
+def test_fulfilment_notice_requires_the_recorded_status(
+    checker: CommitmentChecker, order: Order, language: Language, status: OrderStatus
+) -> None:
+    """Each translated status notice requires the matching state."""
+    shipped = order.model_copy(update={"language": language, "status": status})
+    message = render_fulfilment(shipped, to="919800000001")
+    assert checker.check(message, order=shipped, offers=[]) == []
+    pending = order.model_copy(update={"status": OrderStatus.APPROVED})
+    assert "unapproved_promise" in _kinds(checker.check(message, order=pending, offers=[]))

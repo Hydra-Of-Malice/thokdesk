@@ -19,6 +19,7 @@ from thokdesk.replies.promises import DEFAULT_SECRET_TERMS
 from thokdesk.replies.render import (
     render,
     render_confirmation,
+    render_fulfilment,
     render_negotiation,
     render_notice,
     render_owner_card,
@@ -34,6 +35,7 @@ __all__ = [
     "polish",
     "render",
     "render_confirmation",
+    "render_fulfilment",
     "render_negotiation",
     "render_notice",
     "render_owner_card",

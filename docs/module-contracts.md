@@ -185,6 +185,18 @@ class Store:                                  # SQLAlchemy; sqlite by default, P
     def create_all(self) -> None
     def claim_message(self, message_id: str) -> bool        # atomic insert; False if already seen (webhook retries)
     def save_order(self, order: Order) -> None               # optimistic version check (StaleOrderVersion); history row per version
+    def approve_order(self, order: Order, customer: Customer, catalogue: Catalogue, today: date, *, channel: str) -> Order
+    def dispatch_order(self, order_id: str, *, expected_version: int | None = None) -> Order
+    def deliver_order(self, order_id: str, *, expected_version: int | None = None) -> Order
+    def initialize_ledger(self, seed: list[Invoice], customers: list[Customer], catalogue: Catalogue, today: date) -> None
+    def list_invoices(self, *, customer_id: str | None = None, status: InvoiceStatus | None = None) -> list[TaxInvoice]
+    def get_invoice(self, invoice_id: str) -> TaxInvoice | None
+    def record_payment(self, customer_id: str, receipt: Receipt) -> Payment
+    def list_payments(self, customer_id: str | None = None) -> list[Payment]
+    def record_payment_claim(self, customer_id: str, message_id: str, text: str, received_at: datetime) -> bool
+    def list_payment_claims(self) -> list[PaymentClaim]
+    def confirm_payment_claim(self, claim_id: str, receipt: Receipt) -> PaymentClaim
+    def reject_payment_claim(self, claim_id: str, note: str | None = None) -> PaymentClaim
     def get_order(self, order_id: str) -> Order | None
     def order_history(self, order_id: str) -> list[Order]
     def open_orders_for(self, customer_id: str) -> list[Order]
@@ -274,6 +286,7 @@ def render_negotiation(outcome: NegotiationOutcome, *, language: Language, catal
     # an offer with issued_by="owner" uses the "owner approved this rate" wording
 def render_owner_card(decision: Decision, *, catalogue: Catalogue, to: str, customer: Customer | None = None,
                       ledger: LedgerSummary | None = None, button_signer: ButtonSigner | None = None) -> OutboundMessage
+def render_fulfilment(order: Order, *, to: str) -> OutboundMessage  # dispatched or delivered
 def render_confirmation(order: Order, *, language: Language, catalogue: Catalogue, to: str) -> OutboundMessage
 def render_notice(reason: ReasonCode, *, language: Language, to: str, order_id: str | None = None) -> list[OutboundMessage]
 def polish(message: OutboundMessage, llm: TextLLM | None, *, catalogue: Catalogue | None = None) -> OutboundMessage
@@ -390,7 +403,7 @@ def draft_purchase_order(world: World, demand: Mapping[str, DemandHistory], term
     # A trigger order's unfilled pieces become backorders. Risky lines are held with reasons (en + hi).
 def demand_from_orders(orders: Iterable[Order], catalogue: Catalogue, *, histories: Iterable[CustomerHistory] = (),
                        end_on: date | None = None, window_days: int = 56) -> dict[str, DemandHistory]
-    # daily requested (not filled) pieces from APPROVED orders; CustomerHistory fallback, confidence capped at MEDIUM
+    # daily requested pieces from APPROVED, DISPATCHED and DELIVERED orders; CustomerHistory fallback, confidence capped at MEDIUM
 def check_inbound_invoice(po: DraftPurchaseOrder, invoice_lines: Sequence[InvoiceLine],
                           terms: Mapping[str, SupplierTerms], *, min_shelf_life_fraction: float = 0.6) -> list[RuleFinding]
 DraftPurchaseOrder.approve(approved_by: str, *, at=None, note=None) -> DraftPurchaseOrder   # the route to APPROVED

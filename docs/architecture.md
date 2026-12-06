@@ -19,7 +19,7 @@ flowchart LR
         OWNER["/owner dashboard"]
         W[SenderSerialWorker<br/>FIFO per sender]
         P[Pipeline]
-        DB[(SQLite / Postgres<br/>orders, reservations,<br/>audit chain)]
+        DB[(SQLite / Postgres<br/>orders, reservations,<br/>invoices, payments, audit chain)]
     end
     META --> HOOK --> W
     CHAT --> W
@@ -80,13 +80,25 @@ stateDiagram-v2
     HELD --> AWAITING_OWNER_APPROVAL: owner overrides
     APPROVED --> CANCELLED: before dispatch
     AWAITING_OWNER_APPROVAL --> REJECTED
-    APPROVED --> [*]
+    APPROVED --> DISPATCHED: owner records dispatch
+    DISPATCHED --> DELIVERED: owner records delivery
+    DELIVERED --> [*]
     REJECTED --> [*]
     CANCELLED --> [*]
     EXPIRED --> [*]
 ```
 
 Cancel and expiry edges from the open states are left out of the diagram for readability. `orders.state_machine.TRANSITIONS` is the full table. `APPROVED` can only be reached from `AWAITING_OWNER_APPROVAL`, with the reason `OWNER_APPROVED`. Every transition bumps the order version and writes an audit entry.
+
+## Fulfilment and customer ledger
+
+Approval freezes the fulfilled lines and issues an invoice in the same transaction. The invoice counts against the shop's credit as soon as the owner commits the order. Its issue date is the configured business date and its due date adds the shop's credit days. Startup imports opening invoices and backfills previously approved orders once, using the business date of the upgrade for the backfilled invoices.
+
+Quotes include GST. Seed prices are derived from MRP, and pricing compares quotes and signed offers directly with the MRP ceiling. Invoice tax is backed out of each filled line's gross total using the SKU's GST rate. The tax is rounded half-up to a paisa. For Delhi shops (GST state code 07), CGST gets half rounded down and SGST gets the remainder. Other shops receive IGST. The taxable value plus the tax components equals the quoted gross on every line.
+
+Dispatch consumes the order's reservation by decrementing both on-hand and reserved pieces in the transaction that advances the order and writes the audit entry. Delivery advances the order without changing stock. Both shop notifications go through the same outbound gate as the approval confirmation. The cancellation edge closes at dispatch. Cancelling an approved order releases its reservation, voids the invoice and puts any allocated receipts back on account.
+
+Owner-recorded receipts pay open invoices oldest issue date first, then time of approval and invoice ID. Surplus remains on account and applies when invoices are issued. A shop's payment message creates a pending claim. Owner confirmation records and allocates a verified receipt atomically with the claim decision. The credit rules read the store's current unpaid balances, including opening invoices.
 
 ## When a model is down
 
