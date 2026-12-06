@@ -181,6 +181,7 @@ REASONS: dict[ReasonCode, str] = {
     ReasonCode.CUSTOMER_CONFIRMED: "Shop confirmed the read-back",
     ReasonCode.OWNER_APPROVED: "Owner approved",
     ReasonCode.OWNER_REJECTED: "Owner rejected",
+    ReasonCode.OWNER_EDITED: "Owner changed this order; the shop confirms it again",
     ReasonCode.OWNER_CREDIT_OVERRIDE: "Owner lifted the credit hold for this order",
 }
 

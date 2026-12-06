@@ -217,7 +217,8 @@ class ButtonFlow:
             )
         if action == "edit":
             return self._owner_note(
-                f"Edit {order.order_id} on the dashboard: /owner/orders/{order.order_id}",
+                f"Edit {order.order_id} on the dashboard (/owner/orders/{order.order_id}) or "
+                f"with POST /api/v1/orders/{order.order_id}/edit; the shop then confirms again.",
                 order,
                 message.channel,
             )

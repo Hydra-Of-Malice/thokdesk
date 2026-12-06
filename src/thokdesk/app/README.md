@@ -63,6 +63,7 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | GET | `/api/v1/stock?low_only=` | owner | on-hand, reserved and available pieces per SKU |
 | GET | `/api/v1/queue` | owner | orders waiting for the owner (approval, credit hold, price request) with open decisions |
 | POST | `/api/v1/orders/{id}/decision` | owner | JSON `{decision: approve\|reject, version, target?: order\|price}`; queued as a signed owner tap; 409 on a stale version |
+| POST | `/api/v1/orders/{id}/edit` | owner | JSON `{version, changes: [{line_no, sku_id?, unit?, qty?, remove?}], add: [{sku_id, unit, qty}], note?}`; re-decided, shop gets a new read-back; 409 when stale |
 | POST | `/api/v1/kill-switch` | owner | JSON `{on: bool}`; stop or resume customer messages |
 | GET | `/api/v1/outbound/blocked?limit=` | owner | outgoing messages the gate stopped, with reasons |
 | GET | `/api/v1/stats?days=` | owner | KPIs: orders by status, approved and waiting value, line coverage, negotiation bands, input/language mix, top SKUs and shops, per-day series |
