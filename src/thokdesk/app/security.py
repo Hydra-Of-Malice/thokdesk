@@ -2,7 +2,8 @@
 
 * With a dashboard token (``Settings.owner_dashboard_token``, set by the
   ``OWNER_DASHBOARD_TOKEN`` environment variable), ``/owner``, ``/orders`` and ``/chat`` require
-  HTTP Basic auth with the token as the password (any user name).
+  HTTP Basic auth with the token as the password (any user name), or
+  ``Authorization: Bearer <token>`` (what the JSON API under ``/api/v1`` expects).
 * Without a token the pages are open only for an offline install (fake providers, no WhatsApp).
   A server that talks to WhatsApp or paid models refuses them (503) until a token is set.
 * Every dashboard form posts a signed button payload for the exact order version it shows, so a
@@ -33,8 +34,8 @@ def is_exposed(settings: Settings) -> bool:
 
 
 def require_owner(request: Request) -> None:
-    """FastAPI dependency: HTTP Basic auth with the dashboard token; fail closed when the
-    server is exposed and no token is configured."""
+    """FastAPI dependency: the dashboard token as HTTP Basic password or as a Bearer token
+    (the JSON API); fail closed when the server is exposed and no token is configured."""
     settings = request.app.state.settings
     token = dashboard_token(settings)
     if not token:
@@ -47,7 +48,9 @@ def require_owner(request: Request) -> None:
     header = request.headers.get("authorization", "")
     scheme, _, encoded = header.partition(" ")
     password = ""
-    if scheme.lower() == "basic" and encoded:
+    if scheme.lower() == "bearer":
+        password = encoded.strip()
+    elif scheme.lower() == "basic" and encoded:
         try:
             password = base64.b64decode(encoded).decode("utf-8").partition(":")[2]
         except (binascii.Error, UnicodeDecodeError):

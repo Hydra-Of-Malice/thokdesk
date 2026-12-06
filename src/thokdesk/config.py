@@ -43,6 +43,8 @@ class Settings(BaseSettings):
 
     # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
     owner_dashboard_token: str = ""
+    # Browser origins allowed to call the JSON API (comma-separated), e.g. the frontend's URL
+    cors_allow_origins: str = ""
     # Local, git-ignored JSON {customer_id: wa_id} mapping real demo phones onto synthetic shops
     demo_contacts_path: str = "var/demo_contacts.json"
 
