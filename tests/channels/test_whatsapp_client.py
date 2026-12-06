@@ -83,6 +83,25 @@ def test_send_text_payload_and_auth() -> None:
     }
 
 
+def test_send_template_payload() -> None:
+    rec = Recorder()
+    components = [{"type": "body", "parameters": [{"type": "text", "text": "ORD-1"}]}]
+    assert (
+        make_client(rec).send_template("919800000001", "order_waiting", "en", components)
+        == "wamid.OUT1"
+    )
+    [request] = rec.requests
+    assert str(request.url) == MESSAGES_URL
+    assert request.headers["Authorization"] == "Bearer test-token"
+    assert json.loads(request.content) == {
+        "messaging_product": "whatsapp",
+        "recipient_type": "individual",
+        "to": "919800000001",
+        "type": "template",
+        "template": {"name": "order_waiting", "language": {"code": "en"}, "components": components},
+    }
+
+
 def test_send_buttons_truncates_and_limits() -> None:
     rec = Recorder()
     buttons = [

@@ -13,6 +13,7 @@ from typing import Any
 from thokdesk.app.lazy import mod
 from thokdesk.app.master_data import MasterData
 from thokdesk.app.outbox import Outbox
+from thokdesk.app.owner_settings import OwnerSettings
 from thokdesk.app.pipeline import Pipeline
 from thokdesk.app.worker import Job, SenderSerialWorker
 from thokdesk.channels.webchat import WebChatChannel
@@ -39,7 +40,6 @@ class Runtime:
     def __init__(
         self,
         settings: Settings,
-        world: World,
         store: Any,
         pipeline: Pipeline,
         webchat: WebChatChannel,
@@ -50,13 +50,13 @@ class Runtime:
         sweep_interval: timedelta = SWEEP_INTERVAL,
     ) -> None:
         self.settings = settings
-        self.world = world
         self.store = store
         self.pipeline = pipeline
+        self.owner_settings = OwnerSettings(pipeline, store)
         self.webchat = webchat
         self.whatsapp = whatsapp
         self.worker = SenderSerialWorker(self.process, max_workers=max_workers)
-        self.master = MasterData(world, store, owner_wa_id=settings.owner_wa_id)
+        self.master = MasterData(pipeline, store, owner_wa_id=settings.owner_wa_id)
         self.failures: deque[DeliveryFailure] = deque(maxlen=20)
         self.warmup_error: str | None = None
         self.ready = False
@@ -117,6 +117,11 @@ class Runtime:
             raise
         self._graph = graph
         return snapshot
+
+    @property
+    def world(self) -> World:
+        """The current reference data with saved owner overrides applied."""
+        return self.pipeline.world
 
     @property
     def owner_id(self) -> str:
@@ -261,9 +266,9 @@ def build_runtime(
     if whatsapp is None:
         whatsapp = WhatsAppClient.from_settings(settings)
     webchat = WebChatChannel()
-    outbox = Outbox(webchat, whatsapp)
+    outbox = Outbox(webchat, whatsapp, settings=settings, store=store)
     pipeline = Pipeline(world, store, providers, settings, outbox=outbox)
-    runtime = Runtime(settings, world, store, pipeline, webchat, whatsapp)
+    runtime = Runtime(settings, store, pipeline, webchat, whatsapp)
     applied = runtime.master.apply_overlay()
     if applied:
         log.info("applied %d owner master-data record(s) over the seed", applied)

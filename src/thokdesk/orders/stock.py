@@ -13,6 +13,7 @@ from collections import defaultdict
 from datetime import datetime
 
 from sqlalchemy import Connection, case, delete, insert, select, update
+from sqlalchemy.exc import IntegrityError
 
 from thokdesk.domain import LineStatus, Order, StockLevel
 from thokdesk.orders.tables import stock, stock_reservations
@@ -112,6 +113,21 @@ def seed(conn: Connection, levels: list[StockLevel]) -> None:
         result = conn.execute(update(stock).where(stock.c.sku_id == level.sku_id).values(values))
         if result.rowcount == 0:
             conn.execute(insert(stock).values(sku_id=level.sku_id, **values))
+
+
+def add_received(conn: Connection, received: dict[str, int]) -> None:
+    """Increase on-hand pieces without disturbing reservations in the caller's transaction."""
+    for sku_id, pieces in sorted(received.items()):
+        increment = (
+            update(stock).where(stock.c.sku_id == sku_id).values(on_hand=stock.c.on_hand + pieces)
+        )
+        if conn.execute(increment).rowcount:
+            continue
+        try:
+            with conn.begin_nested():
+                conn.execute(insert(stock).values(sku_id=sku_id, on_hand=pieces, reserved=0))
+        except IntegrityError:  # another receipt created the stock row first
+            conn.execute(increment)
 
 
 def snapshot(conn: Connection) -> dict[str, StockLevel]:

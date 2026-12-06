@@ -45,7 +45,7 @@ flowchart LR
 | LLM output (extraction, reply polish) | No | The extraction schema has no number fields. Spans must appear in the message, and the parser re-reads every quantity and price from them. Polished replies pass the commitment checker and the guard. |
 | Button payloads | Only if signed | HMAC over order id, version, action and nonce. A tap on an older order version gets a "stale button" notice. |
 | Price offers | Only if signed | HMAC bound to the price-list version and an expiry. Unsigned or expired offers can't be quoted. |
-| Owner settings: price book, floor, bands, credit limits | Yes | Loaded from the seed directory. The cost floor is never written into any reply. |
+| Owner settings: price book, floor, bands, credit limits | Yes | Seed data supplies the defaults. The authenticated JSON API saves policy and credit overrides and audits each change. The cost floor is never written into any reply. |
 
 ## How a false order is prevented
 
@@ -122,5 +122,5 @@ Every provider failure reaches the pipeline as a `ProviderError`. The rule is to
 
 - The webhook keeps each message in a durable inbox (`orders.Store.enqueue_inbound`) before it acknowledges Meta, and a restarted process replays what it did not finish. Delivery is at least once: a message that crashed half-way through the pipeline runs again, and the duplicate-order fingerprint catches a repeated order. A message that fails three times is parked as `failed` and shown in `/ops/metrics`.
 - One dashboard password; no per-user accounts.
-- WhatsApp message templates are not used, so the owner must have messaged the business number in the last 24 hours to receive approval cards.
+- WhatsApp approval cards require an owner message in the past 24 hours. A configured [approval notification template](setup.md#owner-approval-notification-template) alerts the owner to review the order in the dashboard when that window is closed.
 - Intent detection is keyword-based. The LLM proposes text spans but can't override CANCEL, PAYMENT_CLAIM or PRICE_ASK found by the rules.

@@ -12,14 +12,19 @@ import json
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.web import get_runtime
 from thokdesk.app.worker import Job
-from thokdesk.channels.whatsapp import delivery_failures, parse_webhook, verify_signature
+from thokdesk.channels.whatsapp import (
+    ERR_OUTSIDE_WINDOW,
+    delivery_failures,
+    parse_webhook,
+    verify_signature,
+)
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["whatsapp"])
@@ -46,7 +51,7 @@ async def verify_webhook(
 
 
 @router.post("/webhook/whatsapp")
-async def receive_webhook(request: Request) -> Response:
+async def receive_webhook(request: Request, background: BackgroundTasks) -> Response:
     """Check ``X-Hub-Signature-256``, dedupe on the message id, queue, and return 200."""
     settings = request.app.state.settings
     body = await request.body()
@@ -59,13 +64,18 @@ async def receive_webhook(request: Request) -> Response:
     except ValueError:
         return Response(status_code=400)
     runtime: Runtime = get_runtime(request)
-    return await _accept(runtime, payload)
+    return await _accept(runtime, payload, background)
 
 
-async def _accept(runtime: Runtime, payload: dict[str, Any]) -> Response:
+async def _accept(
+    runtime: Runtime, payload: dict[str, Any], background: BackgroundTasks
+) -> Response:
     """Record delivery failures, claim and persist each new message, and hand it to the worker."""
     for failure in delivery_failures(payload):
         runtime.record_failure(failure)
+        outbox = runtime.pipeline.outbox
+        if outbox is not None and failure.code == ERR_OUTSIDE_WINDOW:
+            background.add_task(outbox.recover_owner_delivery, failure)
     for message in parse_webhook(payload):
         fresh = await run_in_threadpool(runtime.store.enqueue_inbound, message)
         if not fresh:

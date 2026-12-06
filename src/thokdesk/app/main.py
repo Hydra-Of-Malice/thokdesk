@@ -23,6 +23,8 @@ from thokdesk.app import (
     routes_master,
     routes_ops,
     routes_owner,
+    routes_replenishment,
+    routes_settings,
     routes_webhook,
 )
 from thokdesk.app.observability import RequestIdMiddleware
@@ -103,6 +105,8 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_master.router)
     app.include_router(routes_ledger.router)
     app.include_router(routes_insights.router)
+    app.include_router(routes_replenishment.router)
+    app.include_router(routes_settings.router)
 
     @app.get("/", include_in_schema=False)
     async def index() -> RedirectResponse:

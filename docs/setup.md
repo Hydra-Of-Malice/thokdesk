@@ -31,7 +31,7 @@ SIE Serverless models can take a few minutes to start cold (LightOnOCR took abou
 2. Under *API Setup*, add up to **5 recipient numbers**: the demo phones, plus one or two slots for judges. Each recipient confirms a code sent over WhatsApp.
 3. Copy the **phone number ID** and a **system-user access token** into `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN`. Copy the app secret into `WHATSAPP_APP_SECRET`.
 4. Deploy the server (see below) and set the webhook URL to `https://<host>/webhook/whatsapp`, with `WHATSAPP_VERIFY_TOKEN`. Subscribe to `messages`.
-5. Set `OWNER_WA_ID` to the owner's number. **The owner must send "hi" to the business number** at the start of each demo day. Approval buttons can only be sent inside WhatsApp's 24-hour window, unless an approved utility template is used.
+5. Set `OWNER_WA_ID` to the owner's number. The owner can send "hi" to open the 24-hour window for interactive approval cards. To alert the owner when that window is closed, configure the approval notification template below.
 6. Map the demo phones onto synthetic shops in `var/demo_contacts.json`. The `var/` folder is git-ignored, so real numbers never reach the repository:
 
    ```json
@@ -40,6 +40,14 @@ SIE Serverless models can take a few minutes to start cold (LightOnOCR took abou
 
    Keys are `customer_id` values from `data/seed/customers.json`; values are country code plus number, digits only. Every number must also be on the test number's recipient list (step 2), or Meta answers with error 131030. A number that is not mapped is treated as an unknown sender and only gets the enquiry reply.
 7. Set `OWNER_DASHBOARD_TOKEN` to a long random string. The `/owner` dashboard and `/chat` ask for it as the HTTP Basic password (any user name). A server that talks to WhatsApp or paid models refuses to open those pages until it is set.
+
+### Owner approval notification template
+
+In WhatsApp Manager, register a utility template such as `order_waiting` in English (`en`) that uses one positional body parameter. Use a sample value such as `ORD-0042` when submitting the template for approval.
+
+> Order {{1}} is waiting for your approval in ThokDesk. Open the owner dashboard to review it.
+
+Set `WHATSAPP_OWNER_TEMPLATE=order_waiting` and `WHATSAPP_OWNER_TEMPLATE_LANG=en` after Meta approves it. ThokDesk supplies the order ID as the body parameter. The owner reviews the order in the dashboard. An empty template name disables this notification.
 
 ## 4. Deploy
 
