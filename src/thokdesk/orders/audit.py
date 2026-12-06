@@ -66,11 +66,25 @@ def append_entry(
     return digest
 
 
-def read_entries(conn: Connection, order_id: str | None = None) -> list[dict[str, Any]]:
-    """Entries oldest first, optionally only those for ``order_id``; payloads are parsed."""
+def read_entries(
+    conn: Connection,
+    order_id: str | None = None,
+    *,
+    after: int | None = None,
+    limit: int | None = None,
+    events: Iterable[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Entries oldest first, optionally only those for ``order_id``, with ``seq`` above
+    ``after``, of the given ``events``, at most ``limit``; payloads are parsed."""
     query = select(audit_log).order_by(audit_log.c.seq)
     if order_id is not None:
         query = query.where(audit_log.c.order_id == order_id)
+    if after is not None:
+        query = query.where(audit_log.c.seq > after)
+    if events is not None:
+        query = query.where(audit_log.c.event.in_(sorted(set(events))))
+    if limit is not None:
+        query = query.limit(limit)
     return [
         {
             "seq": row.seq,

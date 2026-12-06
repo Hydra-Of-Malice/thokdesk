@@ -29,7 +29,8 @@ def order_actions(order: Order, secret: bytes) -> list[dict[str, str]]:
 
     def action(label: str, route: str, name: str, style: str) -> dict[str, str]:
         token = sign_button(order.order_id, order.version, name, secret)
-        return {"label": label, "route": route, "token": token, "style": style}
+        target = "price" if name.startswith("offer_") else "order"
+        return {"label": label, "route": route, "token": token, "style": style, "target": target}
 
     actions: list[dict[str, str]] = []
     index = pending_negotiation(order)

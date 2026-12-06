@@ -28,6 +28,7 @@ from thokdesk.orders.state_machine import (
     transition,
 )
 from thokdesk.orders.tables import (
+    audit_log,
     fingerprints,
     inbox,
     metadata,
@@ -433,6 +434,24 @@ class Store:
         """Audit entries oldest first, optionally only those for ``order_id``."""
         with self._engine.connect() as conn:
             return audit.read_entries(conn, order_id)
+
+    def audit_since(
+        self,
+        after: int = 0,
+        *,
+        limit: int = 200,
+        events: Collection[str] | None = None,
+        order_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Audit entries with ``seq`` above ``after``, oldest first, at most ``limit``
+        (optionally only ``events`` and only for ``order_id``). For live feeds and polling."""
+        with self._engine.connect() as conn:
+            return audit.read_entries(conn, order_id, after=after, limit=limit, events=events)
+
+    def audit_head(self) -> int:
+        """The newest audit ``seq`` (0 for an empty log)."""
+        with self._engine.connect() as conn:
+            return int(conn.execute(select(func.max(audit_log.c.seq))).scalar() or 0)
 
     def verify_audit_chain(self) -> bool:
         """True if no audit entry was changed, inserted or removed (except at the very end)."""

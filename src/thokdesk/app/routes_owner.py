@@ -20,15 +20,15 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from thokdesk.app.approvals import canonical
 from thokdesk.app.pipeline import entry_event, entry_payload
+from thokdesk.app.queries import approval_queue, blocked_outbound
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.security import KILL_SWITCH_SUBJECT, require_owner
-from thokdesk.app.views import order_card, pending_negotiation
+from thokdesk.app.views import order_card
 from thokdesk.app.web import get_runtime, templates
 from thokdesk.app.worker import Job
 from thokdesk.channels.buttons import sign_button, verify_button
-from thokdesk.domain.enums import InputKind, OrderStatus
+from thokdesk.domain.enums import InputKind
 from thokdesk.domain.messages import InboundMessage
-from thokdesk.domain.orders import Order
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["owner"], dependencies=[Depends(require_owner)])
@@ -38,47 +38,17 @@ _ROUTE_ACTIONS = {"approve": {"approve", "offer_ok"}, "reject": {"reject", "offe
 _WAIT_FOR_WORKER_S = 3.0
 
 
-def _queue(runtime: Runtime) -> list[Order]:
-    store = runtime.store
-    waiting = store.list_orders(OrderStatus.AWAITING_OWNER_APPROVAL)
-    held = store.list_orders(OrderStatus.HELD)
-    pricing = [
-        o
-        for o in store.list_orders(OrderStatus.AWAITING_CUSTOMER_CONFIRMATION)
-        if pending_negotiation(o) is not None
-    ]
-    return sorted([*waiting, *held, *pricing], key=lambda o: o.updated_at, reverse=True)
-
-
-def _blocked_outbound(runtime: Runtime, limit: int = 8) -> list[dict[str, Any]]:
-    blocked = []
-    for entry in reversed(runtime.store.audit_log(None)):
-        payload = entry_payload(entry)
-        if entry_event(entry) == "outbound" and payload.get("released") is False:
-            blocked.append(
-                {
-                    "order_id": entry.get("order_id"),
-                    "text": payload.get("text"),
-                    "reasons": payload.get("reason_codes", []),
-                    "violations": payload.get("violations", []),
-                }
-            )
-            if len(blocked) >= limit:
-                break
-    return blocked
-
-
 @router.get("/owner", response_class=HTMLResponse)
 async def dashboard(request: Request, runtime: RuntimeDep) -> HTMLResponse:
     """The approval queue (orders awaiting approval, credit holds, price requests)."""
     secret = runtime.pipeline.secret
 
     def build() -> dict[str, Any]:
-        queue = [order_card(o, runtime.world, secret) for o in _queue(runtime)]
+        queue = [order_card(o, runtime.world, secret) for o in approval_queue(runtime)]
         recent = [
             order_card(o, runtime.world, secret) for o in runtime.store.list_orders(None, limit=30)
         ]
-        return {"queue": queue, "recent": recent, "blocked": _blocked_outbound(runtime)}
+        return {"queue": queue, "recent": recent, "blocked": blocked_outbound(runtime)}
 
     data = await run_in_threadpool(build)
     kill = runtime.pipeline.kill_switch
