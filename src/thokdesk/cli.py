@@ -73,7 +73,8 @@ def _serve(args: argparse.Namespace) -> int:
         reload=args.reload,
         log_level=args.log_level,
         proxy_headers=True,
-        forwarded_allow_ips="*",
+        # Render's proxy connects from inside its network; set FORWARDED_ALLOW_IPS to narrow it.
+        forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "*"),
         log_config=None,  # keep the handlers configure_logging installed
         access_log=False,  # RequestIdMiddleware writes one access line per request
     )

@@ -68,6 +68,10 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | GET | `/api/v1/stats?days=` | owner | KPIs: orders by status, approved and waiting value, line coverage, negotiation bands, input/language mix, top SKUs and shops, per-day series |
 | GET | `/api/v1/audit?after=&limit=&event=&order_id=` | owner | audit entries after a cursor (polling) |
 | GET | `/api/v1/events?after=&timeout=` | owner | server-sent events: each new audit entry as `event: audit` with `id: seq`; resumes from `Last-Event-ID` |
+| POST | `/api/v1/customers` | owner | register a shop (JSON); its next message is served as a known customer |
+| PATCH | `/api/v1/customers/{id}` | owner | edit a shop: name, number, area, language, price list, credit terms, block (`sender_tier`) |
+| GET, POST, DELETE | `/api/v1/customers/{id}/aliases` | owner | phrases a shop uses for particular SKUs; taught phrases feed the matcher at once |
+| POST | `/api/v1/stock/{sku_id}/adjust` | owner | JSON `{delta_pieces \| set_on_hand, reason}`; never below reserved pieces |
 | GET | `/api/docs`, `/api/openapi.json` | none | interactive API docs and the OpenAPI schema |
 | GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, delivery failures, audit-chain check |
 | GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |
@@ -159,3 +163,5 @@ Render: `render.yaml` defines one Docker web service with its health check at `/
 - Expiry runs only while messages arrive, because the sweep rides on the worker. A quiet server keeps stale reservations until the next message. Expired orders are not announced to the shop.
 - A price ask on an item the shop has just ordered starts its own order with a negotiation. It is not folded into the open order.
 - The web chat's owner persona and the dashboard share one password. There are no per-user accounts.
+
+**Master data.** Owner edits (new shops, shop changes, taught phrases) are stored in the `master_records` table and applied to the running world in place by `app.master_data.MasterData`; `build_runtime` re-applies them over the seed at startup. Each change writes an audit entry (`customer_created`, `customer_updated`, `alias_taught`, `alias_forgotten`, `stock_adjusted`).

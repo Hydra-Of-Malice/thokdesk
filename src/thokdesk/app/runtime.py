@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from thokdesk.app.lazy import mod
+from thokdesk.app.master_data import MasterData
 from thokdesk.app.outbox import Outbox
 from thokdesk.app.pipeline import Pipeline
 from thokdesk.app.worker import Job, SenderSerialWorker
@@ -52,6 +53,7 @@ class Runtime:
         self.webchat = webchat
         self.whatsapp = whatsapp
         self.worker = SenderSerialWorker(self.process, max_workers=max_workers)
+        self.master = MasterData(world, store, owner_wa_id=settings.owner_wa_id)
         self.failures: deque[DeliveryFailure] = deque(maxlen=20)
         self.warmup_error: str | None = None
         self.ready = False
@@ -204,4 +206,8 @@ def build_runtime(
     webchat = WebChatChannel()
     outbox = Outbox(webchat, whatsapp)
     pipeline = Pipeline(world, store, providers, settings, outbox=outbox)
-    return Runtime(settings, world, store, pipeline, webchat, whatsapp)
+    runtime = Runtime(settings, world, store, pipeline, webchat, whatsapp)
+    applied = runtime.master.apply_overlay()
+    if applied:
+        log.info("applied %d owner master-data record(s) over the seed", applied)
+    return runtime
