@@ -184,6 +184,10 @@ class Store:                                  # SQLAlchemy; sqlite by default, P
     def __init__(self, database_url: str, *, clock=utc_now, duplicate_window: timedelta = 30 min, max_image_distance: int = 6)
     def create_all(self) -> None
     def claim_message(self, message_id: str) -> bool        # atomic insert; False if already seen (webhook retries)
+    def allocate_twilio_reply_numbers(self, sender_id: str, count: int) -> int
+    def remember_twilio_options(self, sender_id: str, first_number: int, buttons: Sequence[Button], *,
+                                ttl: timedelta) -> None
+    def twilio_options(self, sender_id: str) -> dict[str, tuple[Button, datetime]] | None
     def save_order(self, order: Order) -> None               # optimistic version check (StaleOrderVersion); history row per version
     def approve_order(self, order: Order, customer: Customer, catalogue: Catalogue, today: date, *, channel: str) -> Order
     def dispatch_order(self, order_id: str, *, expected_version: int | None = None) -> Order
@@ -335,6 +339,16 @@ class WhatsAppClient:
     def download_media(self, media_id: str) -> tuple[bytes, str]                       # immediately; URLs expire in 5 minutes
     def mark_read(self, message_id: str, *, typing: bool = False) -> None
     # raises WhatsAppError; OutsideWindowError (24-hour window), RecipientNotAllowedError (test-number list)
+# channels/twilio.py
+def verify_signature(url: str, params: Iterable[tuple[str, str]], signature: str, auth_token: str) -> bool
+def parse_webhook(params: Mapping[str, str]) -> InboundMessage | None
+def delivery_failure(params: Mapping[str, str]) -> DeliveryFailure | None
+# channels/twilio_client.py
+class TwilioClient:
+    def send(self, message: OutboundMessage) -> str
+    def resolve_reply(self, message: InboundMessage) -> InboundMessage  # number or unambiguous title → button tap
+    def download_media(self, media_id: str) -> tuple[bytes, str]
+    def mark_read(self, message_id: str, *, typing: bool = False) -> None   # no-op
 # channels/webchat.py
 class WebChatChannel:                                                                  # in-memory transcript for the demo web chat
     def send(self, message: OutboundMessage) -> str

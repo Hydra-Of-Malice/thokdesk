@@ -117,7 +117,17 @@ class ButtonFlow:
         """Process one tap. ``customer`` is ``None`` when the owner tapped."""
         p = self.p
         language = customer.preferred_language if customer else Language.ENGLISH
-        tap = verify_button(message.button_payload or "", p.secret)
+        if message.button_payload is None:
+            p.audit(
+                "button_rejected",
+                {
+                    "why": "option_unavailable",
+                    "message_id": message.message_id,
+                    "reason": ReasonCode.STALE_BUTTON,
+                },
+            )
+            return self._stale(message, customer, language)
+        tap = verify_button(message.button_payload, p.secret)
         if tap is None:
             p.audit("button_rejected", {"why": "bad_signature", "message_id": message.message_id})
             return self._stale(message, customer, language)

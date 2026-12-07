@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 from collections import Counter
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from datetime import UTC, date, datetime, timedelta
 from operator import or_
 from typing import Any
@@ -19,7 +19,7 @@ from sqlalchemy import Connection, delete, exists, func, insert, select, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from thokdesk.domain import Catalogue, Customer, Invoice, Order, OrderStatus, ReasonCode, StockLevel
-from thokdesk.domain.messages import InboundMessage
+from thokdesk.domain.messages import Button, InboundMessage
 from thokdesk.orders import audit, ledger
 from thokdesk.orders import stock as stock_ops
 from thokdesk.orders.db import make_engine, utc_now
@@ -43,6 +43,7 @@ from thokdesk.orders.tables import (
     owner_settings,
     processed_messages,
     replenishment_drafts,
+    twilio_reply_options,
 )
 from thokdesk.orders.tables import stock as stock_table
 from thokdesk.replenishment import DraftPurchaseOrder, POStateError, POStatus
@@ -454,6 +455,74 @@ class Store:
             except IntegrityError:  # a concurrent writer: the audit head or this order moved
                 continue
         raise RuntimeError(f"could not expire order {order.order_id}: too much contention")
+
+    # Twilio reply options --------------------------------------------------------------------
+
+    def allocate_twilio_reply_numbers(self, sender_id: str, count: int) -> int:
+        """Reserve a consecutive range of reply numbers and return the first number."""
+        if count < 1:
+            raise ValueError("at least one reply number is required")
+        table = twilio_reply_options
+        key = table.c.sender_id == sender_id
+        for attempt in range(2):
+            try:
+                with self._engine.begin() as conn:
+                    last_number = conn.execute(
+                        update(table)
+                        .where(key)
+                        .values(last_number=table.c.last_number + count)
+                        .returning(table.c.last_number)
+                    ).scalar_one_or_none()
+                    if last_number is not None:
+                        return last_number - count + 1
+                    conn.execute(
+                        insert(table).values(sender_id=sender_id, last_number=count, options={})
+                    )
+                    return 1
+            except IntegrityError:
+                if attempt:
+                    raise
+                # A concurrent PostgreSQL transaction allocated the sender's first numbers.
+        raise AssertionError("Twilio reply number allocation attempts exhausted")
+
+    def remember_twilio_options(
+        self, sender_id: str, first_number: int, buttons: Sequence[Button], *, ttl: timedelta
+    ) -> None:
+        """Make a sent menu usable and discard expired options when writing new ones."""
+        table = twilio_reply_options
+        key = table.c.sender_id == sender_id
+        now = self._now()
+        expires_at = (now + ttl).isoformat()
+        with self._engine.begin() as conn:
+            if conn.dialect.name == "sqlite":
+                conn.execute(update(table).where(key).values(options=table.c.options))
+            stored = conn.execute(select(table.c.options).where(key).with_for_update()).scalar_one()
+            choices = {
+                number: option
+                for number, option in stored.items()
+                if datetime.fromisoformat(option[2]) > now
+            }
+            choices.update(
+                {
+                    str(number): (button.title, button.id, expires_at)
+                    for number, button in enumerate(buttons, first_number)
+                }
+            )
+            conn.execute(update(table).where(key).values(options=choices))
+
+    def twilio_options(self, sender_id: str) -> dict[str, tuple[Button, datetime]] | None:
+        """Read numbered choices with their expiries, or None for a sender with no menus."""
+        table = twilio_reply_options
+        with self._engine.connect() as conn:
+            stored = conn.execute(
+                select(table.c.options).where(table.c.sender_id == sender_id)
+            ).scalar_one_or_none()
+        if stored is None:
+            return None
+        return {
+            number: (Button(title=title, id=payload), datetime.fromisoformat(expires_at))
+            for number, (title, payload, expires_at) in stored.items()
+        }
 
     # Owner-maintained master data -----------------------------------------------------------
 

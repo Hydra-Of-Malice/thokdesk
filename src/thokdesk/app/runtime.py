@@ -20,6 +20,7 @@ from thokdesk.app.outbox import Outbox
 from thokdesk.app.owner_settings import OwnerSettings
 from thokdesk.app.pipeline import Pipeline, hash_id
 from thokdesk.app.worker import Job, SenderSerialWorker
+from thokdesk.channels.twilio_client import TwilioClient
 from thokdesk.channels.webchat import WebChatChannel
 from thokdesk.channels.whatsapp import (
     COUNTED_DELIVERY_STATUSES,
@@ -53,7 +54,7 @@ class Runtime:
         store: Any,
         pipeline: Pipeline,
         webchat: WebChatChannel,
-        whatsapp: WhatsAppClient | None = None,
+        whatsapp: WhatsAppClient | TwilioClient | None = None,
         *,
         max_workers: int = 8,
         readback_timeout: timedelta = READBACK_TIMEOUT,
@@ -298,7 +299,7 @@ def build_runtime(
     world: World | None = None,
     store: Any = None,
     providers: ProviderSet | None = None,
-    whatsapp: WhatsAppClient | None = None,
+    whatsapp: WhatsAppClient | TwilioClient | None = None,
     clock: Callable[[], datetime] | None = None,
 ) -> Runtime:
     """Wire a runtime from settings; any piece can be injected (tests, the CLI demo)."""
@@ -308,12 +309,17 @@ def build_runtime(
     if providers is None:
         arm = "fake" if settings.thokdesk_provider_mode == "fake" else "default"
         providers = mod("providers").build_providers(settings, arm=arm)
-    if whatsapp is None:
-        whatsapp = WhatsAppClient.from_settings(settings)
+    channel: WhatsAppClient | TwilioClient | None = whatsapp
+    if settings.whatsapp_provider == "twilio":
+        if channel is None:
+            channel = TwilioClient.from_settings(settings, store=store, option_ttl=READBACK_TIMEOUT)
+        log.info("Twilio sandbox selected. Owner approval template alerts are disabled.")
+    elif channel is None:
+        channel = WhatsAppClient.from_settings(settings)
     webchat = WebChatChannel()
-    outbox = Outbox(webchat, whatsapp, settings=settings, store=store)
+    outbox = Outbox(webchat, channel, settings=settings, store=store)
     pipeline = Pipeline(world, store, providers, settings, outbox=outbox, clock=clock)
-    runtime = Runtime(settings, store, pipeline, webchat, whatsapp)
+    runtime = Runtime(settings, store, pipeline, webchat, channel)
     applied = runtime.master.apply_overlay()
     if applied:
         log.info("applied %d owner master-data record(s) over the seed", applied)

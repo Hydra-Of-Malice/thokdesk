@@ -10,11 +10,12 @@ Each module's own `README.md` documents that module. This page shows how the mod
 flowchart LR
     subgraph Outside
         META[Meta WhatsApp Cloud API]
+        TWILIO[Twilio WhatsApp Sandbox]
         SIE[SIE Serverless]
         SARVAM[Sarvam AI]
     end
     subgraph "ThokDesk service"
-        HOOK["/webhook/whatsapp<br/>signature check, claim id, 200"]
+        HOOK["/webhook/whatsapp or /webhook/twilio<br/>signature check, durable inbox, 200"]
         CHAT["/chat (demo web chat)"]
         OWNER["/owner dashboard"]
         W[SenderSerialWorker<br/>FIFO per sender]
@@ -22,6 +23,7 @@ flowchart LR
         DB[(SQLite / Postgres<br/>orders, reservations,<br/>invoices, payments, audit chain)]
     end
     META --> HOOK --> W
+    TWILIO --> HOOK
     CHAT --> W
     OWNER -->|signed synthetic tap| W
     W --> P
@@ -29,9 +31,12 @@ flowchart LR
     P -->|STT, polish, TTS| SARVAM
     P -->|OCR, docling, extraction,<br/>retrieval, rerank, guard| SIE
     P -->|gated replies| META
+    P -->|gated replies| TWILIO
 ```
 
-- **Webhook.** Meta gets its `200` after three cheap steps: an HMAC signature check, a JSON parse and one indexed insert that claims the message id. Redelivered webhooks are dropped at the claim.
+- **Webhook.** Both transports verify a signature, parse the message and claim its ID in the durable
+  inbox before acknowledging it. Twilio also looks up signed choices for numbered replies.
+  The claim drops redeliveries.
 - **Worker.** One FIFO per sender keeps a shop's messages in order ("2 peti Maggi", then "nahi, 3 kar do"). Different shops run in parallel. Taps on the same order are serialised, and the decide-and-reserve step holds a stock lock.
 - **Pipeline.** Intake → extraction → matching → pricing → rules → replies → gate → send. The table in [`src/thokdesk/app/README.md`](../src/thokdesk/app/README.md) maps each step to its module.
 - **Dashboard.** Approve and Reject buttons on `/owner` don't change orders directly. They queue a signed owner tap through the same path as a WhatsApp tap, so there is one code path for approval.
@@ -120,7 +125,7 @@ Every provider failure reaches the pipeline as a `ProviderError`. The rule is to
 
 ## Known limitations
 
-- The webhook keeps each message in a durable inbox (`orders.Store.enqueue_inbound`) before it acknowledges Meta, and a restarted process replays what it did not finish. Delivery is at least once: a message that crashed half-way through the pipeline runs again, and the duplicate-order fingerprint catches a repeated order. A message that fails three times is parked as `failed` and shown in `/ops/metrics`.
+- The webhook keeps each message in a durable inbox (`orders.Store.enqueue_inbound`) before it acknowledges the WhatsApp provider, and a restarted process replays what it did not finish. Delivery is at least once: a message that crashed half-way through the pipeline runs again, and the duplicate-order fingerprint catches a repeated order. A message that fails three times is parked as `failed` and shown in `/ops/metrics`.
 - One dashboard password; no per-user accounts.
 - WhatsApp approval cards require an owner message in the past 24 hours. A configured [approval notification template](setup.md#owner-approval-notification-template) alerts the owner to review the order in the dashboard when that window is closed.
 - Intent detection is keyword-based. The LLM proposes text spans but can't override CANCEL, PAYMENT_CLAIM or PRICE_ASK found by the rules.

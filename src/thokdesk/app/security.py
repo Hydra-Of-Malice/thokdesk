@@ -113,7 +113,8 @@ def dashboard_token(settings: Settings) -> str:
 def is_exposed(settings: Settings) -> bool:
     """True when the desk uses a live service and requires an owner token."""
     return bool(
-        settings.whatsapp_access_token
+        settings.whatsapp_provider == "twilio"
+        or settings.whatsapp_access_token
         or settings.neo4j_uri
         or settings.thokdesk_provider_mode == "live"
     )

@@ -202,3 +202,11 @@ owner_approval_deliveries = Table(
     Column("order_version", Integer, nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False, index=True),
 )
+
+twilio_reply_options = Table(
+    "twilio_reply_options",
+    metadata,
+    Column("sender_id", String(32), primary_key=True),
+    Column("last_number", BigInteger, nullable=False),
+    Column("options", JSON, nullable=False),
+)

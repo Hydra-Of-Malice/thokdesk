@@ -1,9 +1,4 @@
-"""WhatsApp Cloud API webhook: verification handshake and message intake.
-
-Meta expects exactly HTTP 200, fast (median <= 250 ms), so the POST handler only checks the
-signature, parses, claims each ``wamid`` in the store (retries are dropped here) and queues the
-work. Processing happens in the background worker.
-"""
+"""Signed WhatsApp webhooks for Meta and Twilio with a shared durable inbox."""
 
 from __future__ import annotations
 
@@ -11,14 +6,17 @@ import hmac
 import json
 import logging
 from typing import Annotated, Any
+from urllib.parse import parse_qsl
 
-from fastapi import APIRouter, BackgroundTasks, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse
 
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.web import get_runtime
 from thokdesk.app.worker import Job
+from thokdesk.channels import twilio
+from thokdesk.channels.twilio_client import TwilioClient
 from thokdesk.channels.whatsapp import (
     ERR_OUTSIDE_WINDOW,
     delivery_failures,
@@ -26,6 +24,7 @@ from thokdesk.channels.whatsapp import (
     parse_webhook,
     verify_signature,
 )
+from thokdesk.domain.messages import InboundMessage
 
 log = logging.getLogger(__name__)
 router = APIRouter(tags=["whatsapp"])
@@ -55,6 +54,8 @@ async def verify_webhook(
 async def receive_webhook(request: Request, background: BackgroundTasks) -> Response:
     """Check ``X-Hub-Signature-256``, dedupe on the message id, queue, and return 200."""
     settings = request.app.state.settings
+    if settings.whatsapp_provider != "meta":
+        return Response(status_code=403)
     body = await request.body()
     signature = request.headers.get("x-hub-signature-256", "")
     if not verify_signature(body, signature, settings.whatsapp_app_secret):
@@ -80,11 +81,69 @@ async def _accept(
     for status, count in delivery_status_counts(payload).items():
         runtime.delivery_statuses[status] += count
     for message in parse_webhook(payload):
-        fresh = await run_in_threadpool(runtime.store.enqueue_inbound, message)
-        if not fresh:
-            log.info("duplicate webhook delivery for %s ignored", message.message_id)
-            continue
-        runtime.worker.submit(
-            Job(key=message.sender_id, message=message, already_claimed=True, durable=True)
-        )
+        await _enqueue(runtime, message)
     return Response(status_code=200)
+
+
+@router.post("/webhook/twilio")
+async def receive_twilio(request: Request) -> Response:
+    """Verify the Twilio inbound form, queue a new message and return empty TwiML."""
+    form = await _verified_twilio_form(request)
+    if (message := twilio.parse_webhook(form)) is not None:
+        runtime = get_runtime(request)
+        client = runtime.whatsapp
+        if isinstance(client, TwilioClient):
+            message = await run_in_threadpool(client.resolve_reply, message)
+        await _enqueue(runtime, message)
+    return Response("<Response/>", media_type="application/xml")
+
+
+@router.post("/webhook/twilio/status")
+async def receive_twilio_status(request: Request) -> Response:
+    """Verify the status callback and surface delivery failures to the owner."""
+    form = await _verified_twilio_form(request)
+    if (failure := twilio.delivery_failure(form)) is not None:
+        await run_in_threadpool(get_runtime(request).record_failure, failure)
+    return Response(status_code=200)
+
+
+async def _verified_twilio_form(request: Request) -> dict[str, str]:
+    settings = request.app.state.settings
+    signature = request.headers.get("x-twilio-signature", "")
+    if settings.whatsapp_provider != "twilio" or not signature or not settings.twilio_auth_token:
+        raise HTTPException(status_code=403, detail="Forbidden")
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    if content_type != "application/x-www-form-urlencoded":
+        raise HTTPException(status_code=415, detail="Expected a form-encoded webhook")
+    try:
+        fields = parse_qsl(
+            (await request.body()).decode(),
+            keep_blank_values=True,
+            errors="strict",
+            max_num_fields=256,
+        )
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid webhook form") from None
+    url = str(request.url)
+    if settings.public_base_url:
+        raw_path = request.scope.get("raw_path")
+        path = raw_path.decode("ascii") if raw_path else request.url.path
+        url = settings.public_base_url.rstrip("/") + path
+        if request.url.query:
+            url += f"?{request.url.query}"
+    if not twilio.verify_signature(url, fields, signature, settings.twilio_auth_token):
+        log.warning("Twilio webhook POST with an invalid signature")
+        raise HTTPException(status_code=403, detail="Forbidden")
+    form = dict(fields)
+    if len(form) != len(fields):
+        raise HTTPException(status_code=400, detail="Duplicate webhook form field")
+    return form
+
+
+async def _enqueue(runtime: Runtime, message: InboundMessage) -> None:
+    if not await run_in_threadpool(runtime.store.enqueue_inbound, message):
+        log.info("duplicate webhook delivery for %s ignored", message.message_id)
+        return
+    runtime.worker.submit(
+        Job(key=message.sender_id, message=message, already_claimed=True, durable=True)
+    )

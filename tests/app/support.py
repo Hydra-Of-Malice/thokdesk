@@ -53,6 +53,7 @@ def make_settings(database_url: str, **overrides: Any) -> Settings:
         "neo4j_uri": "",
         "thokdesk_data_dir": str(SEED_DIR),
         "thokdesk_kill_switch": False,
+        "whatsapp_provider": "meta",
         "whatsapp_access_token": "",
         "whatsapp_phone_number_id": "",
         "whatsapp_app_secret": APP_SECRET,

@@ -119,7 +119,7 @@ uv run thokdesk demo          # scripted demo conversation, offline
 uv run thokdesk serve         # http://localhost:8000/chat (web chat) and /owner (approvals)
 ```
 
-Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use the real models, and add the WhatsApp Cloud API settings to go live on WhatsApp. See [docs/setup.md](docs/setup.md).
+Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use the real models, and configure Meta Cloud API or the Twilio sandbox to go live on WhatsApp. See [docs/setup.md](docs/setup.md).
 
 The owner frontend (landing page, order desk and a live side-by-side demo) lives in [`web/`](web/README.md). With the server running:
 
@@ -160,7 +160,7 @@ The full route table is in [src/thokdesk/app/README.md](src/thokdesk/app/README.
 | `src/thokdesk/replies` | Message templates, commitment checker, outbound gate |
 | `src/thokdesk/providers` | SIE and Sarvam clients plus offline fakes |
 | `src/thokdesk/intake` | Voice / photo / PDF / text → text |
-| `src/thokdesk/channels` | WhatsApp Cloud API, signed buttons, web chat |
+| `src/thokdesk/channels` | Meta Cloud API, Twilio sandbox, signed buttons, web chat |
 | `src/thokdesk/app` | FastAPI app, worker, pipeline, owner dashboard |
 | `web/` | Owner frontend: landing page, order desk and live demo (Vite + React) |
 | `src/thokdesk/graph` | Owner sales insights from purchase history and approved orders |

@@ -82,6 +82,9 @@ def configure_logging(level: str = "INFO", fmt: str = "text") -> None:
     root.setLevel(level.upper())
     # Neo4j reports "constraint already exists" at INFO on every start; keep its warnings only.
     logging.getLogger("neo4j.notifications").setLevel(max(root.level, logging.WARNING))
+    # Twilio media redirects may carry temporary credentials in the URL.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(max(root.level, logging.WARNING))
 
 
 class RequestIdMiddleware:
