@@ -142,9 +142,11 @@ duplicate webhooks, so do not use it for WhatsApp. The Starter instance also wor
 5. Set the webhook URL for your selected WhatsApp transport. Follow the Meta or Twilio setup
    steps above.
 
-The public address is `https://thokdesk.pallabdas.me`: a Vercel project in `deploy/vercel` that
-forwards every path to the Render service, reached through a CNAME in Namecheap DNS. See
-[deploy/vercel/README.md](../deploy/vercel/README.md).
+The public address is `https://thokdesk.pallabdas.me`: the `thokdesk-web` static site in
+`render.yaml`, reached through a CNAME in Namecheap DNS. It serves the frontend in `web/` and
+rewrites the API, web chat, owner pages, webhooks and legal pages to the `thokdesk` service, so
+both the frontend and the server-rendered pages answer on one domain. Point Meta and Twilio
+webhooks at either this domain or the `onrender.com` address of the API service.
 
 The `Dockerfile` works on other hosts too. It installs the `postgres` and `graph` extras.
 

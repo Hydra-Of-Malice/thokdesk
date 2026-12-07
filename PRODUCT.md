@@ -26,7 +26,7 @@ WhatsApp (Cloud API or Twilio sandbox) and a web-chat fallback. FastAPI backend 
 ## Capabilities and Constraints
 
 - Frontend lives in `web/` (Vite, React, TypeScript, React Router, TanStack Query). It must keep working against the existing API: approvals, order detail and edits, shops and credit, stock, invoices and payments, insights, replenishment drafts, guard, settings and kill switch, and the live demo chat.
-- Vercel hosting is paused on the user's account until 6 Jan 2027; the frontend must deploy elsewhere (Render static site).
+- Everything is hosted on Render: the API service, its Postgres database and the frontend as a static site at https://thokdesk.pallabdas.me.
 - Demo data is synthetic and must be labelled as such where a visitor could mistake it for real.
 
 ## Brand Commitments
