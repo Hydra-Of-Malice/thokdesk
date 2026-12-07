@@ -26,6 +26,14 @@ import httpx
 
 REPLY_WAIT_S = 60.0
 CONFIRM_WORDS = ("haan", "sahi", "confirm", "yes", "हाँ", "ठीक")
+FAST_MOVERS = [  # the busiest SKUs in the seed's shop histories
+    "SHP-CLINICPLUS-1",
+    "SHP-SUNSILK-PINK-2",
+    "SHP-PANTENE-2",
+    "SHP-DOVE-3",
+    "DET-VIMBAR-10",
+    "NDL-MAGGI-MASALA-70",
+]
 DEMO_SAMPLES = [
     ("Bansal Traders", "40 peti monaco ₹128 lagao"),
     ("Yadav Kirana", "munch 10 wala 2 dabba, wheel 500 gram 2 peti"),
@@ -142,33 +150,23 @@ def pay(desk: Desk, rng: random.Random, limit: int) -> list[str]:
     return out
 
 
-def restock(desk: Desk, trigger: str | None) -> str:
-    """Draft one purchase order for the lowest-stock SKUs from a single supplier."""
+def restock(desk: Desk) -> str:
+    """Draft one purchase order for fast movers that a cycle count found short.
+
+    Run it once no order is left in ``approved``: the planner's sales window starts at the first
+    approved order, so today's orders would leave it with one day of history."""
     catalogue = {s["sku_id"]: s for s in desk.get("/api/v1/catalogue", limit=200)["items"]}
-    # Demand comes from approved orders, so offer terms for what shops bought plus what runs low.
-    booked = desk.get("/api/v1/orders", status="approved,dispatched,delivered", limit=100)
-    wanted: list[str] = []
-    if trigger:
-        order = desk.get(f"/api/v1/orders/{trigger}")["order"]
-        wanted += [line["sku_id"] for line in order["lines"] if line.get("sku_id")]
-    for summary in booked["items"]:
-        order = desk.get(f"/api/v1/orders/{summary['order_id']}")["order"]
-        wanted += [line["sku_id"] for line in order["lines"] if line.get("sku_id")]
-    levels = desk.get("/api/v1/stock", limit=200)["items"]
-    wanted += [s["sku_id"] for s in levels if s.get("low") or s["available_pieces"] == 0]
-    low = [{"sku_id": sku_id} for sku_id in dict.fromkeys(wanted) if sku_id in catalogue]
-    # A cycle count finds a few of the busiest SKUs short, so the planner has something to buy.
-    by_sku = {s["sku_id"]: s for s in levels}
-    for level in low[:6]:
-        stock = by_sku.get(level["sku_id"])
-        if stock is None:
-            continue
-        target = stock["reserved_pieces"] + catalogue[level["sku_id"]]["pieces_per_case"]
+    levels = {s["sku_id"]: s for s in desk.get("/api/v1/stock", limit=200)["items"]}
+    fast = [s for s in FAST_MOVERS if s in catalogue and s in levels]
+    for sku_id in fast:
+        stock = levels[sku_id]
+        target = stock["reserved_pieces"] + catalogue[sku_id]["pieces_per_case"]
         if stock["on_hand_pieces"] > target:
             desk.post(
-                f"/api/v1/stock/{level['sku_id']}/adjust",
+                f"/api/v1/stock/{sku_id}/adjust",
                 {"set_on_hand": target, "reason": "demo cycle count: shelf short"},
             )
+    low = [{"sku_id": sku_id} for sku_id in fast]
     terms = []
     for level in low[:25]:
         sku = catalogue[level["sku_id"]]
@@ -184,10 +182,7 @@ def restock(desk: Desk, trigger: str | None) -> str:
             }
         )
     try:
-        body: dict[str, Any] = {"terms": terms}
-        if trigger:
-            body["trigger_order_id"] = trigger
-        draft = desk.post("/api/v1/replenishment/drafts", body)
+        draft = desk.post("/api/v1/replenishment/drafts", {"terms": terms})
     except httpx.HTTPStatusError as err:
         return f"draft refused ({err.response.status_code}: {err.response.text[:120]})"
     return (
@@ -215,10 +210,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print("== orders confirmed by shops")
     short = by_name.get("Khan General Store")
-    trigger = None
-    if short is not None:  # a part-filled order: its shortfall drives the purchase order
+    if short is not None:  # a part-filled order: only 12 packs are free
         outcome = place(desk, short, "2 peti haldiram bhujia 1 kg")
-        trigger = outcome.split()[0] if outcome.startswith("TD-") else None
         print("  Khan General Store (part-fill) ->", outcome)
     held: set[str] = set()  # a shop on credit hold gets one held order, not a pile of them
     for _ in range(args.orders):
@@ -256,13 +249,11 @@ def main(argv: list[str] | None = None) -> int:
 
     print("== dispatch and delivery")
     approved = [
-        o["order_id"]
-        for o in desk.get("/api/v1/orders", status="approved", limit=100)["items"]
-        if o["order_id"] != trigger  # the purchase order below needs it still approved
+        o["order_id"] for o in desk.get("/api/v1/orders", status="approved", limit=100)["items"]
     ]
     half = len(approved) * 2 // 3
     for line in fulfil(desk, approved[:half], deliver=True) + fulfil(
-        desk, approved[half : half + 2], deliver=False
+        desk, approved[half:], deliver=False
     ):
         print(" ", line)
 
@@ -271,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         print(" ", line)
 
     print("== restock")
-    print(" ", restock(desk, trigger))
+    print(" ", restock(desk))
 
     print("== demo samples (holds, part-fill, price ask, pack question)")
     for name, text in DEMO_SAMPLES:
