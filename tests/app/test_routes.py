@@ -251,7 +251,7 @@ class TestWebChat:
         client.post(f"/chat/{OWNER}", data={"text": "status"})
         assert runtime.worker.wait_idle(5)
         entries = client.get(f"/chat/{OWNER}/messages").json()["entries"]
-        assert any("await approval" in (e["text"] or "") for e in entries)
+        assert any("Nothing waits for you" in (e["text"] or "") for e in entries)
 
     def test_empty_and_unsupported_posts_are_refused(self, client: WebClient) -> None:
         assert client.post("/chat/919999900001", data={"text": "  "}).status_code == 422
