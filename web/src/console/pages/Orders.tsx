@@ -228,7 +228,7 @@ export default function Orders() {
                       </td>
                       <td data-label="Sent as" className="orders-kind">
                         {INPUT_LABEL[o.input_kind] ?? humanize(o.input_kind)}
-                        <span> · {LANGUAGE_LABEL[o.language] ?? o.language}</span>
+                        <span>, {LANGUAGE_LABEL[o.language] ?? o.language}</span>
                       </td>
                       <td data-label="Lines" className="right num">
                         {n(o.line_count)}
@@ -254,7 +254,7 @@ export default function Orders() {
               <span className="small muted">
                 {n(from)}–{n(to)} of {n(total)}
                 {searching && data && data.total > SEARCH_WINDOW && ` (searched the newest ${n(SEARCH_WINDOW)})`}
-                {query.isFetching && <span className="orders-refresh"> · updating</span>}
+                {query.isFetching && <span className="orders-refresh">, updating</span>}
               </span>
               <div className="orders-pager-btns">
                 <Button size="sm" disabled={page === 0} onClick={() => update({ page: page - 1 })}>

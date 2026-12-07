@@ -271,18 +271,23 @@ function DraftSlip({ draft, open, onToggle }: { draft: Draft; open: boolean; onT
   const canDecide = s === 'waiting' || s === 'empty'
 
   return (
-    <Slip number={slipNo(draft.po_draft_id)} tone={STAGE[s].tone === 'carbon' ? undefined : STAGE[s].tone} className={clsx('rs-slip', `is-${s}`)}>
+    <Slip tone={STAGE[s].tone === 'carbon' ? undefined : STAGE[s].tone} className={clsx('rs-slip', `is-${s}`)}>
       <div className="rs-slip-head">
         <div className="rs-slip-who">
-          <span className="small muted">Purchase order to</span>
           <h2>{draft.supplier_id}</h2>
           <span className="small muted">
-            Drafted {day(draft.created_on)}
-            {draft.decided_at && s !== 'waiting' && ` · decided ${when(draft.decided_at)}`}
-            {draft.received_at && ` · received ${when(draft.received_at)}`}
+            Purchase order, drafted {day(draft.created_on)}
+            {draft.decided_at && s !== 'waiting' && `, decided ${when(draft.decided_at)}`}
+            {draft.received_at && `, received ${when(draft.received_at)}`}
           </span>
         </div>
-        <span className={clsx('rs-state', `tone-${STAGE[s].tone}`)}>{STAGE[s].label}</span>
+        <div className="rs-aside">
+          <span className="rs-no">No. {slipNo(draft.po_draft_id)}</span>
+          <span className={clsx('status', `tone-${STAGE[s].tone}`)}>
+            <i aria-hidden />
+            {STAGE[s].label}
+          </span>
+        </div>
       </div>
 
       <dl className="rs-figures">
@@ -309,7 +314,7 @@ function DraftSlip({ draft, open, onToggle }: { draft: Draft; open: boolean; onT
             <dt>Held back</dt>
             <dd>
               {draft.held_lines.length > 0 && plural(draft.held_lines.length, 'line')}
-              {draft.held_lines.length > 0 && (draft.deferred.paise ?? 0) > 0 && ' · '}
+              {draft.held_lines.length > 0 && (draft.deferred.paise ?? 0) > 0 && ', '}
               {(draft.deferred.paise ?? 0) > 0 && `${draft.deferred.display} deferred`}
             </dd>
           </div>
@@ -325,7 +330,7 @@ function DraftSlip({ draft, open, onToggle }: { draft: Draft; open: boolean; onT
 
       <div className="rs-actions">
         {s === 'waiting' && (
-          <Button variant="primary" onClick={() => act.mutate('approve')} busy={busy === 'approve'} disabled={act.isPending}>
+          <Button variant="approve" onClick={() => act.mutate('approve')} busy={busy === 'approve'} disabled={act.isPending}>
             Approve
           </Button>
         )}
@@ -335,7 +340,7 @@ function DraftSlip({ draft, open, onToggle }: { draft: Draft; open: boolean; onT
               Yes, reject it
             </Button>
           ) : (
-            <Button variant="danger" onClick={() => setConfirm('reject')} disabled={act.isPending}>
+            <Button variant="quiet" onClick={() => setConfirm('reject')} disabled={act.isPending}>
               Reject
             </Button>
           ))}
@@ -452,7 +457,7 @@ function DraftDetailView({ id, fallback }: { id: string; fallback: Draft }) {
                   <strong>{h.sku_name}</strong>
                   <span className="small">
                     {n(h.held_cases)} of {plural(h.requested_cases, 'case')} held
-                    {h.requested_by !== 'engine' && ` · asked by ${h.requested_by}`}
+                    {h.requested_by !== 'engine' && `, asked by ${h.requested_by}`}
                   </span>
                 </div>
                 <p className="small">{h.reason_en}</p>
@@ -504,7 +509,7 @@ function DraftDetailView({ id, fallback }: { id: string; fallback: Draft }) {
                 <span className="rs-audit-when">{when(a.at)}</span>
                 <span>
                   {AUDIT_TEXT[a.event] ?? humanize(a.event)}
-                  {typeof a.payload.note === 'string' && a.payload.note && <span className="muted"> · “{a.payload.note}”</span>}
+                  {typeof a.payload.note === 'string' && a.payload.note && <span className="muted">, “{a.payload.note}”</span>}
                 </span>
               </li>
             ))}

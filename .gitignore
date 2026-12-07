@@ -21,3 +21,9 @@ eval/runs/*.local.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# Design review captures
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/build/
+.impeccable/config.local.json

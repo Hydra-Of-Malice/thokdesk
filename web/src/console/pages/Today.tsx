@@ -68,31 +68,32 @@ export default function Today() {
 
       <div className="today-grid">
         <div className="stack">
-          <Panel
-            title="Next in line"
-            aside={
-              waiting > 1 ? (
+          <section className="today-next" aria-labelledby="today-next">
+            <header className="panel-head">
+              <h2 id="today-next">Next in line</h2>
+              {waiting > 1 ? (
                 <Link to="/console/queue" className="today-link">
                   See all {waiting}
                 </Link>
-              ) : null
-            }
-          >
+              ) : null}
+            </header>
             {first ? (
               <OrderSlip summary={first} />
             ) : (
-              <Empty
-                title="The queue is empty"
-                action={
-                  <Link to="/demo" className="btn btn-ghost btn-md">
-                    Send a test order from the demo
-                  </Link>
-                }
-              >
-                When a shop confirms its read-back, the order appears here.
-              </Empty>
+              <div className="panel">
+                <Empty
+                  title="The queue is empty"
+                  action={
+                    <Link to="/demo" className="btn btn-quiet btn-md">
+                      Send a test order from the demo
+                    </Link>
+                  }
+                >
+                  When a shop confirms its read-back, the order appears here.
+                </Empty>
+              </div>
             )}
-          </Panel>
+          </section>
 
           {s && (
             <Panel title="Orders per day" aside={<span className="muted small">{day(s.window.from)} to {day(s.window.to)}</span>}>

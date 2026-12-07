@@ -130,7 +130,7 @@ export default function OrderDetail() {
 
       <header className="od-head">
         <div>
-          <p className="od-id serif">No. {summary.order_id}</p>
+          <p className="od-id">{summary.order_id}</p>
           <h1>{summary.shop_name}</h1>
           <p className="od-sub">
             {summary.area}. {INPUT_LABEL[summary.input_kind] ?? summary.input_kind} in {LANGUAGE_LABEL[summary.language] ?? summary.language}, version{' '}
@@ -146,18 +146,18 @@ export default function OrderDetail() {
             {sent.length ? (
               sent.map((m, i) => (
                 <div className="bubble-in" key={i}>
-                  <p className="serif">{m.text ?? `(${INPUT_LABEL[m.kind] ?? m.kind})`}</p>
+                  <p>{m.text ?? `(${INPUT_LABEL[m.kind] ?? m.kind})`}</p>
                   <time>{time(m.at)}</time>
                 </div>
               ))
             ) : (
               <div className="bubble-in">
-                <p className="serif">{view.lines.map((l) => l.heard).join(', ')}</p>
+                <p>{view.lines.map((l) => l.heard).join(', ')}</p>
               </div>
             )}
           </section>
 
-          <Slip number={summary.order_id} tone={summary.status === 'held' ? 'khata' : 'carbon'} className="od-slip">
+          <Slip tone={summary.status === 'held' ? 'khata' : 'carbon'} className="od-slip">
             <div className="od-slip-head">
               <h2>What the desk understood</h2>
               {editable && !editing && (
@@ -295,7 +295,7 @@ export default function OrderDetail() {
                   <Button
                     key={a.token}
                     size="lg"
-                    variant={a.route === 'approve' ? 'primary' : 'danger'}
+                    variant={a.route === 'approve' ? 'approve' : 'quiet'}
                     onClick={() => act(a)}
                     busy={decide.isPending && decide.variables?.decision === a.route && decide.variables?.target === a.target}
                     disabled={!!stamp}
@@ -343,7 +343,7 @@ export default function OrderDetail() {
                   <time>{time(e.at)}</time>
                   <div>
                     <strong>{describe(e)}</strong>
-                    {e.event === 'outbound' && typeof e.payload.text === 'string' && <p className="serif trail-text">{e.payload.text}</p>}
+                    {e.event === 'outbound' && typeof e.payload.text === 'string' && <p className="trail-text">{e.payload.text}</p>}
                     {e.event === 'decision' && Array.isArray(e.payload.explanation) && <p className="trail-text">{(e.payload.explanation as string[]).join(' ')}</p>}
                   </div>
                 </li>
@@ -402,7 +402,7 @@ function LineRow({
   return (
     <>
       <tr className={clsx(line.status !== 'ok' && 'is-flagged', edit.remove && 'is-removed')}>
-        <td className="serif od-heard">{line.draft.raw_text}</td>
+        <td className="od-heard">{line.draft.raw_text}</td>
         <td>
           {editing ? (
             <SkuPicker value={edit.sku_id ?? line.sku_id ?? ''} options={skuOptions} onChange={(sku) => setEdit({ sku_id: sku })} />

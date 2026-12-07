@@ -6,7 +6,7 @@ import { ShieldCheck, ShieldX } from 'lucide-react'
 import { api } from '../../lib/api'
 import { humanize, n, when } from '../../lib/format'
 import type { BlockedReply, OpsMetrics, Paged } from '../../lib/types'
-import { Empty, ErrorNote, Loading, PageHeader, Reasons, Slip } from '../../components/ui'
+import { Empty, ErrorNote, Loading, PageHeader, Reasons, Slip, Tag } from '../../components/ui'
 import './guard.css'
 
 /** One stopped reply as /outbound/blocked returns it (text can be null in old audit rows). */
@@ -129,7 +129,7 @@ function Health() {
         <Instrument label="Incoming messages" tone={m.inbox.failed ? 'khata' : m.inbox.pending ? 'haldi' : 'patti'}>
           <span className="figure-sm">{n(m.inbox.pending)}</span>
           <span className="gauge-sub">
-            waiting · {n(m.inbox.done)} done ·{' '}
+            waiting, {n(m.inbox.done)} done,{' '}
             <b className={clsx(m.inbox.failed > 0 && 'is-bad')}>{n(m.inbox.failed)} failed</b>
           </span>
         </Instrument>
@@ -154,7 +154,7 @@ function Health() {
       </div>
       {m.warmup_error && (
         <p className="gh-warn small">
-          Warm-up problem: <span className="serif">{m.warmup_error}</span>
+          Warm-up problem: <span className="mono">{m.warmup_error}</span>
         </p>
       )}
     </section>
@@ -167,9 +167,7 @@ function BlockedSlip({ item }: { item: Blocked }) {
   return (
     <Slip number={item.seq} tone="khata" className="blocked">
       <header className="blocked-head">
-        <span className="blocked-stamp" aria-hidden>
-          Not sent
-        </span>
+        <Tag tone="khata">Not sent</Tag>
         <span className="small muted">
           {item.at ? (
             <time dateTime={item.at} title={new Date(item.at).toLocaleString('en-IN')}>
@@ -180,7 +178,7 @@ function BlockedSlip({ item }: { item: Blocked }) {
           )}
           {item.order_id && (
             <>
-              {' · '}
+              {', '}
               <Link to={`/console/orders/${item.order_id}`}>Order {item.order_id}</Link>
             </>
           )}
@@ -188,7 +186,7 @@ function BlockedSlip({ item }: { item: Blocked }) {
       </header>
 
       {text ? (
-        <blockquote className="blocked-text serif">{highlight(text, violations.map((v) => v.text))}</blockquote>
+        <blockquote className="blocked-text">{highlight(text, violations.map((v) => v.text))}</blockquote>
       ) : (
         <p className="muted small">The text of this reply was not kept.</p>
       )}
@@ -203,7 +201,7 @@ function BlockedSlip({ item }: { item: Blocked }) {
               {v.text && (
                 <>
                   {' '}
-                  <q className="serif">{v.text}</q>
+                  <q>{v.text}</q>
                 </>
               )}
               {v.detail && <span>{v.detail}</span>}

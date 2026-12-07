@@ -8,37 +8,44 @@ const STEPS = [
   {
     title: 'Read',
     body: 'Voice notes go through two speech models, photos through OCR, PDFs through a document reader. Everything becomes text in the shop’s own words.',
-    show: { label: 'Heard', value: '“दो पेटी पारले और ढाई दर्जन वो साबुन वाला”' },
+    from: 'voice note, 0:07',
+    to: 'दो पेटी पारले और ढाई दर्जन वो साबुन वाला',
   },
   {
-    title: 'Understand',
-    body: 'A language model marks which words are products and which are quantities. A deterministic Hinglish parser decides every number.',
-    show: { label: 'Parsed', value: 'दो पेटी = 2 cases · ढाई दर्जन = 30 pieces' },
+    title: 'Parse',
+    body: 'A language model marks which words are products. A deterministic Hinglish parser decides every number and unit.',
+    from: 'दो पेटी / ढाई दर्जन',
+    to: '2 cases / 30 pieces',
   },
   {
     title: 'Match',
-    body: 'Aliases, spelling, sound-alike and meaning all vote, and a reranker scores the shortlist. Below the calibrated line, the desk asks.',
-    show: { label: 'Matched', value: 'Parle-G ₹5, 98% · “wo sabun wala”: Lifebuoy, from their usual items' },
+    body: 'Aliases, spelling, sound and meaning all vote, then a reranker scores the shortlist. Below the calibrated line, the desk asks.',
+    from: 'वो साबुन वाला',
+    to: 'Lifebuoy Total 10, from their usual items, 96%',
   },
   {
     title: 'Price',
-    body: 'Their own rate first, then the quantity slab, then list. Below the minimum order quantity stays at the standard rate. Never above MRP.',
-    show: { label: 'Priced', value: '2 peti × ₹653.50 · 30 pcs × ₹9.05' },
+    body: 'Their own rate first, then the quantity slab, then list price. Small quantities stay at the standard rate. Never above MRP.',
+    from: '2 cases Parle-G',
+    to: '2 × ₹653.50 list price',
   },
   {
     title: 'Check',
-    body: 'Over the credit limit or past due: hold. Short on stock: part-fill and say so. Ten times the usual quantity: ask before booking.',
-    show: { label: 'Checked', value: '₹94,809 credit left · stock reserved' },
+    body: 'Over the credit limit or past due: hold for the owner. Short on stock: part-fill and say so. Ten times the usual: ask first.',
+    from: 'Sharma General Store',
+    to: '₹94,809 credit left, stock reserved',
   },
   {
     title: 'Reply',
-    body: 'The read-back goes out in the shop’s language, after a checker confirms each ₹ figure is one you approved, and a guard model reads it once more.',
-    show: { label: 'Sent', value: 'Namaste ji! Aapka order #TD-7K2, ek baar check kar lijiye…' },
+    body: 'The read-back goes out in the shop’s language after a checker confirms every ₹ figure in it was approved, and a guard model reads it again.',
+    from: 'read-back, Hinglish',
+    to: 'released, 0 violations',
   },
   {
     title: 'Your tap',
-    body: 'The shop confirms. The order lands on your desk with every reason in plain words. Approve, edit or reject. Only then is it booked.',
-    show: { label: 'Approved', value: 'Stock reserved, invoice drafted, shop told on WhatsApp' },
+    body: 'The shop confirms. The order lands on the owner’s desk with every reason in plain words. Approve, edit or reject; only then is it booked.',
+    from: 'awaiting owner',
+    to: 'approved, shop notified',
   },
 ]
 
@@ -48,23 +55,18 @@ export function Pipeline() {
 
   useGSAP(
     () => {
-      const steps = gsap.utils.toArray<HTMLElement>('.pl-step')
-      steps.forEach((el, i) => {
+      gsap.utils.toArray<HTMLElement>('.pl-step').forEach((el, i) => {
         ScrollTrigger.create({
           trigger: el,
-          start: 'top 55%',
-          end: 'bottom 55%',
+          start: 'top 60%',
+          end: 'bottom 60%',
           onToggle: (self) => self.isActive && setActive(i),
         })
       })
       gsap.fromTo(
-        '.pl-progress i',
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          ease: 'none',
-          scrollTrigger: { trigger: '.pl-steps', start: 'top 55%', end: 'bottom 55%', scrub: true },
-        },
+        '.pl-rail-fill',
+        { scaleY: 0 },
+        { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.pl-steps', start: 'top 60%', end: 'bottom 60%', scrub: true } },
       )
     },
     { scope: root },
@@ -73,25 +75,32 @@ export function Pipeline() {
   const s = STEPS[active]
 
   return (
-    <section className="pl" id="how" ref={root} aria-labelledby="pl-title">
-      <div className="pl-sticky">
-        <h2 id="pl-title">From a voice note to a booked order, in seven steps.</h2>
-        <div className="pl-now" aria-live="polite">
-          <span className="pl-num">{String(active + 1).padStart(2, '0')}</span>
-          <div className="pl-card">
-            <span className="pl-label">{s.show.label}</span>
-            <p className="serif">{s.show.value}</p>
+    <section className="ld-section pl" id="how" ref={root} aria-labelledby="pl-title">
+      <div className="pl-side">
+        <h2 id="pl-title">Seven steps between a voice note and a booked order.</h2>
+        <div className="pl-io" aria-live="polite">
+          <div className="pl-io-row">
+            <span>In</span>
+            <code>{s.from}</code>
           </div>
-        </div>
-        <div className="pl-progress" aria-hidden>
-          <i />
+          <div className="pl-io-arrow" aria-hidden />
+          <div className="pl-io-row is-out">
+            <span>Out</span>
+            <code>{s.to}</code>
+          </div>
         </div>
       </div>
       <ol className="pl-steps">
+        <span className="pl-rail" aria-hidden>
+          <span className="pl-rail-fill" />
+        </span>
         {STEPS.map((step, i) => (
-          <li key={step.title} className={clsx('pl-step', i === active && 'is-on')}>
-            <span className="pl-step-n">{i + 1}</span>
-            <h3>{step.title}</h3>
+          <li key={step.title} className={clsx('pl-step', i <= active && 'is-on', i === active && 'is-now')}>
+            <span className="pl-dot" aria-hidden />
+            <h3>
+              <span className="pl-n">{i + 1}</span>
+              {step.title}
+            </h3>
             <p>{step.body}</p>
           </li>
         ))}

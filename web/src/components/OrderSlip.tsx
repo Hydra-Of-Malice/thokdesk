@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { forwardRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FileText, Image, Mic, MessageSquareText } from 'lucide-react'
+import { ArrowUpRight, FileText, Image, Mic, MessageSquareText } from 'lucide-react'
 import { INPUT_LABEL, LANGUAGE_LABEL, reason, when } from '../lib/format'
 import { useDecision, useInbound, useOrder } from '../lib/queries'
 import type { OrderSummary, ViewAction } from '../lib/types'
@@ -75,31 +75,34 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
 
   return (
     <div ref={ref} className={clsx('oslip', focused && 'is-focused', decided && 'is-decided', compact && 'is-compact')} tabIndex={-1}>
-      <Slip number={summary.order_id} tone={tone}>
+      <Slip tone={tone}>
         <header className="oslip-head">
           <div>
             <h3>{summary.shop_name ?? summary.customer_id}</h3>
             <p className="oslip-sub">
-              {summary.area} <span aria-hidden>/</span> {when(summary.updated_at)}
+              {summary.area}, {when(summary.updated_at)}
             </p>
           </div>
-          <StatusTag status={summary.status} />
+          <div className="oslip-aside">
+            <span className="oslip-no">{summary.order_id}</span>
+            <StatusTag status={summary.status} />
+          </div>
         </header>
 
         <div className="oslip-said">
+          <blockquote>{sent || view?.lines.map((l) => l.heard).join(', ') || '…'}</blockquote>
           <span className="oslip-kind" title={INPUT_LABEL[summary.input_kind]}>
             <Icon aria-hidden />
             {INPUT_LABEL[summary.input_kind] ?? summary.input_kind} in {LANGUAGE_LABEL[summary.language] ?? summary.language}
           </span>
-          <blockquote className="serif">{sent || view?.lines.map((l) => l.heard).join(', ') || '…'}</blockquote>
         </div>
 
         {view && !compact && (
           <ol className="oslip-lines">
             {view.lines.map((l) => (
               <li key={l.no} className={clsx(l.status !== 'ok' && 'is-flagged')}>
-                <span className="ol-heard serif">{l.heard}</span>
                 <span className="ol-product">{l.product?.replace(/\s\([^)]*\)$/, '') ?? <em>Not matched</em>}</span>
+                <span className="ol-heard">Shop wrote: {l.heard}</span>
                 <span className="ol-qty num">
                   {l.qty} {UNIT_WORD[l.unit ?? ''] ?? l.unit}
                   {l.filled !== null && l.pieces !== null && l.filled < l.pieces && (
@@ -134,7 +137,9 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
 
         <footer className="oslip-foot">
           <div className="oslip-total">
-            <span>{summary.line_count} lines</span>
+            <span>
+              Subtotal, {summary.line_count} {summary.line_count === 1 ? 'line' : 'lines'}
+            </span>
             <strong className="num">{summary.subtotal.display}</strong>
           </div>
           <Reasons codes={summary.reason_codes} skip={['customer_confirmed']} />
@@ -143,7 +148,7 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
               <Button
                 key={a.token}
                 size="md"
-                variant={a.route === 'approve' ? 'primary' : 'danger'}
+                variant={a.route === 'approve' ? 'approve' : 'quiet'}
                 onClick={() => act(a)}
                 busy={decide.isPending && decide.variables?.decision === a.route && decide.variables?.target === a.target}
                 disabled={!!decided}
@@ -152,7 +157,7 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
               </Button>
             ))}
             <Link className="oslip-open" to={`/console/orders/${summary.order_id}`}>
-              Open order
+              Open order <ArrowUpRight aria-hidden />
             </Link>
           </div>
         </footer>

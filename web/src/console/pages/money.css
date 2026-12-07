@@ -1,48 +1,67 @@
 .money-count {
-  display: inline-block;
-  min-width: 20px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
   margin-left: 6px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--haldi);
-  color: var(--carbon-night);
-  font-size: var(--t-xs);
-  font-weight: 700;
-  line-height: 1.6;
-  text-align: center;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--haldi-soft);
+  color: #8a6100;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
 }
 .money-pad { padding: 20px; }
 .money-h2 {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   font-size: var(--t-lg);
-  font-weight: 640;
-  font-stretch: 88%;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.money-h2 .muted {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  margin-left: 4px;
 }
 
+/* Summary: one strip, cells split by hairlines. */
 .money-sum {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 36px;
-  margin: 0 0 18px;
-  padding: 10px 0 12px;
-  border-top: 2px solid var(--ink);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 20px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
 }
-.money-sum div { display: grid; gap: 2px; }
-.money-sum dt { font-size: var(--t-sm); color: var(--ink-2); font-weight: 560; }
+.money-sum div {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px;
+  border-left: 1px solid var(--rule);
+}
+.money-sum div:first-child { border-left: 0; }
+.money-sum dt { font-size: var(--t-sm); color: var(--ink-2); font-weight: 500; }
 .money-sum dd { margin: 0; }
 .money-sum .is-khata dd { color: var(--khata); }
+@media (max-width: 560px) {
+  .money-sum { grid-template-columns: 1fr; }
+  .money-sum div { border-left: 0; padding: 14px 16px; }
+  .money-sum div + div { border-top: 1px solid var(--rule); }
+}
 
 .money-table { min-width: 720px; }
-.money-amt {
-  font-weight: 650;
-  font-stretch: 88%;
-  font-size: var(--t-md);
+.table .money-amt {
+  font-weight: 500;
   white-space: nowrap;
+  color: var(--ink);
 }
 .money-row { cursor: pointer; }
-.money-row.is-late td:first-child { box-shadow: inset 3px 0 0 var(--khata); }
 .money-row.is-late .money-amt { color: var(--khata); }
-.money-late { color: var(--khata); font-weight: 620; font-size: var(--t-xs); white-space: nowrap; }
+.money-late { color: var(--khata); font-weight: 500; font-size: var(--t-xs); white-space: nowrap; }
 .money-expand {
   display: inline-flex;
   align-items: center;
@@ -50,43 +69,48 @@
   padding: 2px 4px 2px 0;
   border: 0;
   background: none;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  font-weight: 500;
   white-space: nowrap;
 }
-.money-expand svg { width: 16px; height: 16px; color: var(--ink-3); }
-.money-expand[aria-expanded='true'] { color: var(--carbon); }
+.money-expand svg { width: 16px; height: 16px; stroke-width: 1.75; color: var(--ink-3); }
+.money-expand[aria-expanded='true'] svg { color: var(--ink); }
 .table tbody tr.money-detail-row:hover { background: transparent; }
 .money-detail-row > td {
-  padding: 4px 14px 18px 34px;
-  background: var(--paper);
+  padding: 4px 14px 16px 34px;
+  background: #fafaf9;
 }
 .money-note { padding: 10px 0 0; color: var(--ink-2); font-size: var(--t-sm); }
 
-/* GST breakdown: a carbon copy of the bill. */
+/* GST breakdown of one bill. */
 .money-bill {
   margin-top: 6px;
   padding: 14px 16px;
   background: var(--sheet);
   border: 1px solid var(--rule);
-  border-left: 3px solid var(--carbon);
-  border-radius: 4px var(--r-md) var(--r-md) 4px;
+  border-radius: 8px;
 }
 .money-bill-head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 16px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   font-size: var(--t-sm);
   color: var(--ink-2);
 }
-.money-bill-head a { color: var(--carbon); font-weight: 600; }
+.money-bill-head a {
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--ink);
+}
 .money-gst { min-width: 680px; font-size: var(--t-xs); }
 .money-gst th, .money-gst td { padding: 7px 10px; }
 .money-gst tfoot td {
-  border-top: 1px solid var(--ink);
-  font-weight: 650;
-  font-size: var(--t-sm);
+  border-top: 1px solid var(--rule-strong);
+  font-weight: 500;
 }
 
 .money-alloc {
@@ -96,17 +120,18 @@
   display: grid;
   gap: 2px;
   white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
 }
 
 /* Forms -------------------------------------------------------------------------------- */
-.money-form-panel { border-left: 3px solid var(--carbon); }
 .money-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
-  gap: 14px 16px;
+  gap: 16px;
   align-items: start;
 }
-.money-form-tight { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--rule); }
+.money-form-tight { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .money-form-note { grid-column: 1 / -1; color: var(--ink-2); }
 .money-form-actions {
   grid-column: 1 / -1;
@@ -121,51 +146,50 @@
 .form-problem {
   grid-column: 1 / -1;
   padding: 10px 14px;
-  border-radius: 8px;
+  border: 1px solid #f0c7c2;
+  border-radius: var(--r-sm);
   background: var(--khata-soft);
-  color: #7a1d18;
-  font-weight: 560;
+  color: #7d1f18;
+  font-size: var(--t-sm);
+  font-weight: 500;
 }
 
 /* Claims ------------------------------------------------------------------------------- */
 .money-claims {
   display: grid;
-  gap: 18px;
+  gap: 20px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
   align-items: start;
 }
-.money-claim { display: grid; gap: 10px; }
+.money-claim { display: grid; gap: 12px; }
 .money-claim-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
-  padding-right: 4px;
 }
 .money-claim-head a {
-  font-weight: 650;
-  font-stretch: 90%;
-  font-size: var(--t-lg);
+  font-weight: 500;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
-.money-claim-head a:hover { color: var(--carbon); }
+.money-claim-head a:hover { text-decoration: underline; }
 .money-claim-text {
   margin: 0;
   padding: 10px 14px;
-  border-left: 2px solid var(--haldi);
-  background: var(--haldi-soft);
-  border-radius: 0 8px 8px 0;
-  font-family: var(--font-serif);
+  border: 1px solid var(--rule);
+  border-radius: 4px 12px 12px 12px;
+  background: #f0f2ef;
   font-size: var(--t-md);
-  line-height: 1.6;
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .money-claim-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .money-quote-cell { max-width: 360px; }
 .money-quote {
-  font-family: var(--font-serif);
   quotes: '“' '”';
   overflow-wrap: anywhere;
 }

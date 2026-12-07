@@ -84,7 +84,7 @@ function Shell() {
       <aside className={clsx('rail', open && 'is-open')}>
         <div className="rail-top">
           <Link to="/" className="rail-brand" aria-label="ThokDesk home">
-            <Wordmark light />
+            <Wordmark />
           </Link>
           <button className="rail-close" onClick={() => setOpen(false)} aria-label="Close menu">
             <X />
@@ -101,11 +101,12 @@ function Shell() {
         </nav>
         <div className="rail-foot">
           <Link to="/demo" className="rail-demo">
-            Open the live demo
+            Live demo
+            <span>Send an order as a shop</span>
           </Link>
           <div className="rail-meta">
             <span className={clsx('live-dot', live.connected && 'is-on')} aria-hidden />
-            {live.connected ? 'Live' : 'Reconnecting'} · {meta.data?.mode === 'live' ? 'Live models' : 'Offline models'}
+            {live.connected ? 'Live updates' : 'Reconnecting'}, {meta.data?.mode === 'live' ? 'live models' : 'offline models'}
           </div>
         </div>
       </aside>
@@ -119,20 +120,19 @@ function Shell() {
           <div className="topbar-who">
             <strong>{meta.data?.distributor.replace(/\s*\(synthetic demo\)/i, '') ?? 'ThokDesk'}</strong>
             <span>
-              Business day{' '}
               {meta.data
                 ? new Date(meta.data.business_date).toLocaleDateString('en-IN', {
-                    weekday: 'long',
+                    weekday: 'short',
                     day: 'numeric',
-                    month: 'long',
+                    month: 'short',
                   })
                 : ''}
-              {meta.data?.whatsapp ? ' · WhatsApp connected' : ' · Web chat only'}
+              {meta.data?.whatsapp ? ', WhatsApp connected' : ', web chat only'}
             </span>
           </div>
           <div className={clsx('kill', killed && 'is-on')}>
             <span className="kill-text">{killed ? 'Replies paused' : 'Replies on'}</span>
-            <Button size="sm" variant={killed ? 'primary' : 'danger'} onClick={toggleKill} busy={kill.isPending}>
+            <Button size="sm" variant={killed ? 'primary' : 'quiet'} onClick={toggleKill} busy={kill.isPending}>
               {killed ? 'Resume replies' : 'Pause all replies'}
             </Button>
           </div>

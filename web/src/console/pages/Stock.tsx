@@ -76,7 +76,7 @@ function Split({ sku }: { sku: Sku }) {
       className={clsx('st-split', `is-${h}`)}
       role="img"
       aria-label={`${n(onHand)} on hand: ${n(reserved)} reserved, ${n(free)} free`}
-      title={`${n(onHand)} on hand · ${n(reserved)} reserved · ${n(free)} free`}
+      title={`${n(onHand)} on hand, ${n(reserved)} reserved, ${n(free)} free`}
     >
       {onHand > 0 ? (
         <div className="st-split-bar">
@@ -186,7 +186,7 @@ export function SkuSearch({
             >
               <span>{s.name}</span>
               <span className="st-search-meta">
-                {s.brand} · {n(s.pieces_per_case)} per case
+                {s.brand}, {n(s.pieces_per_case)} per case
               </span>
             </li>
           ))}
@@ -323,7 +323,7 @@ export default function Stock() {
                           {s.name}
                         </button>
                         <span className="st-sub">
-                          {s.brand} · {s.pack_size} · {n(s.pieces_per_case)} per case
+                          {s.brand}, {s.pack_size}, {n(s.pieces_per_case)} per case
                         </span>
                       </td>
                       <td className="st-hide-sm muted">{humanize(s.category)}</td>
@@ -401,7 +401,7 @@ function SkuDrawer({ skuId, onClose, onOpen }: { skuId: string; onClose: () => v
             <h2 id={titleId}>{sku?.name ?? 'Product'}</h2>
             {sku && (
               <p className="muted small">
-                {sku.brand} · {sku.pack_size} · {humanize(sku.category)} · <span className="num">{sku.sku_id}</span>
+                {sku.brand}, {sku.pack_size}, {humanize(sku.category)}, <span className="mono">{sku.sku_id}</span>
               </p>
             )}
           </div>
@@ -480,8 +480,8 @@ function SkuDrawer({ skuId, onClose, onOpen }: { skuId: string; onClose: () => v
                 <dt>Pack</dt>
                 <dd>
                   {n(sku.pieces_per_case)} per case
-                  {sku.pieces_per_inner ? ` · ${n(sku.pieces_per_inner)} per inner` : ''}
-                  {sku.pieces_per_strip ? ` · ${n(sku.pieces_per_strip)} per strip` : ''}
+                  {sku.pieces_per_inner ? `, ${n(sku.pieces_per_inner)} per inner` : ''}
+                  {sku.pieces_per_strip ? `, ${n(sku.pieces_per_strip)} per strip` : ''}
                 </dd>
                 <dt>GST</dt>
                 <dd>{sku.gst_percent}%</dd>
@@ -608,7 +608,7 @@ function Together({ skuId, onOpen }: { skuId: string; onOpen: (id: string) => vo
             <li key={t.sku_id}>
               <button onClick={() => onOpen(t.sku_id)}>{t.name}</button>
               <span className="small muted">
-                {n(t.shops_buying_both)} {t.shops_buying_both === 1 ? 'shop' : 'shops'} buy both · {t.lift.toFixed(1)}× more likely
+                {n(t.shops_buying_both)} {t.shops_buying_both === 1 ? 'shop' : 'shops'} buy both, {t.lift.toFixed(1)}× more likely
               </span>
             </li>
           ))}

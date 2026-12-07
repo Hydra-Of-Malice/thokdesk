@@ -39,7 +39,7 @@ export function Reasons({ codes, skip = [] }: { codes: string[]; skip?: string[]
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'danger' | 'ghost' | 'quiet'
+  variant?: 'primary' | 'approve' | 'danger' | 'ghost' | 'quiet'
   size?: 'sm' | 'md' | 'lg'
   busy?: boolean
 }
@@ -109,13 +109,13 @@ export function Slip({
   return (
     <article className={clsx('slip', tone && `slip-${tone}`, className)}>
       <div className="slip-perf" aria-hidden />
-      {number && <div className="slip-no">No. {number}</div>}
+      {number && <div className="slip-no">{number}</div>}
       {children}
     </article>
   )
 }
 
-/** The rubber stamp that lands when the owner decides. */
+/** The approval mark that lands when the owner decides. */
 export function Stamp({ kind, play = true }: { kind: 'approved' | 'rejected'; play?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -124,14 +124,26 @@ export function Stamp({ kind, play = true }: { kind: 'approved' | 'rejected'; pl
     if (reduce) return
     gsap.fromTo(
       ref.current,
-      { scale: 2.4, opacity: 0, rotate: kind === 'approved' ? -24 : 18 },
-      { scale: 1, opacity: 1, rotate: kind === 'approved' ? -9 : 7, duration: 0.42, ease: 'back.out(2.2)' },
+      { scale: 0.6, opacity: 0, y: 8, filter: 'blur(6px)' },
+      { scale: 1, opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.5, ease: 'expo.out' },
+    )
+    gsap.fromTo(
+      ref.current.querySelector('path'),
+      { strokeDashoffset: 24 },
+      { strokeDashoffset: 0, duration: 0.45, delay: 0.15, ease: 'power2.out' },
     )
   }, [kind, play])
   return (
     <div ref={ref} className={clsx('stamp', `stamp-${kind}`)} role="img" aria-label={kind === 'approved' ? 'Approved' : 'Rejected'}>
-      <span className="stamp-hi">{kind === 'approved' ? 'मंज़ूर' : 'नामंज़ूर'}</span>
-      <span className="stamp-en">{kind === 'approved' ? 'Approved' : 'Rejected'}</span>
+      <span className="stamp-icon">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          {kind === 'approved' ? <path d="M3.5 8.5l3 3 6-7" strokeDasharray="24" /> : <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" strokeDasharray="24" />}
+        </svg>
+      </span>
+      <span className="stamp-text">
+        <span className="stamp-hi">{kind === 'approved' ? 'Approved' : 'Rejected'}</span>
+        <span className="stamp-en">{kind === 'approved' ? 'Shop notified on WhatsApp' : 'Shop told politely'}</span>
+      </span>
     </div>
   )
 }
@@ -150,10 +162,9 @@ export function Confidence({ value }: { value: number | null | undefined }) {
   const tone = value >= 90 ? 'patti' : value >= 60 ? 'haldi' : 'khata'
   return (
     <span className={clsx('conf', `tone-${tone}`)} title={`Match confidence ${value}%`}>
-      <svg viewBox="0 0 20 20" aria-hidden>
-        <circle cx="10" cy="10" r="8" className="conf-track" />
-        <circle cx="10" cy="10" r="8" className="conf-fill" strokeDasharray={`${(value / 100) * 50.27} 50.27`} />
-      </svg>
+      <span className="conf-bar" aria-hidden>
+        <span style={{ width: `${value}%` }} />
+      </span>
       {value}%
     </span>
   )
@@ -162,10 +173,12 @@ export function Confidence({ value }: { value: number | null | undefined }) {
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty">
-      <svg viewBox="0 0 64 48" aria-hidden>
-        <rect x="6" y="6" width="52" height="38" rx="3" />
-        <path d="M14 18h36M14 26h28M14 34h20" />
-      </svg>
+      <span className="empty-mark" aria-hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+          <rect x="2.5" y="2.5" width="11" height="11" rx="2" />
+          <path d="M5.5 6.5h5M5.5 9.5h3" />
+        </svg>
+      </span>
       <h3>{title}</h3>
       {children && <p>{children}</p>}
       {action}
