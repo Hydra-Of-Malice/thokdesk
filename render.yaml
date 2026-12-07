@@ -33,6 +33,20 @@ services:
         sync: false
       - key: SARVAM_API_KEY
         sync: false
+      # WhatsApp transport: meta (default) or twilio
+      - key: WHATSAPP_PROVIDER
+        sync: false
+      # Twilio WhatsApp Sandbox
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      - key: TWILIO_STATUS_CALLBACK_URL
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
       # WhatsApp Business Platform (Meta Cloud API)
       - key: WHATSAPP_ACCESS_TOKEN
         sync: false

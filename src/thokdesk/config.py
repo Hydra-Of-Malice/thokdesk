@@ -35,7 +35,9 @@ class Settings(BaseSettings):
     sarvam_llm_model: str = "sarvam-105b"
     sarvam_tts_model: str = "bulbul:v3"
 
-    # WhatsApp Cloud API
+    whatsapp_provider: Literal["meta", "twilio"] = "meta"
+
+    # WhatsApp Cloud API (Meta)
     whatsapp_access_token: str = ""
     whatsapp_phone_number_id: str = ""
     whatsapp_business_account_id: str = ""
@@ -45,6 +47,13 @@ class Settings(BaseSettings):
     whatsapp_graph_version: str = "v23.0"
     whatsapp_owner_template: str = ""
     whatsapp_owner_template_lang: str = "en"
+    # Twilio WhatsApp Sandbox
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_whatsapp_from: str = ""
+    twilio_status_callback_url: str = ""
+    public_base_url: str = ""
+
     owner_wa_id: str = ""
 
     # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
