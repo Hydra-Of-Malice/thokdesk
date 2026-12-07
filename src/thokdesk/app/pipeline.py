@@ -264,6 +264,17 @@ class Pipeline:
         """True if ``sender_id`` is the distributor owner."""
         return sender_id == self.owner_id
 
+    def handles_sender(self, sender_id: str) -> bool:
+        """False when the number is shared (``THOKDESK_SHARED_NUMBER``) and the sender is neither
+        the owner nor a registered, unblocked customer: another inbox owns that conversation."""
+        if not self.settings.thokdesk_shared_number or self.is_owner(sender_id):
+            return True
+        customer = self.world.customer_by_wa_id(sender_id)
+        return customer is not None and customer.sender_tier not in (
+            SenderTier.UNKNOWN,
+            SenderTier.BLOCKED,
+        )
+
     def owner_channel(self, origin: str) -> str:
         """Owner messages go to WhatsApp only when the conversation is on WhatsApp and both the
         client and the owner's number are configured; otherwise to the web chat."""
@@ -313,6 +324,8 @@ class Pipeline:
                     order_id=None,
                     channel=message.channel,
                 )
+            if message.channel == "whatsapp" and not self.handles_sender(message.sender_id):
+                return []
             return self.notify("fallback", message, self.language_of(message))
         finally:
             self._active_policy.reset(policy)
@@ -322,6 +335,9 @@ class Pipeline:
             if message.kind is InputKind.BUTTON:
                 return self.buttons.handle(message, None)
             return self._owner_text(message)
+        if message.channel == "whatsapp" and not self.handles_sender(message.sender_id):
+            self.audit("shared_number_skip", {"sender": hash_id(message.sender_id)})
+            return []
         customer = self.world.customer_by_wa_id(message.sender_id)
         if customer is not None and customer.sender_tier is SenderTier.BLOCKED:
             self.audit(
