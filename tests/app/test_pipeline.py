@@ -517,3 +517,28 @@ class TestNegotiation:
             pytest.skip("no owner price card for this ask")
         send(runtime, shop.wa_id, button=offer_ok)
         assert latest(runtime, shop).negotiations[0].needs_owner is True
+
+
+class TestOwnerSummary:
+    def test_status_lists_waiting_orders_and_resends_their_cards(self, runtime: Runtime) -> None:
+        shop = pick_shop(runtime)
+        secret = runtime.pipeline.secret
+        results = send(runtime, shop.wa_id, order_text(runtime, shop))
+        send(runtime, shop.wa_id, button=action_button(results, shop.wa_id, "confirm", secret))
+        order = latest(runtime, shop)
+        assert order.status is OrderStatus.AWAITING_OWNER_APPROVAL
+
+        results = send(runtime, OWNER, "hi")
+        to_owner = released_to(results, OWNER)
+        summary = to_owner[0].message.text
+        assert "1 order(s) await your approval" in summary
+        assert f"{order.order_id}: {shop.shop_name}" in summary
+        assert to_owner[-1].message.kind == "owner_card"
+        approve = action_button(results, OWNER, "approve", secret)
+        assert approve is not None
+        send(runtime, OWNER, button=approve)
+        assert latest(runtime, shop).status is OrderStatus.APPROVED
+
+    def test_an_empty_queue_says_so(self, runtime: Runtime) -> None:
+        results = send(runtime, OWNER, "status")
+        assert released_to(results, OWNER)[0].message.text.startswith("Nothing waits for you")
