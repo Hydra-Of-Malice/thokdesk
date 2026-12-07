@@ -6,7 +6,7 @@ export function Inputs() {
     <section className="ld-section" id="inputs" aria-labelledby="inputs-title">
       <div className="ld-head">
         <h2 id="inputs-title">Shops keep ordering the way they always have.</h2>
-        <p>Texts in three scripts, voice notes, a photo of the parchi on the counter, a supermarket’s PDF. The desk reads all four into the same order draft.</p>
+        <p>Texts in Hindi, Hinglish and English, voice notes, a photo of the parchi on the counter, a supermarket’s PDF. The desk reads all four into the same order draft.</p>
       </div>
 
       <div className="in-grid">

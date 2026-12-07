@@ -3,7 +3,7 @@
 **Status:** accepted, 3 Dec 2026
 
 ## Context
-The hackathon requires SIE (Superlinked Inference Engine), used meaningfully. Organisers said a single embeddings call isn't enough. Sarvam is stronger on Indian speech. In the IISc/ARTPARK Vaani benchmark (Sep 2026), Saaras v3 scored 13.1% Hindi WER against 26.4% for Whisper-large-v3. Sarvam also offers a code-mix mode and keyterm boosting. The team has Sarvam credits.
+Superlinked sponsors the hackathon. Track 2 must use SIE (Superlinked Inference Engine); Track 1, ours, has no such rule, but we chose to use SIE meaningfully, and organisers said a single embeddings call isn't enough. Sarvam is stronger on Indian speech. In the IISc/ARTPARK Vaani benchmark (Sep 2026), Saaras v3 scored 13.1% Hindi WER against 26.4% for Whisper-large-v3. Sarvam also offers a code-mix mode and keyterm boosting. The team has Sarvam credits.
 
 ## Decision
 

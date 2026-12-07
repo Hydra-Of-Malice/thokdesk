@@ -65,7 +65,7 @@ No single control is relied on. An order is confirmed only when all of these pas
 | Promising an unapproved price | Deterministic price engine with bands AUTO / AGENT / OWNER / REJECT; signed offers | `pricing` |
 | Order beyond credit or stock | Credit limit and overdue → HOLD for the owner; short stock → part-fill with the shortfall stated | `rules` |
 | Reply that commits to anything unapproved | Commitment checker: every ₹, quantity and product in the text must trace to a quote or a signed offer | `replies` |
-| Unsafe or off-topic reply | Qwen3Guard-Gen-4B on every outgoing message; fails closed | `replies`, `providers` |
+| Unsafe or off-topic reply | Qwen3Guard-Gen-4B on every message to a shop (internal owner notes skip it); fails closed | `replies`, `providers` |
 | Anything else going wrong | Shop read-back, then owner approval. Kill switch ("BOT BAND") stops all customer messages. | `app`, `orders` |
 
 ## Order lifecycle
