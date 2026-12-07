@@ -20,7 +20,7 @@ from thokdesk.domain import (
 from thokdesk.pricing import format_inr
 from thokdesk.rules import clarify, explain
 from thokdesk.rules.context import DecisionContext
-from thokdesk.rules.ledger import credit_hold_reasons
+from thokdesk.rules.ledger import credit_check
 from thokdesk.rules.lines import READING_CODES, LineEnv, decide_line, dedupe
 from thokdesk.rules.policy import RulesPolicy
 from thokdesk.rules.quoter import Quoter
@@ -113,12 +113,9 @@ def _order_checks(
     if R.BLOCKED_SENDER in codes:
         notes.append("The sender is blocked; the order is held.")
 
-    credit_codes = credit_hold_reasons(customer, ledger, subtotal, policy)
-    for code in credit_codes:
-        if code is R.CREDIT_LIMIT_EXCEEDED:
-            notes.append(explain.credit_limit_line(customer, ledger, subtotal))
-        else:
-            notes.append(explain.overdue_line(ledger, policy.overdue_grace_days))
+    credit = credit_check(customer, ledger, subtotal, policy)
+    credit_codes = credit.reasons
+    notes.extend(credit.explanation)
     if credit_codes and env.ctx.owner_credit_override:
         codes.append(R.OWNER_CREDIT_OVERRIDE)  # the facts stay in the notes; the hold does not
         notes.append(explain.credit_override_line())

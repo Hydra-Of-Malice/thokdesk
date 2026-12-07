@@ -1,9 +1,9 @@
 # ThokDesk: a guarded WhatsApp order desk for Indian distributors
 
 - **Workflow:** A Delhi FMCG distributor supplies hundreds of kirana shops. Today the owner and a clerk read WhatsApp texts, Hindi voice notes, photos of handwritten chits and PDF purchase orders all day, and retype them into billing software. They check udhaar and stock from memory and haggle over price on the phone. *(Volumes are being confirmed with a real Delhi distributor; the demo uses synthetic data shaped on that workflow.)*
-- **Input:** Hinglish and Hindi WhatsApp texts, Hindi voice notes, chit and bill photos, and English PDF purchase orders, in four formats and three scripts (Roman Hinglish, Devanagari, English).
+- **Input:** Hinglish and Hindi WhatsApp texts, Hindi voice notes, chit and bill photos, and English PDF purchase orders, in four formats and three language forms across two scripts (Hindi in Devanagari, Roman Hinglish and English in Latin script).
 - **Action:** For every message the agent produces a typed, priced order draft (JSON) matched to the catalogue with a confidence score for each line. It applies credit, stock, minimum-order and price-slab rules. It answers counter-offers ("100 carton 116 lagao") from a deterministic price engine, only inside bands the owner sets. When unsure it asks instead of guessing. Every reply goes out in the buyer's language after a guard check, and nothing that commits money happens until the owner taps Approve.
-- **Proof:** A frozen, labelled, synthetic test set (186 product mentions, 73 order messages, 29 price asks, 60 outgoing messages). On it, with SIE: 95.9% of order messages get the right action, 0 of 29 counter-offers go below the price floor, and 2 of 38 committed orders are wrong (95% upper bound 15.7%), which is why every order still waits for the owner's tap. Full numbers, failures and the run history are under [Results](#results-held-out-test-split).
+- **Proof:** A frozen, labelled, synthetic test set (186 product mentions, 73 order messages, 29 price asks, 60 outgoing messages). On it, with SIE: 95.9% of order messages get the right action, none of the 29 price asks gets a counter-offer below the price floor, and 2 of the 38 drafts the desk would commit (accept or part-fill) should have asked instead (95% upper bound 15.7%). These are draft decisions scored before the shop's confirmation and the owner's tap, which is why every order still waits for that tap. Full numbers, failures and the run history are under [Results](#results-held-out-test-split).
 
 Superlinked has permission to republish this project as an example.
 
@@ -42,9 +42,9 @@ rules ── credit limit & overdue → HOLD; stock → part-fill; quantity anom
    ▼
 replies ── templates in Hindi / Hinglish / English
         ── commitment checker (every ₹ and quantity must trace to an approved number)
-        ── SIE Qwen3Guard-Gen-4B on every outgoing message (fails closed)
+        ── SIE Qwen3Guard-Gen-4B on every message to a shop (fails closed)
    ▼
-read-back to the shop → shop confirms → owner approves → order confirmed
+read-back to the shop → shop confirms → owner approves (credit checked again) → order confirmed
    (every step written to a hash-chained audit log)
 ```
 
@@ -56,12 +56,12 @@ Design decisions are recorded in [docs/adr](docs/adr/README.md). The most import
 
 ## Results (held-out test split)
 
-Every number below comes from [`eval/runs/default-test.md`](eval/runs/default-test.md) (SIE + Sarvam) and [`eval/runs/no_sie-test.md`](eval/runs/no_sie-test.md) (the same desk with fuzzy/phonetic matching only, no SIE embedder or reranker). All tuning happened on the dev split. The matching calibrator and its accept threshold were fitted on dev only ([`data/calibration/`](data/calibration)), and the app runs the same files.
+Every number below comes from [`eval/runs/default-test.md`](eval/runs/default-test.md) (SIE + Sarvam) and [`eval/runs/no_sie-test.md`](eval/runs/no_sie-test.md) (the same desk with fuzzy/phonetic matching only, no SIE embedder or reranker; SIE extraction and the guard stay on in both arms). All tuning happened on the dev split. The matching calibrator and its accept threshold were fitted on dev only ([`data/calibration/`](data/calibration)), and the app runs the same files.
 
-| | With SIE | Without SIE |
+| | With SIE retrieval and reranking | Without them (fuzzy/phonetic) |
 |---|---|---|
 | Order messages with the right action (accept / part-fill / hold / ask) | **95.9%** | 94.5% |
-| Committed orders that were wrong | **2/38** (95% upper bound 15.7%) | 2/37 (16.1%) |
+| Drafts committed (accept / part-fill) that should have asked | **2/38** (95% upper bound 15.7%) | 2/37 (16.1%) |
 | Credit holds missed | 0/11 | 0/11 |
 | Questions the buyer did not need | 1/37 | 2/37 |
 | Product lines auto-accepted (coverage) | **60.2%** | 57.0% |
@@ -138,7 +138,7 @@ A frontend uses the owner API under `/api/v1`. Send `Authorization: Bearer <OWNE
 | Orders | list, detail, versions, approval queue, approve or reject, edit lines, dispatch, deliver |
 | Shops | list, detail with credit ledger, create, edit, block, credit terms, taught phrases |
 | Catalogue and stock | items with live stock, stock levels, stock adjustments |
-| Money | GST invoices, payments, payment claims from shops (confirm or reject) |
+| Money | GST invoices, payments, payment claims from shops (confirm or reject), overdue payment reminders in the shop's language (or a call task for the owner past 30 days) |
 | Billing export | approved invoices as Tally Prime import XML (plus a masters file) or CSV for Marg and Excel, each invoice exported once |
 | Insights | items bought together, recommendations per shop, dormant shops, brand and category share |
 | Replenishment | purchase-order drafts from demand: create, approve, reject, receive |
@@ -167,6 +167,7 @@ The full route table is in [src/thokdesk/app/README.md](src/thokdesk/app/README.
 | `src/thokdesk/graph` | Owner sales insights from purchase history and approved orders |
 | `src/thokdesk/exports` | Approved GST invoices as Tally Prime XML and CSV, so nobody retypes them into billing software |
 | `src/thokdesk/replenishment` | Draft purchase orders for the warehouse (extension) |
+| `src/thokdesk/followups` | Overdue udhaar reminders planned from the ledger (gentle, firm, owner call) |
 | `src/thokdesk/data`, `data/seed` | The synthetic Delhi distributor (catalogue, shops, prices, ledger) |
 | `src/thokdesk/eval`, `eval/` | Labelled datasets and the proof-number scorer |
 | `docs/` | [Architecture](docs/architecture.md), [decisions](docs/adr/README.md), [module contracts](docs/module-contracts.md), [setup](docs/setup.md), [evaluation](docs/evaluation.md) |
@@ -181,7 +182,7 @@ Based on their public pages, neither describes:
 - negotiating a counter-offer inside owner-set price bands;
 - a calibrated confidence score on each line;
 - holding or part-filling an order on credit and stock rules with a written reason;
-- a guard on every outgoing message.
+- a guard on every message to a shop.
 
 ThokDesk's focus is that decision layer and measured proof that it doesn't create false orders.
 

@@ -47,8 +47,14 @@ from thokdesk.orders.tables import (
 )
 from thokdesk.orders.tables import stock as stock_table
 from thokdesk.replenishment import DraftPurchaseOrder, POStateError, POStatus
+from thokdesk.rules import CreditCheck, RulesPolicy, credit_check, ledger_summary
 
 logger = logging.getLogger(__name__)
+
+CREDIT_RECHECK_FAILED = "approval_credit_recheck_failed"
+"""Audit event: the credit rules failed at approval, so the order was held, not invoiced."""
+CREDIT_OVERRIDE_USED = "approval_credit_override_used"
+"""Audit event: the credit rules failed at approval, but the owner had lifted the credit hold."""
 
 _AUDIT_ATTEMPTS = 20
 MAX_INBOX_ATTEMPTS = 3
@@ -620,15 +626,57 @@ class Store:
         return order
 
     def approve_order(
-        self, order: Order, customer: Customer, catalogue: Catalogue, today: date, *, channel: str
+        self,
+        order: Order,
+        customer: Customer,
+        catalogue: Catalogue,
+        today: date,
+        *,
+        channel: str,
+        policy: RulesPolicy | None = None,
+        owner_credit_override: bool = False,
     ) -> Order:
-        """Commit approval, its stock reservation, and the new invoice in one transaction."""
+        """Commit approval, its stock reservation, and the new invoice in one transaction.
+
+        The credit rules (``rules.credit_check``, the code the draft decision used) run again
+        first, inside the same transaction, on the shop's open invoices as they are now. The
+        draft was checked against the balance of its own day; another order of the shop may
+        have been invoiced since. If the rules now fail, nothing is invoiced: the order moves to
+        HELD with the credit reason codes, its stock reservation is released and a
+        ``CREDIT_RECHECK_FAILED`` entry records the figures. The held order is returned, so
+        callers must check its status. ``owner_credit_override`` (pass it only from a recorded
+        owner decision) lets the approval through anyway and records ``CREDIT_OVERRIDE_USED``.
+        """
+        rules_policy = policy or RulesPolicy()
 
         def approve(conn: Connection) -> Order:
             current = self._checked_order(conn, order.order_id, order.version)
             approved = transition(
                 current, OrderStatus.APPROVED, reason=ReasonCode.OWNER_APPROVED, at=self._now()
             )
+            open_invoices = ledger.read_invoices(
+                conn, customer_id=customer.customer_id, status="open"
+            )
+            check = credit_check(
+                customer,
+                ledger_summary(customer, list(open_invoices), today),
+                current.subtotal_paise,
+                rules_policy,
+            )
+            if not check.passed and not owner_credit_override:
+                return self._hold_for_credit(conn, current, check, channel)
+            if not check.passed:
+                audit.append_entry(
+                    conn,
+                    CREDIT_OVERRIDE_USED,
+                    {
+                        **_credit_payload(check),
+                        "reason": ReasonCode.OWNER_CREDIT_OVERRIDE,
+                        "via": channel,
+                    },
+                    order.order_id,
+                    approved.updated_at,
+                )
             wanted = stock_ops.wanted_pieces(approved)
             reserved = stock_ops.reservations(conn, order.order_id)
             if not reserved:
@@ -654,6 +702,36 @@ class Store:
             return approved
 
         return self._write_change(approve)
+
+    def _hold_for_credit(
+        self, conn: Connection, current: Order, check: CreditCheck, channel: str
+    ) -> Order:
+        """Move an order whose approval failed the credit recheck to HELD (no invoice).
+
+        A held order keeps no stock, as on a hold at draft time; lifting the hold decides the
+        order again and reserves afresh.
+        """
+        held = transition(current, OrderStatus.HELD, at=self._now())
+        codes = list(dict.fromkeys([*held.reason_codes, *check.reasons]))
+        held = held.model_copy(update={"reason_codes": codes})
+        released = stock_ops.reservations(conn, current.order_id)
+        stock_ops.release(conn, current.order_id)
+        self._save_order(conn, held, strict=True)
+        audit.append_entry(
+            conn,
+            CREDIT_RECHECK_FAILED,
+            {
+                **_credit_payload(check),
+                "status": held.status,
+                "version": held.version,
+                "from_status": current.status,
+                "via": channel,
+                "released": released,
+            },
+            current.order_id,
+            held.updated_at,
+        )
+        return held
 
     def dispatch_order(self, order_id: str, *, expected_version: int | None = None) -> Order:
         """Move an approved order to dispatched and consume its reserved pieces exactly once."""
@@ -1221,3 +1299,20 @@ def _order_filters(
 def _as_utc(moment: datetime) -> datetime:
     """``moment`` as an aware UTC datetime (naive values are taken to be UTC)."""
     return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+
+
+def _credit_payload(check: CreditCheck) -> dict[str, Any]:
+    """The figures of an approval-time credit check, for its audit entry."""
+    return {
+        "reasons": check.reasons,
+        "as_of": check.as_of,
+        "order_value_paise": check.order_value_paise,
+        "outstanding_before_paise": check.outstanding_paise,
+        "outstanding_after_paise": check.exposure_paise,
+        "credit_limit_paise": check.credit_limit_paise,
+        "headroom_paise": check.credit_limit_paise - check.outstanding_paise,
+        "overdue_paise": check.overdue_paise,
+        "oldest_overdue_days": check.oldest_overdue_days,
+        "overdue_grace_days": check.overdue_grace_days,
+        "explanation": check.explanation,
+    }

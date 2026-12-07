@@ -12,6 +12,8 @@ from thokdesk.rules import (
     RulesPolicy,  # thresholds with documented defaults
     ledger_summary,  # (customer, invoices, today) -> LedgerSummary
     credit_hold_reasons,  # (customer, ledger, order_value_paise, policy) -> list[ReasonCode]
+    credit_check,  # same arguments -> CreditCheck: the reasons, their figures and explanation
+    CreditCheck,
     resolve_quantities,  # (order, catalogue) -> Order, trade units to integer pieces
     decide,  # (order, ctx, engine: Quoter, catalogue, *, policy=None) -> Decision
 )
@@ -50,6 +52,8 @@ Then the order-level rules run:
 | `engine.check_mov`, only once nothing is left to ask | `BELOW_MOV` | informational; standard rate applies |
 
 **Precedence:** HOLD > ASK > REJECT (nothing at all can be supplied, or the order is empty) > PART_FILL > ACCEPT. A held order keeps its clarifications, so they can be asked after the owner clears the hold. Other upstream codes, such as `INJECTION_SUSPECTED`, pass through unchanged as signals.
+
+**The credit check is shared with approval.** `credit_check` runs `credit_hold_reasons` and returns a `CreditCheck`: the reasons, the explanation lines above, and the figures they used (`outstanding_paise` before the order, `exposure_paise` with it, `credit_limit_paise`, `overdue_paise`, `oldest_overdue_days`, `overdue_grace_days`, `as_of`). `decide` uses it for the draft. `orders.Store.approve_order` calls it again inside the approval transaction on the shop's balance at that moment, so an order drafted against headroom that another approved order has since used is held instead of invoiced (see `src/thokdesk/orders/README.md`, "Credit recheck at approval").
 
 **Owner credit override.** `DecisionContext.owner_credit_override=True` says the owner has lifted this order's credit hold; the caller passes it only from a recorded owner decision (the app reads it from the order's audit log). The credit-limit and overdue rules still run and their explanation lines stay, followed by "The owner lifted the credit hold on this order, ...", but their codes are replaced by `OWNER_CREDIT_OVERRIDE` and they no longer hold the order. Nothing else changes: sender holds, every line gate and its question, stock, price and MOV apply as before. `OWNER_CREDIT_OVERRIDE` is a derived code, so it appears only while a credit rule would otherwise have held the order.
 
@@ -108,7 +112,7 @@ identify one of them even when its calibrated score would otherwise lead to a qu
 | `packs.py` | deterministic pack and variant choices using stock and shop history |
 | `context.py` | `DecisionContext` |
 | `quantities.py` | `resolve_quantities`, unit → pieces |
-| `ledger.py` | `ledger_summary`, credit-hold rules |
+| `ledger.py` | `ledger_summary`, credit-hold rules, `credit_check` |
 | `clarify.py` | `Clarification` builders |
 | `labels.py` | button-sized labels, unit words per language |
 | `explain.py` | explanation lines |
@@ -117,7 +121,7 @@ identify one of them even when its calibrated score would otherwise lead to a qu
 
 ## Limitations
 
-- The credit check counts invoices only. Orders that are approved but not yet invoiced do not reduce headroom until the caller adds them to the ledger.
+- The credit check counts invoices only. Orders still waiting for approval do not reduce headroom at draft time, so two drafts from one shop can both pass; the store checks credit again at approval, which holds the one that no longer fits.
 - The subtotal is the sum of `LineQuote.line_total_paise`. GST handling follows whatever pricing puts in that field.
 - A fractional piece count uses `QTY_ANOMALY`, because the domain has no dedicated code for it.
 - A disputed voice reading of one line offers only the current reading as a button, because the alternative reading is not carried on `OrderLine`. A disputed whole message offers every reading the caller passes in `DecisionContext.readings`.

@@ -52,6 +52,7 @@ TRANSITIONS: Mapping[OrderStatus, frozenset[OrderStatus]] = {
             S.APPROVED,  # owner approves (needs ReasonCode.OWNER_APPROVED)
             S.REJECTED,
             S.AWAITING_CUSTOMER_CONFIRMATION,  # owner edited: buyer re-confirms
+            S.HELD,  # the credit recheck at approval failed
             S.CANCELLED,
             S.EXPIRED,
         }

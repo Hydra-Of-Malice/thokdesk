@@ -12,6 +12,7 @@ The owner's frontend for ThokDesk: a landing page, the order desk (console) and 
 | `/console/shops`, `/console/shops/:id` | Shops and their khata: credit, open bills, usual items, taught phrases |
 | `/console/stock` | Live stock with reserved pieces and stock adjustments |
 | `/console/money` | Invoices with GST, payments and payment claims; "Export to Tally" downloads bills as Tally XML or CSV |
+| `/console/money` | Invoices with GST, payments, payment claims and payment follow-ups (reminders and call tasks) |
 | `/console/insights` | Share of sales, quiet shops, what to offer next, items bought together |
 | `/console/replenishment` | Purchase-order drafts to suppliers |
 | `/console/guard` | Replies the outbound gate stopped, and system health |

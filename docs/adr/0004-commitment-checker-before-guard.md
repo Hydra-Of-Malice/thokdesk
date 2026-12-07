@@ -3,7 +3,7 @@
 **Status:** accepted, 3 Dec 2026
 
 ## Context
-The rubric says a guard model must check every message before it goes out. Guard models classify content safety: violence, PII, jailbreaks. They do not catch "this reply promises ₹125 nobody approved" or "udhaar pe bhej denge". SIE's own guardrails study (Sep 2026) found that no guard arm was a useful prompt-injection screen. No guard model has published Hindi or Hinglish numbers.
+We want a guard model to check every message to a shop before it goes out. Guard models classify content safety: violence, PII, jailbreaks. They do not catch "this reply promises ₹125 nobody approved" or "udhaar pe bhej denge". SIE's own guardrails study (Sep 2026) found that no guard arm was a useful prompt-injection screen. No guard model has published Hindi or Hinglish numbers.
 
 ## Decision
 `replies.OutboundGate.release()` runs in this order:
