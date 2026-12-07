@@ -20,4 +20,4 @@ The order lifecycle is:
 
 ## Consequences
 - The agent sometimes asks a question a human clerk wouldn't. We report that cost honestly as coverage alongside accuracy (risk–coverage curve).
-- No order skips the owner. Batch approval keeps the owner from becoming a bottleneck.
+- No order skips the owner. One-tap approval from WhatsApp or the console queue (with keyboard shortcuts) keeps the owner from becoming a bottleneck.
