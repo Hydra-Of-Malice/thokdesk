@@ -1,0 +1,31 @@
+.queue-list {
+  display: grid;
+  gap: 28px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+  align-items: start;
+}
+.queue-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -12px 0 18px;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+.queue-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 1px 5px 0;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--sheet);
+  font: 600 var(--t-xs) var(--font-ui);
+  color: var(--ink-2);
+}
+.queue-keys kbd + kbd { margin-left: -2px; }
+@media (hover: none) {
+  .queue-keys { display: none; }
+}
