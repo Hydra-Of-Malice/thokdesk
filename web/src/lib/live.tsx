@@ -164,7 +164,7 @@ export function LiveProvider({ children, enabled = true }: { children: ReactNode
         const fresh = !replay || Date.now() - Date.parse(entry.at) < ARRIVAL_FRESH_MS
         if (arrival && fresh) setArrivals((xs) => [...xs.filter((a) => a.order_id !== arrival.order_id), arrival].slice(-4))
 
-        const keys = ['orders', 'queue', 'stats', 'audit']
+        const keys = ['orders', 'queue', 'stats', 'audit', 'ops']
         if (/stock|reserv|dispatch|receiv/.test(entry.event)) keys.push('stock', 'catalogue')
         if (/payment|invoice|claim/.test(entry.event)) keys.push('invoices', 'payments', 'claims', 'customers')
         if (/customer|alias|credit/.test(entry.event)) keys.push('customers')

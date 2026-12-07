@@ -2,12 +2,12 @@ import clsx from 'clsx'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
-import { api } from '../../lib/api'
+import { ChevronLeft, ChevronRight, PackageCheck, Search, Truck, X } from 'lucide-react'
+import { api, ApiError } from '../../lib/api'
 import { INPUT_LABEL, LANGUAGE_LABEL, STATUS_LABEL, humanize, n, when } from '../../lib/format'
-import { useOrders } from '../../lib/queries'
+import { useFulfilment, useOrders } from '../../lib/queries'
 import type { OpsMetrics, OrderStatus, OrderSummary } from '../../lib/types'
-import { Button, Empty, ErrorNote, Loading, PageHeader, Panel, Reasons, StatusTag } from '../../components/ui'
+import { Button, Empty, ErrorNote, Loading, PageHeader, Panel, Reasons, StatusTag, useToast } from '../../components/ui'
 import './orders.css'
 
 const PAGE = 25
@@ -21,6 +21,12 @@ const GROUPS: { label: string; statuses: OrderStatus[] }[] = [
   { label: 'Closed', statuses: ['rejected', 'cancelled', 'expired'] },
 ]
 const KNOWN = new Set<string>(GROUPS.flatMap((g) => g.statuses).concat('received'))
+
+/** Quick views for the clerk: what to send out, and what is on the road. */
+const VIEWS = [
+  { status: 'approved' as const, label: 'To dispatch', icon: PackageCheck },
+  { status: 'dispatched' as const, label: 'Out for delivery', icon: Truck },
+]
 
 function useOps() {
   return useQuery({
@@ -56,6 +62,29 @@ export default function Orders() {
   })
   const ops = useOps()
   const counts = ops.data?.orders.by_status
+  const fulfil = useFulfilment()
+  const toast = useToast()
+  const fulfilView = selected.length > 0 && selected.every((s) => s === 'approved' || s === 'dispatched')
+
+  async function advance(o: OrderSummary) {
+    const step = o.status === 'approved' ? 'dispatch' : 'deliver'
+    try {
+      await fulfil.mutateAsync({ orderId: o.order_id, step, version: o.version })
+      toast(
+        step === 'dispatch' ? `Order ${o.order_id} dispatched. ${o.shop_name ?? 'The shop'} is told.` : `Order ${o.order_id} delivered.`,
+        'patti',
+      )
+    } catch (e) {
+      toast(
+        e instanceof ApiError && e.status === 409
+          ? `Order ${o.order_id} changed since this list loaded. It has been refreshed; try again.`
+          : e instanceof Error
+            ? e.message
+            : 'Could not update the order',
+        'khata',
+      )
+    }
+  }
 
   function update(next: { status?: OrderStatus[]; q?: string; page?: number }) {
     const p = new URLSearchParams(params)
@@ -98,6 +127,25 @@ export default function Orders() {
       <PageHeader title="Orders" lead="Every order your shops have sent, newest change first." />
 
       <div className="orders-filters">
+        <div className="orders-views" role="group" aria-label="Fulfilment views">
+          {VIEWS.map((v) => {
+            const on = selected.length === 1 && selected[0] === v.status
+            const Icon = v.icon
+            return (
+              <button
+                type="button"
+                key={v.status}
+                className={clsx('oview', on && 'is-on')}
+                aria-pressed={on}
+                onClick={() => update({ status: on ? [] : [v.status] })}
+              >
+                <Icon aria-hidden />
+                {v.label}
+                {counts && <em>{n(counts[v.status] ?? 0)}</em>}
+              </button>
+            )
+          })}
+        </div>
         <div className="ochip-groups" role="group" aria-label="Filter by status">
           <button
             type="button"
@@ -172,7 +220,13 @@ export default function Orders() {
             <ErrorNote error={query.error} retry={() => query.refetch()} />
           </div>
         ) : !rows.length ? (
-          narrowed ? (
+          fulfilView && selected.length === 1 && !trimmed ? (
+            <Empty title={selected[0] === 'approved' ? 'Nothing to dispatch' : 'Nothing out for delivery'}>
+              {selected[0] === 'approved'
+                ? 'Every booked order has left the godown. Orders you approve show up here until you mark them dispatched.'
+                : 'No order is on the road. Dispatched orders wait here until you mark them delivered.'}
+            </Empty>
+          ) : narrowed ? (
             <Empty
               title="No orders match"
               action={
@@ -209,6 +263,7 @@ export default function Orders() {
                     <th className="right">Subtotal</th>
                     <th>Why</th>
                     <th className="right">Updated</th>
+                    {fulfilView && <th className="right">Next step</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -244,6 +299,21 @@ export default function Orders() {
                           {when(o.updated_at)}
                         </time>
                       </td>
+                      {fulfilView && (
+                        <td data-label="Next step" className="right orders-step">
+                          {o.status === 'approved' || o.status === 'dispatched' ? (
+                            <Button
+                              size="sm"
+                              variant="quiet"
+                              onClick={() => advance(o)}
+                              busy={fulfil.isPending && fulfil.variables?.orderId === o.order_id}
+                              aria-label={`${o.status === 'approved' ? 'Mark dispatched' : 'Mark delivered'}: ${o.order_id}`}
+                            >
+                              {o.status === 'approved' ? 'Mark dispatched' : 'Mark delivered'}
+                            </Button>
+                          ) : null}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
