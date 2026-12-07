@@ -26,6 +26,7 @@ COPY pyproject.toml uv.lock README.md LICENSE ./
 RUN uv sync --frozen --no-dev --extra postgres --extra graph --no-install-project
 COPY src ./src
 COPY data/seed ./data/seed
+COPY data/calibration ./data/calibration
 RUN uv sync --frozen --no-dev --extra postgres --extra graph
 
 RUN useradd --create-home --uid 10001 thokdesk \
