@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from thokdesk.app.followups import PaymentFollowups
 from thokdesk.app.lazy import mod
 from thokdesk.app.master_data import MasterData
 from thokdesk.app.observability import safe_for_log
@@ -68,6 +69,7 @@ class Runtime:
         self.whatsapp = whatsapp
         self.worker = SenderSerialWorker(self.process, max_workers=max_workers)
         self.master = MasterData(pipeline, store, owner_wa_id=settings.owner_wa_id)
+        self.followups = PaymentFollowups(pipeline, store, settings)
         self.failures: deque[DeliveryFailure] = deque(maxlen=20)
         self.delivery_statuses = dict.fromkeys(COUNTED_DELIVERY_STATUSES, 0)
         self.warmup_error: str | None = None
@@ -153,7 +155,8 @@ class Runtime:
         """Expire orders the shop left waiting for ``readback_timeout`` and release their stock
         (``orders.Store.expire_stale``, audited there). Runs at most once per
         ``sweep_interval`` unless ``force``, never twice at once, and never raises: a failed
-        sweep is logged and tried again on the next cadence. Returns the expired order ids."""
+        sweep is logged and tried again on the next cadence. Then runs the day's payment
+        follow-ups if they are switched on. Returns the expired order ids."""
         now = time.monotonic()
         interval = self.sweep_interval.total_seconds()
         due = self._last_sweep is None or now - self._last_sweep >= interval
@@ -171,7 +174,21 @@ class Runtime:
             self._sweep_lock.release()
         if expired:
             log.info("expired %d unanswered order(s): %s", len(expired), ", ".join(expired))
+        self._daily_followups()
         return expired
+
+    def _daily_followups(self) -> None:
+        """With ``PAYMENT_REMINDERS_AUTO``, send the day's payment follow-ups once (India time).
+        A failure is logged and retried on the next sweep."""
+        if not self.settings.payment_reminders_auto:
+            return
+        try:
+            counts = self.followups.run_daily()
+        except Exception:
+            log.exception("scheduled payment follow-ups failed")
+            return
+        if counts is not None:
+            log.info("daily payment follow-ups: %s", counts)
 
     def replay_inbox(self) -> int:
         """Queue every message the webhook acknowledged but a previous process did not finish

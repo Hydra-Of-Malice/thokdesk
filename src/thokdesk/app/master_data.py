@@ -94,6 +94,7 @@ class MasterData:
                 credit_days=int(fields.get("credit_days") or 0),
                 sender_tier=SenderTier.KNOWN,
                 gst_state_code=fields.get("gst_state_code") or "07",
+                gstin=fields.get("gstin") or None,
             )
             self._save_customer(customer, "customer_created", actor, before=None)
             return customer
@@ -112,6 +113,7 @@ class MasterData:
             "credit_days",
             "sender_tier",
             "gst_state_code",
+            "gstin",
         }
         unknown = set(changes) - allowed
         if unknown:
@@ -133,7 +135,8 @@ class MasterData:
     ) -> None:
         after = customer.model_dump(mode="json")
         prior = before.model_dump(mode="json") if before is not None else {}
-        changed = sorted(k for k, v in after.items() if prior.get(k) != v) if before else None
+        keys = after.keys() | prior.keys()  # a cleared GSTIN drops out of the dump
+        changed = sorted(k for k in keys if prior.get(k) != after.get(k)) if before else None
         self.store.put_master(
             CUSTOMER,
             customer.customer_id,
@@ -143,8 +146,8 @@ class MasterData:
                 "customer_id": customer.customer_id,
                 "actor": actor,
                 "changed": changed,
-                "old": {k: prior[k] for k in changed} if changed else None,
-                "new": {k: after[k] for k in changed} if changed else None,
+                "old": {k: prior.get(k) for k in changed} if changed else None,
+                "new": {k: after.get(k) for k in changed} if changed else None,
             },
         )
         self._put_customer(customer)

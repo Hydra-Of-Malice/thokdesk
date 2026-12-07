@@ -46,7 +46,7 @@ for message in render(
 | `render_confirmation(order, *, language, catalogue, to)` | Final "order pakka" after owner approval (`APPROVED` only) |
 | `polish(message, llm, *, catalogue=None)` | Optional LLM rephrase; reverts on any figure/name/promise change |
 | `CommitmentChecker(catalogue, *, secret_terms=..., verify_offer=None)` | `.check(message, *, order, offers, allowances=None)` |
-| `Allowances` | `.for_decision`, `.for_owner_card`, `.for_negotiation`, `.merged` |
+| `Allowances` | `.for_decision`, `.for_owner_card`, `.for_negotiation`, `.for_payment_reminder`, `.merged` |
 | `OutboundGate(checker, guard, *, kill_switch=False)` | `.release(message, *, order, offers, allowances=None) -> GateResult` |
 | `ButtonSigner` | `Callable[[order_id, version, action], button_id]` |
 
@@ -64,6 +64,7 @@ Decision, `LineQuote`, `Offer` or `LedgerSummary`; nothing is recomputed.
 | `refusal` | REJECT, `INJECTION_SUSPECTED`, `NO_APPROVAL_RECORD` | Polite refusal |
 | `negotiation` | `NegotiationOutcome` | Owner-approved rate ("malik ji ne ... ka rate manzoor kar diya hai", whenever the counter offer has `issued_by="owner"`, with any conditions it carries); accept; counter with its condition; owner pending ("main sahab se pooch ke batata hoon"); reject with the slab-price counter; MOQ standard rate; max rounds. Validity time in IST. Never echoes the buyer's ask; never mentions cost, margin or floor |
 | `info` | `UNKNOWN_SENDER`, `PAYMENT_CLAIM_UNVERIFIED`, `STALE_BUTTON` | Enquiry-only reply; "verify karke batayenge" (never "payment mil gaya"); old-summary notice |
+| `payment_reminder` | `thokdesk.followups` (keys `reminder.*`) | Overdue amount, oldest due date and days overdue from the ledger, optional UPI line; checked with `Allowances.for_payment_reminder` |
 | `confirmation` | Owner-approved order | "Aapka order #A123 pakka ho gaya hai" with lines and total |
 | `owner_card` | Any decision | English: shop, decision, total, lines, reasons in plain words, credit, price asks (asked, slab, suggested), questions sent, engine notes, recommendation |
 | *(silence)* | `KILL_SWITCH_ON`, `BLOCKED_SENDER` | `render_notice` returns `[]` |

@@ -87,6 +87,21 @@ TEMPLATES: dict[str, str] = {
     "condition.upi_on_delivery": "pay by UPI on delivery",
     "condition.full_case_quantity": "take full cases",
     "condition.join": " and ",
+    # Payment follow-up
+    "reminder.greet": "Hello {name},",
+    "reminder.greet_plain": "Hello,",
+    "reminder.gentle": (
+        "a balance of {overdue} on the {shop} account was due on {due}. Please make the "
+        "payment when you can."
+    ),
+    "reminder.firm": (
+        "a balance of {overdue} on the {shop} account has been overdue for {days} days (the "
+        "oldest bill was due on {due}). Please clear it soon."
+    ),
+    "reminder.upi": "To pay by UPI: {upi}",
+    "reminder.footer": (
+        "Once you have paid, reply here and we will check it against our account. Thank you!"
+    ),
     # Notices
     "notice.unknown_sender": (
         "Hello! This number is not registered with us. You can ask about rates or stock. "

@@ -31,6 +31,9 @@ from thokdesk.orders import (
 | `seed_stock(levels)`, `stock_snapshot()` | sets absolute stock levels; reads current levels |
 | `reserve_stock(order) -> {sku: pieces}` | atomic, partial when stock is short, idempotent per order |
 | `release_stock(order)` | gives back the order's reservation; safe to repeat |
+| `export_invoices(target, filters) -> ExportBatch` | picks invoices for a Tally or CSV export, records the batch and audits `invoices_exported` in one transaction; each invoice goes to a target once unless `include_exported` (`exports.py`, see `thokdesk/exports/README.md`) |
+| `export_status(limit=10)` | recent export batches, invoices not yet exported per target, exported invoices voided since |
+| `approve_order(order, customer, catalogue, today, *, channel, policy=None, owner_credit_override=False) -> Order` | rechecks credit, then approves, reserves and invoices in one transaction; returns the order HELD instead when the recheck fails (see below) |
 | `append_audit(event, payload, *, order_id=None) -> hash` | appends a hash-chained entry and returns the new head hash |
 | `audit_log(order_id=None)`, `verify_audit_chain()` | reads entries; checks the chain |
 | `record_fingerprint(customer_id, fp, order_id) -> earlier_order_id \| None` | near-duplicate check within the window |
@@ -51,6 +54,7 @@ Main flow (⟲ = may repeat into itself, with a new version)
   AWAITING_CUSTOMER_CONFIRMATION ─ buyer taps Haan ─► AWAITING_OWNER_APPROVAL
   AWAITING_OWNER_APPROVAL ──────── owner edits ─────► AWAITING_CUSTOMER_CONFIRMATION
   AWAITING_OWNER_APPROVAL ════ owner approves ══════► APPROVED   (only way in; reason OWNER_APPROVED)
+  AWAITING_OWNER_APPROVAL ──────── credit recheck ──► HELD       (approval failed the credit rules)
   HELD ─────────────────────────── owner override ──► AWAITING_OWNER_APPROVAL
   HELD ─────────────────────────── cancel ──────────► CANCELLED
   APPROVED ── owner dispatches ──► DISPATCHED ── owner records delivery ──► DELIVERED
@@ -70,8 +74,19 @@ The full table is `TRANSITIONS` in `state_machine.py`, and `tests/orders/test_st
 
 - **Owner approval is the only path to APPROVED.** The only edge into APPROVED leaves AWAITING_OWNER_APPROVAL, and it also requires `reason=ReasonCode.OWNER_APPROVED`.
 - **HELD** can only go to AWAITING_OWNER_APPROVAL (owner override) or CANCELLED.
+- AWAITING_OWNER_APPROVAL → HELD is taken only by `approve_order` when the credit recheck fails.
 - `transition` returns a new `Order` with `version + 1`, `updated_at` set to `at` or now (UTC), and the reason appended. Buttons carry the version, so a tap on an older read-back is stale.
 - `status_for_action`: ACCEPT and PART_FILL → AWAITING_CUSTOMER_CONFIRMATION (never straight to approval), ASK → NEEDS_CLARIFICATION, HOLD → HELD, REJECT → REJECTED.
+
+## Credit recheck at approval
+
+The draft decision checks credit against the shop's balance on the day it is drafted. Two pending orders from one shop can each pass against the same headroom, and approving the first uses it up. So `approve_order` runs the credit rules again inside the approval transaction, before anything is invoiced. It uses the same code as the draft (`rules.ledger_summary` and `rules.credit_check`) on the shop's open invoices read in that transaction, with this order's subtotal and the owner's `RulesPolicy` (default `RulesPolicy()`).
+
+- **Passes:** approval goes ahead as before (APPROVED, reservation, `owner_approved`, invoice).
+- **Fails** (outstanding + this order is over the limit, or an invoice is now past the overdue grace): nothing is invoiced. The order moves to HELD (version + 1) with `CREDIT_LIMIT_EXCEEDED` and/or `OVERDUE_INVOICE` added to its reason codes, its stock reservation is released (a held order keeps no stock, as on a hold at draft time), and an `approval_credit_recheck_failed` entry records `reasons`, `as_of`, `order_value_paise`, `outstanding_before_paise`, `outstanding_after_paise`, `credit_limit_paise`, `headroom_paise`, `overdue_paise`, `oldest_overdue_days`, `overdue_grace_days`, the rule `explanation` lines, `status`, `version`, `from_status`, `via` and `released`. The held order is returned, so callers must check its status.
+- **Fails, but `owner_credit_override=True`** (the caller passes it only when the owner has lifted this order's credit hold, recorded in the audit log): approval goes ahead and an `approval_credit_override_used` entry with the same figures is written before `owner_approved`.
+
+The check and the invoice share one transaction, so two approvals racing on one shop's headroom cannot both invoice: SQLite takes the writer lock before reading, and PostgreSQL's SERIALIZABLE isolation fails one of them, which is retried against the other's invoice (tested with threads on both backends). The SQL is the existing portable invoice query.
 
 ## Expiring unanswered orders
 
@@ -99,6 +114,8 @@ The schema and queries use SQLAlchemy Core. Audited fulfilment and ledger writes
 | `payments` | `payment_id`, `customer_id`, amount, mode, reference, receipt date | PK `payment_id`, unique non-null reference per shop and mode |
 | `payment_allocations` | `payment_id`, `invoice_id`, amount applied | PK (`payment_id`, `invoice_id`) |
 | `payment_claims` | `claim_id`, inbound message and shop, text, receipt timestamp, review status, payment, decision timestamp and note | PK `claim_id`, unique inbound message and linked payment |
+| `export_batches` | `batch_id`, `target` (`tally` or `csv`), `created_at`, `filters` (JSON), `invoice_count`, `amount_paise` | PK `batch_id`; index on `target` |
+| `export_batch_invoices` | `batch_id`, `invoice_id` | PK (`batch_id`, `invoice_id`); index on `invoice_id`; which invoices each export carried |
 | `audit_log` | `seq`, `created_at` (ISO-8601 UTC text), `event`, `order_id`, `payload` (canonical JSON), `prev_hash`, `hash` | PK `seq`; **unique `prev_hash`**, unique `hash` |
 | `fingerprints` | `id`, `customer_id`, `fingerprint`, `order_id`, `created_at` | unique (`customer_id`, `fingerprint`, `order_id`); index (`customer_id`, `created_at`) |
 

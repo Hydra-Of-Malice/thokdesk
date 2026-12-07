@@ -80,11 +80,26 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./var/thokdesk.db"
     media_dir: str = "var/media"
 
+    # Billing export (/api/v1/exports): ledger names in the distributor's Tally company.
+    # ``{rate}`` in the sales ledger becomes the GST rate, e.g. "Sales GST 18%".
+    tally_company: str = ""  # SVCURRENTCOMPANY; empty imports into the company open in Tally
+    tally_sales_ledger: str = "Sales GST {rate}%"
+    tally_cgst_ledger: str = "CGST"
+    tally_sgst_ledger: str = "SGST"
+    tally_igst_ledger: str = "IGST"
+    tally_round_off_ledger: str = "Round Off"
+    tally_party_group: str = "Sundry Debtors"
+
     # Optional Neo4j purchase graph (empty URI uses the in-memory graph)
     neo4j_uri: str = ""
     neo4j_user: str = ""
     neo4j_password: str = ""
     neo4j_database: str = ""
+
+    # Payment follow-ups for overdue udhaar (thokdesk.followups)
+    payment_reminder_cooldown_days: int = 3  # at most one follow-up per shop in this many days
+    payment_reminder_upi_id: str = ""  # adds a "pay by UPI" line to reminders when set
+    payment_reminders_auto: bool = False  # True: the background sweep follows up once a day
 
     # Matching thresholds (overridden by the fitted calibrator's chosen threshold)
     match_accept_threshold: float = 0.80

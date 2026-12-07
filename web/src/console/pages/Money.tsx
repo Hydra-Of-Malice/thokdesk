@@ -20,9 +20,11 @@ import {
   Tag,
   useToast,
 } from '../../components/ui'
+import { TallyExport } from './TallyExport'
+import { PaymentFollowups } from './PaymentFollowups'
 import './money.css'
 
-type Tab = 'invoices' | 'payments' | 'claims'
+type Tab = 'invoices' | 'payments' | 'claims' | 'followups'
 type Mode = 'cash' | 'upi' | 'cheque' | 'neft'
 
 interface TaxLineView {
@@ -130,7 +132,7 @@ function useClaims() {
 export default function Money() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('tab')
-  const tab: Tab = raw === 'payments' || raw === 'claims' ? raw : 'invoices'
+  const tab: Tab = raw === 'payments' || raw === 'claims' || raw === 'followups' ? raw : 'invoices'
   const claims = useClaims()
   const pending = claims.data?.items.filter((c) => c.status === 'pending').length ?? 0
 
@@ -158,12 +160,14 @@ export default function Money() {
                 </>
               ),
             },
+            { value: 'followups', label: 'Follow-ups' },
           ]}
         />
       </PageHeader>
       {tab === 'invoices' && <Invoices />}
       {tab === 'payments' && <Payments presetShop={params.get('shop') ?? ''} />}
       {tab === 'claims' && <Claims />}
+      {tab === 'followups' && <PaymentFollowups />}
     </>
   )
 }
@@ -200,6 +204,7 @@ function Invoices() {
 
   return (
     <>
+      <TallyExport shops={sorted} />
       <div className="toolbar">
         <Tabs
           value={status}

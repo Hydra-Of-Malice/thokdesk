@@ -103,6 +103,7 @@ def customer_summary(customer: Customer, ledger: LedgerSummary | None = None) ->
         "sender_tier": customer.sender_tier.value,
         "price_list_id": customer.price_list_id,
         "gst_state_code": customer.gst_state_code,
+        "gstin": customer.gstin,
     }
     if ledger is not None:
         row["outstanding"] = money(ledger.outstanding_paise)

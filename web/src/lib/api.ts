@@ -81,6 +81,27 @@ export const api = {
   form: <T>(path: string, form: FormData) => request<T>(path, { method: 'POST', body: form }),
 }
 
+/**
+ * Fetch a file with the owner token and hand it to the browser as a download. Returns the
+ * response headers. `skip` can look at them first and decline to save (an empty export).
+ */
+export async function download(path: string, fallbackName: string, skip?: (h: Headers) => boolean): Promise<Headers> {
+  const res = await fetch(url(path), { headers: headers() })
+  if (!res.ok) throw await readError(res)
+  const blob = await res.blob()
+  if (skip?.(res.headers)) return res.headers
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? fallbackName
+  const href = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 1000)
+  return res.headers
+}
+
 export function qs(params: Record<string, string | number | boolean | null | undefined>): string {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) {

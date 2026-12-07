@@ -841,6 +841,11 @@ class Pipeline:
         )
         return results
 
+    def record_gated(self, result: GateResult, *, channel: str) -> None:
+        """Audit a gate result the caller produced itself and send it if released. For
+        messages that start no conversation (payment reminders): no fallback notice, no note."""
+        self._after_gate(result, None, channel)
+
     def owner_note(self, text: str, *, order_id: str | None, channel: str) -> list[GateResult]:
         """Send the owner a short internal English note (no gate, no kill switch)."""
         note = notices.owner_note(text, to=self.owner_id, order_id=order_id)
