@@ -18,6 +18,7 @@ from thokdesk.app import (
     routes_api,
     routes_api_actions,
     routes_chat,
+    routes_followups,
     routes_insights,
     routes_ledger,
     routes_legal,
@@ -107,6 +108,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_api_actions.router)
     app.include_router(routes_master.router)
     app.include_router(routes_ledger.router)
+    app.include_router(routes_followups.router)
     app.include_router(routes_insights.router)
     app.include_router(routes_replenishment.router)
     app.include_router(routes_settings.router)

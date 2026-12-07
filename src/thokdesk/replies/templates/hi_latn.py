@@ -97,6 +97,21 @@ TEMPLATES: dict[str, str] = {
     "condition.upi_on_delivery": "Delivery pe UPI se payment karenge",
     "condition.full_case_quantity": "Poori peti mein lenge",
     "condition.join": " aur ",
+    # Payment follow-up: ledger figures only; never offers credit or a new due date
+    "reminder.greet": "Namaste {name}!",
+    "reminder.greet_plain": "Namaste ji!",
+    "reminder.gentle": (
+        "{shop} ke khaate mein {overdue} ka bhugtaan {due} ko due tha. "
+        "Samay mile to payment kar dijiye."
+    ),
+    "reminder.firm": (
+        "{shop} ke khaate mein {overdue} ka bhugtaan {days} din se baaki hai (sabse purana "
+        "bill {due} ko due tha). Kripya jaldi payment kar dijiye."
+    ),
+    "reminder.upi": "UPI se bhejne ke liye: {upi}",
+    "reminder.footer": (
+        "Payment kar dein to yahin bata dijiye, hum khaate mein check kar lenge. Dhanyavaad!"
+    ),
     # Notices keyed by reason code
     "notice.unknown_sender": (
         "Namaste ji! Yeh number hamare registered customers mein nahi hai. Rate ya stock ke "

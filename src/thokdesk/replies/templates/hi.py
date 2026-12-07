@@ -78,6 +78,18 @@ TEMPLATES: dict[str, str] = {
     "condition.upi_on_delivery": "डिलीवरी पर UPI से भुगतान करेंगे",
     "condition.full_case_quantity": "पूरी पेटी में लेंगे",
     "condition.join": " और ",
+    # Payment follow-up
+    "reminder.greet": "नमस्ते {name}!",
+    "reminder.greet_plain": "नमस्ते जी!",
+    "reminder.gentle": (
+        "{shop} के खाते में {overdue} का भुगतान {due} को देय था। समय मिले तो भुगतान कर दीजिए।"
+    ),
+    "reminder.firm": (
+        "{shop} के खाते में {overdue} का भुगतान {days} दिन से बाकी है (सबसे पुराना बिल {due} को "
+        "देय था)। कृपया जल्दी भुगतान कर दीजिए।"
+    ),
+    "reminder.upi": "UPI से भेजने के लिए: {upi}",
+    "reminder.footer": "भुगतान कर दें तो यहीं बता दीजिए, हम खाते में जाँच कर लेंगे। धन्यवाद!",
     # Notices
     "notice.unknown_sender": (
         "नमस्ते जी! यह नंबर हमारे रजिस्टर्ड ग्राहकों में नहीं है। रेट या स्टॉक के बारे में "

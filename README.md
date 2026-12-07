@@ -138,7 +138,7 @@ A frontend uses the owner API under `/api/v1`. Send `Authorization: Bearer <OWNE
 | Orders | list, detail, versions, approval queue, approve or reject, edit lines, dispatch, deliver |
 | Shops | list, detail with credit ledger, create, edit, block, credit terms, taught phrases |
 | Catalogue and stock | items with live stock, stock levels, stock adjustments |
-| Money | GST invoices, payments, payment claims from shops (confirm or reject) |
+| Money | GST invoices, payments, payment claims from shops (confirm or reject), overdue payment reminders in the shop's language (or a call task for the owner past 30 days) |
 | Insights | items bought together, recommendations per shop, dormant shops, brand and category share |
 | Replenishment | purchase-order drafts from demand: create, approve, reject, receive |
 | Settings | pricing policy, rules policy, kill switch |
@@ -165,6 +165,7 @@ The full route table is in [src/thokdesk/app/README.md](src/thokdesk/app/README.
 | `web/` | Owner frontend: landing page, order desk and live demo (Vite + React) |
 | `src/thokdesk/graph` | Owner sales insights from purchase history and approved orders |
 | `src/thokdesk/replenishment` | Draft purchase orders for the warehouse (extension) |
+| `src/thokdesk/followups` | Overdue udhaar reminders planned from the ledger (gentle, firm, owner call) |
 | `src/thokdesk/data`, `data/seed` | The synthetic Delhi distributor (catalogue, shops, prices, ledger) |
 | `src/thokdesk/eval`, `eval/` | Labelled datasets and the proof-number scorer |
 | `docs/` | [Architecture](docs/architecture.md), [decisions](docs/adr/README.md), [module contracts](docs/module-contracts.md), [setup](docs/setup.md), [evaluation](docs/evaluation.md) |
