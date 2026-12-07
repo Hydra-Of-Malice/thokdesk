@@ -2,13 +2,14 @@ import clsx from 'clsx'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, X } from 'lucide-react'
+import { Download, Search, X } from 'lucide-react'
 import { Button, Empty, ErrorNote, Field, Loading, PageHeader, Panel, Tabs, Tag, useToast } from '../../components/ui'
 import { api, qs } from '../../lib/api'
 import { humanize, n } from '../../lib/format'
 import type { Tone } from '../../lib/format'
 import { useMeta } from '../../lib/queries'
 import type { Paged, Sku, SkuDetail } from '../../lib/types'
+import { saveCsv } from '../data'
 import './stock.css'
 
 interface Together {
@@ -231,7 +232,9 @@ export default function Stock() {
       <PageHeader
         title="Stock"
         lead="What is in the godown right now. Reserved stock is already promised to approved orders; only what is free can go on a new order."
-      />
+      >
+        <LowStockCsv />
+      </PageHeader>
 
       <div className="st-register" aria-label="Stock summary">
         <div>
@@ -615,5 +618,45 @@ function Together({ skuId, onOpen }: { skuId: string; onOpen: (id: string) => vo
         </ul>
       )}
     </section>
+  )
+}
+
+interface StockRow {
+  sku_id: string
+  name: string
+  on_hand_pieces: number
+  reserved_pieces: number
+  available_pieces: number
+}
+
+/** Download every product with less than one case free, for a purchase order or a call. */
+function LowStockCsv() {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  async function save() {
+    setBusy(true)
+    try {
+      const res = await api.get<{ items: StockRow[] }>('/api/v1/stock?low_only=true')
+      if (!res.items.length) {
+        toast('Nothing is low on stock right now.', 'quiet')
+        return
+      }
+      const today = new Date().toISOString().slice(0, 10)
+      saveCsv(
+        `low-stock-${today}.csv`,
+        ['SKU', 'Product', 'On hand (pcs)', 'Reserved (pcs)', 'Free (pcs)'],
+        res.items.map((r) => [r.sku_id, r.name, r.on_hand_pieces, r.reserved_pieces, r.available_pieces]),
+      )
+      toast(`Saved ${res.items.length} low-stock products as CSV.`, 'patti')
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not export low stock', 'khata')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Button size="md" variant="quiet" onClick={save} busy={busy}>
+      <Download aria-hidden /> Low stock CSV
+    </Button>
   )
 }

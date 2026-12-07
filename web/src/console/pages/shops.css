@@ -335,3 +335,27 @@
   font-weight: 500;
   font-size: var(--t-sm);
 }
+
+/* Narrow screens: each shop becomes a short card instead of a 760px row. */
+@media (max-width: 720px) {
+  .shops-table { min-width: 0; }
+  .shops-table thead { display: none; }
+  .shops-table, .shops-table tbody { display: block; }
+  .shops-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .shops-table tr:last-child { border-bottom: 0; }
+  .shops-table td { display: block; padding: 0; border: 0; text-align: left; }
+  .shops-table td:nth-child(1) { grid-area: 1 / 1; }
+  .shops-table td:nth-child(4) { grid-area: 1 / 2; text-align: right; }
+  .shops-table td:nth-child(2) { grid-area: 2 / 1; font-size: var(--t-xs); color: var(--ink-3); }
+  .shops-table td:nth-child(3) { display: none; }
+  .shops-table td:nth-child(6) { grid-area: 2 / 2; text-align: right; font-size: var(--t-xs); }
+  .shops-table td:nth-child(5) { grid-area: 3 / 1 / 4 / 3; min-width: 0; }
+  .shops-table tr.is-overdue { background: #fdf7f6; }
+  .shops-table tr.is-overdue td, .shops-table tr.is-overdue:hover td { background: transparent; }
+}

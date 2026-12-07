@@ -5,6 +5,37 @@
   margin-bottom: 18px;
 }
 
+.orders-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.oview {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sm);
+  background: var(--sheet);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  color: var(--ink-2);
+  box-shadow: var(--shadow-1);
+  transition: border-color 0.15s, color 0.15s;
+}
+.oview svg { width: 16px; height: 16px; stroke-width: 1.75; color: var(--ink-3); }
+.oview em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.oview:hover { border-color: var(--rule-strong); color: var(--ink); }
+.oview.is-on { border-color: var(--ink); color: var(--ink); }
+.oview.is-on svg { color: var(--ink); }
+
 .ochip-groups {
   display: flex;
   flex-wrap: wrap;
@@ -128,6 +159,8 @@
 }
 .orders-why { min-width: 140px; }
 .orders-when { white-space: nowrap; }
+.orders-step { white-space: nowrap; }
+.table td.orders-step .btn { font-family: var(--font-ui); font-size: var(--t-sm); }
 .table td.orders-when { color: var(--ink-3); }
 
 .orders-pager {
@@ -176,6 +209,8 @@
   .orders-table td[data-label='Lines'] { grid-area: 4 / 2; text-align: right; font-size: var(--t-xs); color: var(--ink-3); }
   .orders-table td[data-label='Why'] { grid-area: 5 / 1 / 6 / 3; }
   .orders-table td[data-label='Lines']::after { content: ' lines'; }
+  .orders-table td[data-label='Next step'] { grid-area: 6 / 1 / 7 / 3; text-align: left; }
+  .orders-table td[data-label='Next step'] .btn { width: 100%; height: 40px; }
   .orders-why { min-width: 0; }
   .orders-why:empty { display: none; }
 }

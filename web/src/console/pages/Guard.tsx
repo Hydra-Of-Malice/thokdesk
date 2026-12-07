@@ -2,11 +2,13 @@ import clsx from 'clsx'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ShieldCheck, ShieldX } from 'lucide-react'
+import { RefreshCw, ShieldCheck, ShieldX } from 'lucide-react'
 import { api } from '../../lib/api'
-import { humanize, n, when } from '../../lib/format'
+import { humanize, n, time, when } from '../../lib/format'
 import type { BlockedReply, OpsMetrics, Paged } from '../../lib/types'
-import { Empty, ErrorNote, Loading, PageHeader, Reasons, Slip, Tag } from '../../components/ui'
+import { Button, Empty, ErrorNote, Loading, PageHeader, Reasons, Slip, Tag } from '../../components/ui'
+import { useMeta } from '../../lib/queries'
+import { AuditLog, Delivery } from './AuditLog'
 import './guard.css'
 
 /** One stopped reply as /outbound/blocked returns it (text can be null in old audit rows). */
@@ -123,7 +125,11 @@ function Health() {
               ? 'Every recorded step links to the one before. Nothing has been changed after the fact.'
               : 'A recorded step does not match the one before it. Check the server before trusting the history.'}
           </span>
+          <span className="gh-checked">Checked on the server at {time(new Date(ops.dataUpdatedAt).toISOString())}</span>
         </div>
+        <Button size="sm" variant="quiet" className="gh-recheck" onClick={() => ops.refetch()} busy={ops.isFetching}>
+          <RefreshCw aria-hidden /> Verify again
+        </Button>
       </div>
       <div className="gh-row">
         <Instrument label="Incoming messages" tone={m.inbox.failed ? 'khata' : m.inbox.pending ? 'haldi' : 'patti'}>
@@ -215,6 +221,7 @@ function BlockedSlip({ item }: { item: Blocked }) {
 
 export default function Guard() {
   const blocked = useBlocked()
+  const meta = useMeta()
   const items = blocked.data?.items ?? []
   return (
     <>
@@ -251,6 +258,8 @@ export default function Guard() {
           </div>
         )}
       </section>
+      <Delivery meta={meta.data} />
+      <AuditLog />
     </>
   )
 }
