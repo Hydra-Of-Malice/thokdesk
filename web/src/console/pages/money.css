@@ -229,3 +229,64 @@
 .fu-tasks h3 { margin: 0 0 8px; font-weight: 500; }
 .fu-tasks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .fu-tasks a { font-weight: 500; }
+
+/* Print one invoice ------------------------------------------------------------------- */
+.money-bill-head .btn svg { width: 14px; height: 14px; }
+.print-sheet { display: none; }
+@media print {
+  body.printing-invoice * { visibility: hidden; }
+  body.printing-invoice .print-sheet,
+  body.printing-invoice .print-sheet * { visibility: visible; }
+  body.printing-invoice .print-sheet {
+    display: block;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    padding: 12mm;
+    background: #fff;
+    color: #000;
+    font-size: 11pt;
+  }
+  .ps-head { display: flex; justify-content: space-between; gap: 24px; padding-bottom: 10px; border-bottom: 1px solid #000; }
+  .ps-head h1 { font-size: 18pt; font-weight: 600; margin: 0 0 4px; }
+  .ps-head p { margin: 0; }
+  .ps-head dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; }
+  .ps-head dt { color: #555; }
+  .ps-head dd { margin: 0; font-family: var(--font-mono); }
+  .ps-to { display: grid; gap: 2px; margin: 12px 0; }
+  .ps-to span:first-child { color: #555; font-size: 9pt; }
+  .print-sheet table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  .print-sheet th, .print-sheet td { padding: 4px 6px; border-bottom: 1px solid #ccc; text-align: right; }
+  .print-sheet th:nth-child(2), .print-sheet td:nth-child(2) { text-align: left; }
+  .print-sheet th { border-bottom: 1px solid #000; font-weight: 600; }
+  .ps-sum { display: grid; grid-template-columns: 1fr auto; gap: 3px 24px; width: 50%; margin: 12px 0 0 auto; }
+  .ps-sum dd { margin: 0; text-align: right; font-family: var(--font-mono); }
+  .ps-total { font-weight: 600; border-top: 1px solid #000; padding-top: 4px; }
+  .ps-note { margin-top: 16px; font-size: 9pt; color: #555; }
+}
+
+/* Narrow screens: invoices as short cards; the GST table keeps its own scroll. */
+@media (max-width: 720px) {
+  .money-table { min-width: 0; }
+  .money-table thead { display: none; }
+  .money-table, .money-table > tbody { display: block; }
+  .money-table > tbody > tr.money-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .money-table > tbody > tr.money-row > td { display: block; padding: 0; border: 0; text-align: left; }
+  .money-row > td:nth-child(1) { grid-area: 1 / 1; }
+  .money-row > td:nth-child(7) { grid-area: 1 / 2; text-align: right; }
+  .money-row > td:nth-child(2) { grid-area: 2 / 1; }
+  .money-row > td:nth-child(5) { grid-area: 2 / 2; text-align: right; font-size: var(--t-xs); color: var(--ink-3); }
+  .money-row > td:nth-child(5)::before { content: 'of '; }
+  .money-row > td:nth-child(3) { display: none; }
+  .money-row > td:nth-child(4) { grid-area: 3 / 1 / 4 / 3; font-size: var(--t-xs); color: var(--ink-3); }
+  .money-row > td:nth-child(4)::before { content: 'Due '; }
+  .money-row > td:nth-child(6) { display: none; }
+  .money-table > tbody > tr.money-detail-row { display: block; }
+  .money-table > tbody > tr.money-detail-row > td { display: block; padding: 12px 14px; }
+}

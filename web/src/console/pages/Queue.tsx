@@ -11,7 +11,9 @@ type Filter = 'all' | 'approval' | 'held' | 'price'
 export default function Queue() {
   const queue = useQueue()
   const [filter, setFilter] = useState<Filter>('all')
-  const [focus, setFocus] = useState(0)
+  // Focus follows an order id, not a position: when an approved order leaves the list,
+  // the next key press must not land on whichever order slid into its place.
+  const [focusId, setFocusId] = useState<string | null>(null)
   const refs = useRef<(HTMLDivElement | null)[]>([])
 
   const items = useMemo(() => {
@@ -23,6 +25,9 @@ export default function Queue() {
   }, [queue.data, filter])
 
   const total = items.reduce((s, o) => s + (o.subtotal.paise ?? 0), 0)
+  const found = items.findIndex((o) => o.order_id === focusId)
+  const focus = found === -1 ? 0 : found
+  const setFocus = (next: (i: number) => number) => setFocusId(items[next(focus)]?.order_id ?? null)
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -34,16 +39,19 @@ export default function Queue() {
       } else if (e.key === 'k' || e.key === 'ArrowUp') {
         e.preventDefault()
         setFocus((f) => Math.max(0, f - 1))
-      } else if (e.key === 'a' || e.key === 'r') {
+      } else if ((e.key === 'a' || e.key === 'r') && !e.repeat) {
+        // Only the order decision: a price ask has its own buttons and is never keyed.
         const slip = refs.current[focus]
-        const label = e.key === 'a' ? /^(Approve order|Override hold)$/ : /^Reject$/
-        const btn = [...(slip?.querySelectorAll('button') ?? [])].find((b) => label.test(b.textContent ?? ''))
-        btn?.click()
+        const btn = slip?.querySelector<HTMLButtonElement>(`button[data-action="${e.key === 'a' ? 'approve' : 'reject'}:order"]:not(:disabled)`)
+        if (btn) {
+          e.preventDefault()
+          btn.click()
+        }
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [items.length, focus])
+  })
 
   useEffect(() => {
     refs.current[focus]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -70,7 +78,7 @@ export default function Queue() {
           value={filter}
           onChange={(v) => {
             setFilter(v)
-            setFocus(0)
+            setFocusId(null)
           }}
           options={[
             { value: 'all', label: `All ${counts.all}` },

@@ -2,11 +2,11 @@ import { Fragment, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, ChevronRight, Plus, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, Printer, X } from 'lucide-react'
 import { ApiError, api, qs } from '../../lib/api'
 import type { Customer, Invoice, Money as MoneyValue } from '../../lib/types'
 import { day, n, rupees, when } from '../../lib/format'
-import { useMeta } from '../../lib/queries'
+import { useCustomer, useMeta } from '../../lib/queries'
 import {
   Button,
   Empty,
@@ -362,6 +362,7 @@ function InvoiceBreakdown({ id }: { id: string }) {
           {interstate ? 'Shop is in another state: IGST.' : 'Same state: CGST and SGST.'}
         </span>
         {inv.gst_state_code && <span className="muted">Place of supply {inv.gst_state_code}</span>}
+        <PrintInvoice inv={inv} />
       </div>
       <div className="table-wrap">
         <table className="table money-gst">
@@ -428,6 +429,142 @@ function InvoiceBreakdown({ id }: { id: string }) {
         </table>
       </div>
     </div>
+  )
+}
+
+const fullDate = (iso: string) =>
+  new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** A print-ready tax invoice: the browser's Print dialog also saves it as PDF. */
+function PrintInvoice({ inv }: { inv: InvoiceDetail }) {
+  const meta = useMeta()
+  const shop = useCustomer(inv.customer_id)
+  const [on, setOn] = useState(false)
+  const interstate = (inv.igst?.paise ?? 0) > 0
+  const c = shop.data?.customer
+
+  function print() {
+    setOn(true)
+    // Let the sheet render, then print only it.
+    requestAnimationFrame(() => {
+      document.body.classList.add('printing-invoice')
+      const done = () => {
+        document.body.classList.remove('printing-invoice')
+        setOn(false)
+        window.removeEventListener('afterprint', done)
+      }
+      window.addEventListener('afterprint', done)
+      window.print()
+    })
+  }
+
+  return (
+    <>
+      <Button size="sm" variant="quiet" onClick={print}>
+        <Printer aria-hidden /> Print or save PDF
+      </Button>
+      {on && (
+        <article className="print-sheet" aria-hidden>
+          <header className="ps-head">
+            <div>
+              <h1>Tax invoice</h1>
+              <p>{meta.data?.distributor ?? 'Distributor'}</p>
+              {inv.distributor_state_code && <p>State code {inv.distributor_state_code}</p>}
+            </div>
+            <dl>
+              <dt>Invoice</dt>
+              <dd>{inv.invoice_id}</dd>
+              <dt>Issued</dt>
+              <dd>{fullDate(inv.issued_on)}</dd>
+              <dt>Due</dt>
+              <dd>{fullDate(inv.due_on)}</dd>
+              {inv.order_id && (
+                <>
+                  <dt>Order</dt>
+                  <dd>{inv.order_id}</dd>
+                </>
+              )}
+            </dl>
+          </header>
+          <section className="ps-to">
+            <span>Bill to</span>
+            <strong>{c?.shop_name ?? inv.customer_id}</strong>
+            {c && <span>{c.area}</span>}
+            {inv.gst_state_code && <span>Place of supply {inv.gst_state_code}</span>}
+          </section>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Item</th>
+                <th>HSN</th>
+                <th>Qty</th>
+                <th>Rate</th>
+                <th>Taxable</th>
+                <th>GST</th>
+                {interstate ? <th>IGST</th> : (
+                  <>
+                    <th>CGST</th>
+                    <th>SGST</th>
+                  </>
+                )}
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {inv.lines.map((l) => (
+                <tr key={l.line_no}>
+                  <td>{l.line_no}</td>
+                  <td>{l.description}</td>
+                  <td>{l.hsn}</td>
+                  <td>
+                    {n(l.quantity)} {l.unit}
+                  </td>
+                  <td>{l.unit_price.display}</td>
+                  <td>{l.taxable.display}</td>
+                  <td>{l.gst_bp / 100}%</td>
+                  {interstate ? <td>{l.igst.display}</td> : (
+                    <>
+                      <td>{l.cgst.display}</td>
+                      <td>{l.sgst.display}</td>
+                    </>
+                  )}
+                  <td>{l.total.display}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <dl className="ps-sum">
+            <dt>Taxable value</dt>
+            <dd>{inv.taxable?.display}</dd>
+            {interstate ? (
+              <>
+                <dt>IGST</dt>
+                <dd>{inv.igst?.display}</dd>
+              </>
+            ) : (
+              <>
+                <dt>CGST</dt>
+                <dd>{inv.cgst?.display}</dd>
+                <dt>SGST</dt>
+                <dd>{inv.sgst?.display}</dd>
+              </>
+            )}
+            <dt className="ps-total">Invoice total</dt>
+            <dd className="ps-total">{inv.total.display}</dd>
+            {(inv.paid.paise ?? 0) > 0 && (
+              <>
+                <dt>Paid</dt>
+                <dd>{inv.paid.display}</dd>
+                <dt>Balance due</dt>
+                <dd>{inv.outstanding.display}</dd>
+              </>
+            )}
+          </dl>
+          {meta.data && /synthetic/i.test(meta.data.distributor) && <p className="ps-note">Synthetic demo data. Not a real tax invoice.</p>}
+        </article>
+      )}
+    </>
   )
 }
 
