@@ -57,7 +57,7 @@ from thokdesk.domain.orders import (
 from thokdesk.domain.pricing import Offer
 from thokdesk.domain.world import World
 from thokdesk.parsing.text import normalize
-from thokdesk.pricing import PriceEngine
+from thokdesk.pricing import PriceEngine, format_inr
 from thokdesk.providers.base import ProviderSet
 from thokdesk.rules.policy import RulesPolicy
 
@@ -70,6 +70,10 @@ _NOTICE_FOR_INTENT = {
     Intent.CHANGE: "use_buttons",
     Intent.PRICE_ASK: "price_which_item",
 }
+OWNER_LIST_MAX = 5
+"""Orders listed by name in the owner's WhatsApp summary."""
+OWNER_CARDS_MAX = 3
+"""Approval cards re-sent with the summary, newest first, so the owner can tap them in chat."""
 _KILL_ON = frozenset({"bot band", "bot bandh", "stop bot", "kill switch on", "freeze"})
 _KILL_OFF = frozenset({"bot chalu", "start bot", "kill switch off", "unfreeze"})
 
@@ -626,9 +630,14 @@ class Pipeline:
         self.release(message, order=order, channel=order.channel)
 
     def owner_card(
-        self, decision: Decision, remap: dict[str, str] | None = None
+        self,
+        decision: Decision,
+        remap: dict[str, str] | None = None,
+        *,
+        channel: str | None = None,
     ) -> list[GateResult]:
-        """Send the owner an approval card (Approve / Reject / Edit) through the owner gate."""
+        """Send the owner an approval card (Approve / Reject / Edit) through the owner gate, on
+        the order's channel or on ``channel`` when the owner asked for it there."""
         replies = mod("replies")
         order = decision.order
         customer = self.world.customer(order.customer_id)
@@ -645,7 +654,7 @@ class Pipeline:
         return self.release(
             card,
             order=order,
-            channel=self.owner_channel(order.channel),
+            channel=self.owner_channel(channel or order.channel),
             allowances=allowances,
             owner=True,
         )
@@ -682,13 +691,37 @@ class Pipeline:
             state = "ON: nothing will be sent to customers" if self.kill_switch else "OFF"
             reply = f"Kill switch {state}."
         else:
-            waiting = len(self.store.list_orders(OrderStatus.AWAITING_OWNER_APPROVAL))
-            held = len(self.store.list_orders(OrderStatus.HELD))
-            reply = (
-                f"{waiting} order(s) await approval and {held} are held. Open /owner to "
-                "review. Send 'BOT BAND' to stop all customer messages."
-            )
+            return self._owner_summary(message.channel)
         return self.owner_note(reply, order_id=None, channel=message.channel)
+
+    def _owner_summary(self, channel: str) -> list[GateResult]:
+        """What waits for the owner, by name, then the newest approval cards to tap in chat."""
+        waiting = self.store.list_orders(OrderStatus.AWAITING_OWNER_APPROVAL, limit=None)
+        held = self.store.list_orders(OrderStatus.HELD, limit=None)
+        queue = waiting + held
+        if not queue:
+            lines = ["Nothing waits for you right now. New orders will come here to approve."]
+        else:
+            lines = [
+                f"{len(waiting)} order(s) await your approval and {len(held)} are on credit hold."
+            ]
+            for order in queue[:OWNER_LIST_MAX]:
+                shop = self.world.customer(order.customer_id).shop_name
+                state = "on hold" if order.status is OrderStatus.HELD else "to approve"
+                lines.append(
+                    f"• {order.order_id}: {shop}, {format_inr(order.subtotal_paise)} ({state})"
+                )
+            if len(queue) > OWNER_LIST_MAX:
+                lines.append(f"…and {len(queue) - OWNER_LIST_MAX} more.")
+            shown = min(len(queue), OWNER_CARDS_MAX)
+            lines.append(f"The {shown} newest are below with Approve and Reject buttons.")
+        base = self.settings.public_base_url.rstrip("/")
+        lines.append(f"All orders: {base}/console/queue" if base else "All orders: /owner")
+        lines.append("Send 'BOT BAND' to stop all customer messages.")
+        results = self.owner_note("\n".join(lines), order_id=None, channel=channel)
+        for order in queue[:OWNER_CARDS_MAX]:
+            results += self.owner_card(self.stored_decision(order), channel=channel)
+        return results
 
     # ------------------------------------------------------------------ state helpers
 
