@@ -1,21 +1,29 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import Lenis from 'lenis'
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Wordmark } from '../components/Wordmark'
 import { HeroDiagram } from './HeroDiagram'
 import { Inputs } from './Inputs'
 import { Pipeline } from './Pipeline'
 import { Results } from './Results'
 import { Haggle } from './Haggle'
+import { StoppedReply } from './StoppedReply'
+import { AfterTap } from './AfterTap'
+import { afterFirstPaint, loadScrollTrigger, type ScrollTriggerClass } from './scroll'
 import './landing.css'
 
-gsap.registerPlugin(ScrollTrigger, useGSAP)
+gsap.registerPlugin(useGSAP)
 
 const REPO = 'https://github.com/Hydra-Of-Malice/thokdesk'
+
+/** Each opens the live demo with a shop and message already chosen (keys owned by /demo). */
+const CASES = [
+  { label: 'Book an order', scenario: 'hinglish' },
+  { label: 'Clarify a pack', scenario: 'unsure' },
+  { label: 'Hold for credit', scenario: 'overdue' },
+]
 
 const RULES = [
   {
@@ -35,26 +43,87 @@ const RULES = [
   },
   {
     title: 'The owner taps last',
-    body: 'The shop confirms the read-back, then the owner approves. Every step goes into a hash-chained log no one can quietly rewrite.',
+    body: 'The shop confirms the read-back, then the owner approves. Every step goes into a hash-chained audit log, so an edit to an earlier entry shows.',
     href: `${REPO}/blob/main/docs/adr/README.md`,
   },
 ]
 
-const STACK = ['WhatsApp Cloud API', 'Sarvam Saaras v4', 'Whisper large-v3', 'Qwen3 on SIE', 'bge-m3', 'Qwen3-Reranker', 'Qwen3Guard', 'Postgres', 'Neo4j']
+// Grouped by what each part does. Models read and match; plain code decides.
+const STACK: { role: string; items: string[] }[] = [
+  {
+    role: 'Reads and matches',
+    items: ['Sarvam Saaras v4', 'Whisper large-v3 turbo', 'LightOnOCR', 'Docling', 'Qwen3 on SIE', 'bge-m3', 'Qwen3-Reranker'],
+  },
+  { role: 'Decides', items: ['Hinglish number parser', 'Price engine', 'Credit and stock rules'] },
+  { role: 'Talks to shops', items: ['WhatsApp Cloud API', 'Twilio sandbox', 'Commitment checker', 'Qwen3Guard'] },
+  { role: 'Stores', items: ['Postgres', 'Hash-chained audit log', 'Neo4j (optional)'] },
+]
+
+const FAQ: { q: string; a: ReactNode }[] = [
+  {
+    q: 'What happens when it’s unsure?',
+    a: (
+      <>
+        It asks the shop. A line below the calibrated confidence line becomes a question with the likely packs as buttons. If the two voice
+        transcripts disagree on a product or number, it quotes what it heard and asks. Nothing unsure is guessed into an order.
+      </>
+    ),
+  },
+  {
+    q: 'Who can book an order?',
+    a: (
+      <>
+        Only the owner. The shop first confirms the read-back, then the order waits for the owner’s Approve. Credit is checked again inside
+        that approval, and the invoice is issued in the same step. Numbers the desk does not know get enquiry-only replies.
+      </>
+    ),
+  },
+  {
+    q: 'What was actually tested?',
+    a: (
+      <>
+        A frozen synthetic test split of single text messages, scored at draft stage: 73 orders, 186 product mentions, 29 price asks and 60
+        outgoing replies. Voice, photos, PDFs, edits and clarification were replayed offline in 32 scripted conversations with scripted voice
+        and OCR readings, which checks the workflow, not transcription. No case comes from a real shop.{' '}
+        <a href="#results" className="ld-link">
+          See the results
+        </a>
+      </>
+    ),
+  },
+]
 
 export default function Landing() {
   const root = useRef<HTMLDivElement>(null)
+  const [scrollTrigger, setScrollTrigger] = useState<ScrollTriggerClass | null>(null)
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const lenis = new Lenis({ duration: 1.1, smoothWheel: true })
-    lenis.on('scroll', ScrollTrigger.update)
-    const raf = (time: number) => lenis.raf(time * 1000)
-    gsap.ticker.add(raf)
-    gsap.ticker.lagSmoothing(0)
+    // Scroll machinery loads after the hero paints: ScrollTrigger for the step rail, and
+    // Lenis smoothing only when motion is allowed.
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let disposed = false
+    let teardown: (() => void) | undefined
+    const cancel = afterFirstPaint(async () => {
+      const ST = await loadScrollTrigger()
+      if (disposed) return
+      setScrollTrigger(() => ST)
+      if (reduce) return
+      const { default: Lenis } = await import('lenis')
+      if (disposed) return
+      const lenis = new Lenis({ duration: 1.1, smoothWheel: true })
+      lenis.on('scroll', ST.update)
+      const raf = (time: number) => lenis.raf(time * 1000)
+      gsap.ticker.add(raf)
+      gsap.ticker.lagSmoothing(0)
+      teardown = () => {
+        gsap.ticker.remove(raf)
+        lenis.destroy()
+      }
+    })
     return () => {
-      gsap.ticker.remove(raf)
-      lenis.destroy()
+      disposed = true
+      cancel()
+      teardown?.()
     }
   }, [])
 
@@ -64,7 +133,7 @@ export default function Landing() {
       // The one load moment: headline resolves from blur, then the diagram panel rises.
       const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
       tl.from('.hero-title .hl', { opacity: 0, y: 18, filter: 'blur(10px)', duration: 1.1, stagger: 0.08 })
-        .from('.hero-sub, .hero-ctas, .hero-note', { opacity: 0, y: 10, duration: 0.8, stagger: 0.06 }, '-=0.8')
+        .from('.hero-sub, .hero-ctas, .hero-cases, .proof', { opacity: 0, y: 10, duration: 0.8, stagger: 0.06 }, '-=0.8')
         .from('.hero-stage', { opacity: 0, y: 40, scale: 0.98, duration: 1.2 }, '-=0.7')
     },
     { scope: root },
@@ -112,32 +181,78 @@ export default function Landing() {
                   See how it decides
                 </a>
               </div>
+              <nav className="hero-cases" aria-label="Open the demo at a case">
+                <span>Or start from a case:</span>
+                <ul>
+                  {CASES.map((c) => (
+                    <li key={c.scenario}>
+                      <Link to={`/demo?scenario=${c.scenario}`}>
+                        {c.label}
+                        <ArrowRight aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
             </div>
+          </div>
+
+          <div className="proof" role="group" aria-label="Held-out test results">
+            <dl className="proof-figs">
+              <div>
+                <dt>Right action on 73 held-out order messages</dt>
+                <dd className="num">95.9%</dd>
+              </div>
+              <div className="is-miss">
+                <dt>Accept or part-fill drafts that should have asked</dt>
+                <dd className="num">2 of 38</dd>
+              </div>
+              <div>
+                <dt>Price asks answered below the floor</dt>
+                <dd className="num">0 of 29</dd>
+              </div>
+            </dl>
+            <p className="proof-note">
+              Held-out synthetic test, scored at draft stage before the shop and owner confirm.{' '}
+              <a href="#results" className="ld-link">
+                Results and misses
+              </a>
+            </p>
           </div>
 
           <div className="hero-stage">
             <HeroDiagram />
-            <p className="hero-note">Synthetic example from the demo distributor. Click a message to replay it.</p>
           </div>
         </section>
 
-        <div className="stack-strip" aria-label="What it runs on">
-          <span className="stack-label">Runs on</span>
-          <ul>
-            {STACK.map((s) => (
-              <li key={s}>{s}</li>
+        <div className="stack-strip" aria-labelledby="stack-title">
+          <h2 className="stack-label" id="stack-title">
+            Runs on
+          </h2>
+          <div className="stack-groups">
+            {STACK.map((g) => (
+              <div key={g.role} className="stack-group">
+                <h3>{g.role}</h3>
+                <ul>
+                  {g.items.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
 
         <Inputs />
-        <Pipeline />
+        <Pipeline scrollTrigger={scrollTrigger} />
         <Results />
         <Haggle />
+        <StoppedReply />
+        <AfterTap />
 
         <section className="ld-section" id="rules" aria-labelledby="rules-title">
           <div className="ld-head">
-            <h2 id="rules-title">Four rules it never breaks.</h2>
+            <h2 id="rules-title">How the desk is designed to decide.</h2>
             <p>Each one is a written architecture decision in the repository, with the trade-off it accepts.</p>
           </div>
           <div className="rules">
@@ -149,6 +264,21 @@ export default function Landing() {
                   Read the decision <ArrowUpRight aria-hidden />
                 </span>
               </a>
+            ))}
+          </div>
+        </section>
+
+        <section className="ld-section" id="faq" aria-labelledby="faq-title">
+          <div className="ld-head">
+            <h2 id="faq-title">Three questions worth asking first.</h2>
+            <p>Short answers, each grounded in the repository’s docs and evaluation.</p>
+          </div>
+          <div className="faq">
+            {FAQ.map((f) => (
+              <details key={f.q} className="faq-item">
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
             ))}
           </div>
         </section>
@@ -175,10 +305,14 @@ export default function Landing() {
       <footer className="ld-foot">
         <div className="ld-foot-in">
           <Wordmark />
-          <p>
-            Built for Infer-a-Thon by Superlinked and Geek Room, Track 1: Agentic businesses in India. थोक (thok) means wholesale. Demo data is
-            synthetic.
-          </p>
+          <div className="ld-foot-text">
+            <p>
+              Built for Infer-a-Thon (Superlinked × Geek Room), Track 1: Agentic Businesses in India, by Aditya Arnav, Pallab Das and Sriram.
+            </p>
+            <p>
+              <span lang="hi">थोक</span> (thok) means wholesale. Demo data is synthetic.
+            </p>
+          </div>
           <nav aria-label="Footer">
             <a href={REPO}>GitHub</a>
             <a href="/api/docs">API docs</a>

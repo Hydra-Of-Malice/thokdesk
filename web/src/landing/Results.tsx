@@ -1,5 +1,8 @@
 const REPO = 'https://github.com/Hydra-Of-Malice/thokdesk'
 
+const SIE = 'With SIE retrieval'
+const BASE = 'Fuzzy and phonetic only'
+
 // Every figure comes from eval/runs/default-test.md and no_sie-test.md (held-out test split).
 const ROWS: { label: string; sie: string; base: string; strong?: boolean }[] = [
   { label: 'Order messages with the right action', sie: '95.9%', base: '94.5%', strong: true },
@@ -17,27 +20,31 @@ export function Results() {
       <div className="ld-head">
         <h2 id="results-title">Measured, misses included.</h2>
         <p>
-          A frozen, labelled test split: 73 order messages, 186 product mentions, 29 price asks and 60 outgoing replies. All tuning happened on a
-          separate dev split; the test split has now been scored twice. Scores are draft decisions, before the shop and owner confirm. The misses are listed with the wins.
+          A frozen, labelled, synthetic test split: 73 order messages, 186 product mentions, 29 price asks and 60 outgoing replies. All tuning
+          happened on a separate dev split; the test split has now been scored twice. Scores are draft decisions, before the shop and owner
+          confirm. The misses are listed with the wins.
         </p>
       </div>
 
       <div className="rs-grid">
         <div className="rs-table-wrap">
           <table className="rs-table">
+            <caption className="sr-only">Held-out test split, with and without SIE retrieval and reranking</caption>
             <thead>
               <tr>
                 <th scope="col">Held-out test split</th>
-                <th scope="col">With SIE retrieval and reranking</th>
-                <th scope="col">No SIE retrieval or reranking</th>
+                <th scope="col">{SIE} and reranking</th>
+                <th scope="col">{BASE}</th>
               </tr>
             </thead>
             <tbody>
               {ROWS.map((r) => (
                 <tr key={r.label}>
                   <th scope="row">{r.label}</th>
-                  <td className={r.strong ? 'is-strong' : undefined}>{r.sie}</td>
-                  <td>{r.base}</td>
+                  <td className={r.strong ? 'is-strong' : undefined} data-arm={SIE}>
+                    {r.sie}
+                  </td>
+                  <td data-arm={BASE}>{r.base}</td>
                 </tr>
               ))}
             </tbody>
@@ -59,13 +66,30 @@ export function Results() {
               <strong>One abusive English message</strong> got past both the checker and the guard model.
             </li>
             <li>
-              <strong>Not scored yet:</strong> voice notes, photos, PDFs, edits and multi-turn clarification. They are tested end to end, not measured.
+              <strong>Not scored on this split:</strong> voice notes, photos, PDFs, edits and multi-turn clarification. They are covered by the
+              scripted replay below, not measured for accuracy.
             </li>
           </ul>
           <a href={`${REPO}/blob/main/eval/runs/default-test.md`} className="ld-link">
             Read the full run
           </a>
         </aside>
+      </div>
+
+      <div className="rs-replay">
+        <p className="rs-replay-figs">
+          <strong className="num">32/32</strong> conversations
+          <span aria-hidden> · </span>
+          <strong className="num">120/120</strong> labelled steps
+        </p>
+        <p>
+          Offline replay of voice, chit, PDF, clarification, owner edit, rejection, credit-hold and stale-button conversations. Voice and OCR
+          use <strong>scripted readings</strong>, so this checks order states, signed buttons, replies and invoices, not transcription or OCR
+          accuracy.{' '}
+          <a href={`${REPO}/blob/main/eval/runs/scenarios-fake.md`} className="ld-link">
+            Scenario report
+          </a>
+        </p>
       </div>
     </section>
   )
