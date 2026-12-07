@@ -69,7 +69,7 @@
   border-radius: 50%;
   background: var(--rule-strong);
 }
-.gauge.is-patti .gauge-label::before { background: var(--accent-bright); }
+.gauge.is-patti .gauge-label::before { background: var(--carbon); }
 .gauge.is-haldi .gauge-label::before { background: var(--haldi); }
 .gauge.is-khata .gauge-label::before { background: var(--khata); }
 .gauge-value {

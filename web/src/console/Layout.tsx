@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   ArrowUpRight,
@@ -14,6 +14,7 @@ import {
   Sparkles,
   Store,
   Truck,
+  WifiOff,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -22,6 +23,8 @@ import { LiveProvider, useLive } from '../lib/live'
 import { useKillSwitch, useMeta, useQueue } from '../lib/queries'
 import { Button, Loading, useToast } from '../components/ui'
 import { Wordmark } from '../components/Wordmark'
+import { ReadyToasts } from './ReadyToasts'
+import { distributorName, isSynthetic, useMediaQuery, useStoredFlag } from './data'
 import { SignIn } from './SignIn'
 import './console.css'
 
@@ -58,6 +61,7 @@ const NAV: { key: string; title: string; items: NavItem[] }[] = [
 ]
 
 const SETTINGS: NavItem = { to: '/console/settings', label: 'Settings', icon: Settings2 }
+const HINT_KEY = 'thokdesk.console.first-run-hint'
 
 function RailLink({ item, waiting }: { item: NavItem; waiting: number }) {
   const { to, label, icon: Icon, end, badge } = item
@@ -87,10 +91,41 @@ export function ConsoleLayout() {
   if (meta.error instanceof ApiError && meta.error.status === 401) {
     return <SignIn onDone={() => meta.refetch()} />
   }
+  if (meta.error && !meta.data) {
+    return <Unreachable error={meta.error} busy={meta.isFetching} retry={() => meta.refetch()} />
+  }
   return (
     <LiveProvider enabled={!meta.error}>
       <Shell />
     </LiveProvider>
+  )
+}
+
+/** The server did not answer: say so, instead of opening an empty desk. */
+function Unreachable({ error, busy, retry }: { error: unknown; busy: boolean; retry: () => void }) {
+  const detail = error instanceof ApiError ? `The server answered ${error.status}: ${error.message}` : 'The server did not answer.'
+  return (
+    <div className="console-down">
+      <div className="console-down-card" role="alert">
+        <Wordmark />
+        <span className="console-down-icon" aria-hidden>
+          <WifiOff />
+        </span>
+        <h1>Cannot reach the order desk</h1>
+        <p>
+          {detail} Orders and replies keep running on the server; this screen just cannot see them yet. A hosted demo can
+          take a minute to wake up.
+        </p>
+        <div className="console-down-actions">
+          <Button variant="primary" onClick={retry} busy={busy}>
+            Try again
+          </Button>
+          <Link to="/" className="btn btn-ghost btn-md">
+            Back to the home page
+          </Link>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -100,12 +135,35 @@ function Shell() {
   const live = useLive()
   const kill = useKillSwitch()
   const toast = useToast()
-  const [open, setOpen] = useState(false)
   const location = useLocation()
-  useEffect(() => setOpen(false), [location.pathname])
+  const narrow = useMediaQuery('(max-width: 900px)')
+  // The rail opens for the page it was opened on, so any navigation closes it.
+  const [openAt, setOpenAt] = useState<string | null>(null)
+  const open = narrow && openAt === location.pathname
+  const menuRef = useRef<HTMLButtonElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const wasOpen = useRef(false)
+  const [hintGone, dismissHint] = useStoredFlag(HINT_KEY)
+
+  useEffect(() => {
+    if (open) closeRef.current?.focus()
+    else if (wasOpen.current && narrow) menuRef.current?.focus()
+    wasOpen.current = open
+  }, [open, narrow])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenAt(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   const waiting = queue.data?.total ?? 0
   const killed = meta.data?.kill_switch ?? false
+  const synthetic = isSynthetic(meta.data)
+  const name = distributorName(meta.data)
 
   async function toggleKill() {
     const next = !killed
@@ -119,12 +177,18 @@ function Shell() {
 
   return (
     <div className={clsx('console', killed && 'is-killed')}>
-      <aside className={clsx('rail', open && 'is-open')}>
+      <aside
+        id="console-rail"
+        className={clsx('rail', open && 'is-open')}
+        inert={narrow && !open}
+        aria-label="Console menu"
+        {...(narrow && open ? { role: 'dialog', 'aria-modal': true } : {})}
+      >
         <div className="rail-top">
           <Link to="/" className="rail-brand" aria-label="ThokDesk home">
             <Wordmark />
           </Link>
-          <button className="rail-close" onClick={() => setOpen(false)} aria-label="Close menu">
+          <button ref={closeRef} className="rail-close" onClick={() => setOpenAt(null)} aria-label="Close menu">
             <X />
           </button>
         </div>
@@ -153,16 +217,31 @@ function Shell() {
           </div>
         </div>
       </aside>
-      {open && <div className="rail-scrim" onClick={() => setOpen(false)} aria-hidden />}
+      {open && <div className="rail-scrim" onClick={() => setOpenAt(null)} aria-hidden />}
 
       <div className="console-main">
         <header className="topbar">
-          <button className="topbar-menu" onClick={() => setOpen(true)} aria-label="Open menu">
+          <button
+            ref={menuRef}
+            className="topbar-menu"
+            onClick={() => setOpenAt(location.pathname)}
+            aria-label="Open menu"
+            aria-expanded={open}
+            aria-controls="console-rail"
+          >
             <Menu />
           </button>
           <div className="topbar-who">
-            <strong>{meta.data?.distributor.replace(/\s*\(synthetic demo\)/i, '') ?? 'ThokDesk'}</strong>
-            <span>
+            <strong>{name}</strong>
+            {synthetic && (
+              <span className="synthetic-pill" title="Every shop, order and rupee in this console is made up for the demo.">
+                <span className="synthetic-long">Synthetic demo data</span>
+                <span className="synthetic-short" aria-hidden>
+                  Synthetic data
+                </span>
+              </span>
+            )}
+            <span className="topbar-date">
               {meta.data
                 ? new Date(meta.data.business_date).toLocaleDateString('en-IN', {
                     weekday: 'short',
@@ -185,12 +264,25 @@ function Shell() {
             The kill switch is on. Shops get no replies until you resume them.
           </div>
         )}
+        {!hintGone && (
+          <div className="first-run" role="note">
+            <p>
+              First time here?{synthetic ? ' The shops, orders and money below are synthetic demo data.' : ''} Send an order
+              as a shop from the <Link to="/demo">live demo</Link>, confirm the read-back, and it lands in Approvals for your
+              tap.
+            </p>
+            <button type="button" className="first-run-close" onClick={dismissHint} aria-label="Dismiss this tip">
+              <X aria-hidden />
+            </button>
+          </div>
+        )}
         <main className="console-page">
           <Suspense fallback={<Loading />}>
             <Outlet />
           </Suspense>
         </main>
       </div>
+      <ReadyToasts />
     </div>
   )
 }
