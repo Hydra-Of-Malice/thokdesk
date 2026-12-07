@@ -10,7 +10,12 @@ from typing import Any
 
 import pytest
 
-from thokdesk.channels.whatsapp import delivery_failures, parse_webhook, verify_signature
+from thokdesk.channels.whatsapp import (
+    delivery_failures,
+    delivery_status_counts,
+    parse_webhook,
+    verify_signature,
+)
 from thokdesk.domain.enums import InputKind
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -129,3 +134,24 @@ def test_garbage_is_tolerated() -> None:
         parse_webhook({"entry": [{"changes": [{"value": {"messages": [{"type": "text"}]}}]}]}) == []
     )
     assert parse_webhook({"entry": [{"changes": [{"field": "account_update", "value": {}}]}]}) == []
+
+
+class TestOtherNumbersOnTheWaba:
+    """A WABA subscription delivers events for every number on the account; only ours count."""
+
+    ours = "106540352242922"  # the phone_number_id in the fixtures
+
+    def test_messages_for_the_configured_number_are_kept(self) -> None:
+        assert parse_webhook(load("text.json"), self.ours)
+
+    def test_messages_for_another_number_are_dropped(self) -> None:
+        assert parse_webhook(load("text.json"), "999999999999999") == []
+
+    def test_no_configured_number_keeps_everything(self) -> None:
+        assert parse_webhook(load("text.json"), "") == parse_webhook(load("text.json"))
+
+    def test_statuses_for_another_number_are_dropped(self) -> None:
+        payload = load("statuses.json")
+        assert delivery_failures(payload, self.ours) == delivery_failures(payload)
+        assert delivery_failures(payload, "999999999999999") == []
+        assert delivery_status_counts(payload, "999999999999999") == {}

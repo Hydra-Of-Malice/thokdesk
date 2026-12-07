@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     thokdesk_provider_mode: Literal["fake", "live"] = "fake"
     thokdesk_data_dir: str = "data/seed"
     thokdesk_kill_switch: bool = False
+    # The WhatsApp number is shared with another inbox (a CRM subscribed to the same WABA):
+    # stay silent for senders who are not the owner or a registered customer, and do not mark
+    # their messages read, so the other system keeps handling them.
+    thokdesk_shared_number: bool = False
 
     # SIE (Superlinked Inference Engine)
     sie_api_key: str = ""

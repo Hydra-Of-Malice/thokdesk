@@ -211,6 +211,10 @@ class Runtime:
         """Expire stale orders on a cadence, download WhatsApp media, then run the pipeline."""
         self.sweep()
         message, media = job.message, job.media_bytes
+        if message.channel == "whatsapp" and not self.pipeline.handles_sender(message.sender_id):
+            # Shared number: leave the message unread and unanswered for the other inbox.
+            self.pipeline.handle(message, None, already_claimed=job.already_claimed)
+            return
         if message.channel == "whatsapp" and self.whatsapp is not None:
             try:
                 self.whatsapp.mark_read(message.message_id, typing=True)

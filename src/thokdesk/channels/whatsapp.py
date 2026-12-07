@@ -85,7 +85,25 @@ def verify_signature(body: bytes, signature_header: str, app_secret: str) -> boo
     )
 
 
-def parse_webhook(payload: dict[str, Any]) -> list[InboundMessage]:
+def _values(payload: dict[str, Any], phone_number_id: str = "") -> Iterator[dict[str, Any]]:
+    """Yield each ``messages`` change value, skipping those for another number on the WABA.
+
+    A WABA subscription delivers events for every phone number on the account; when
+    ``phone_number_id`` is set, changes whose ``metadata.phone_number_id`` names a different
+    number are dropped so ThokDesk never answers on, or about, a number it does not own.
+    """
+    for entry in payload.get("entry") or []:
+        for change in entry.get("changes") or []:
+            if change.get("field", "messages") != "messages":
+                continue
+            value = change.get("value") or {}
+            target = str((value.get("metadata") or {}).get("phone_number_id") or "")
+            if phone_number_id and target and target != phone_number_id:
+                continue
+            yield value
+
+
+def parse_webhook(payload: dict[str, Any], phone_number_id: str = "") -> list[InboundMessage]:
     """Extract inbound messages from a webhook body; status callbacks are ignored.
 
     Handles text, audio/voice, image, document (PDF; image documents count as images),
@@ -95,38 +113,33 @@ def parse_webhook(payload: dict[str, Any]) -> list[InboundMessage]:
     text so the pipeline can say so politely. Reactions and system notices are dropped.
     """
     messages: list[InboundMessage] = []
-    for entry in payload.get("entry") or []:
-        for change in entry.get("changes") or []:
-            if change.get("field", "messages") != "messages":
-                continue
-            value = change.get("value") or {}
-            names = _contact_names(value.get("contacts") or [])
-            for raw in value.get("messages") or []:
-                parsed = _parse_message(raw, names)
-                if parsed is not None:
-                    messages.append(parsed)
+    for value in _values(payload, phone_number_id):
+        names = _contact_names(value.get("contacts") or [])
+        for raw in value.get("messages") or []:
+            parsed = _parse_message(raw, names)
+            if parsed is not None:
+                messages.append(parsed)
     return messages
 
 
-def _statuses(payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    for entry in payload.get("entry") or []:
-        for change in entry.get("changes") or []:
-            yield from (change.get("value") or {}).get("statuses") or []
+def _statuses(payload: dict[str, Any], phone_number_id: str = "") -> Iterator[dict[str, Any]]:
+    for value in _values(payload, phone_number_id):
+        yield from value.get("statuses") or []
 
 
-def delivery_status_counts(payload: dict[str, Any]) -> Counter[str]:
+def delivery_status_counts(payload: dict[str, Any], phone_number_id: str = "") -> Counter[str]:
     """Count the sent, delivered and read callbacks in a webhook batch."""
     return Counter(
         status["status"]
-        for status in _statuses(payload)
+        for status in _statuses(payload, phone_number_id)
         if status.get("status") in COUNTED_DELIVERY_STATUSES
     )
 
 
-def delivery_failures(payload: dict[str, Any]) -> list[DeliveryFailure]:
+def delivery_failures(payload: dict[str, Any], phone_number_id: str = "") -> list[DeliveryFailure]:
     """Return one failure per failed delivery status, with Meta's diagnostic text when supplied."""
     failures: list[DeliveryFailure] = []
-    for status in _statuses(payload):
+    for status in _statuses(payload, phone_number_id):
         if status.get("status") != "failed":
             continue
         error = (status.get("errors") or [{}])[0]
