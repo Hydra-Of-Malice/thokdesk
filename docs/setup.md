@@ -40,7 +40,7 @@ SIE Serverless models can take a few minutes to start cold (LightOnOCR took abou
    ```
 
    Keys are `customer_id` values from `data/seed/customers.json`; values are country code plus number, digits only. Every number must also be on the test number's recipient list (step 2), or Meta answers with error 131030. A number that is not mapped is treated as an unknown sender and only gets the enquiry reply.
-8. Set `OWNER_DASHBOARD_TOKEN` to a long random string. The `/owner` dashboard and `/chat` ask for it as the HTTP Basic password (any user name). A server that talks to WhatsApp or paid models refuses to open those pages until it is set.
+8. Set `OWNER_DASHBOARD_TOKEN` to a long random string. The `/owner` dashboard and `/chat` ask for it as the HTTP Basic password (any user name). A server that talks to WhatsApp or paid models refuses to open those pages until it is set. For a public demo on synthetic data, set `OWNER_LOGIN=false` instead: every owner page, the web chat and the owner API open with no password, so anyone can approve orders and use model calls.
 
 ### Owner approval notification template
 

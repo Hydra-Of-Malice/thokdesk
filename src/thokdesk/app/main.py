@@ -148,7 +148,11 @@ async def _sweep_forever(runtime: Runtime) -> None:
 
 
 def _warn_if_exposed(settings: Settings) -> None:
-    if is_exposed(settings) and not dashboard_token(settings):
+    if not settings.owner_login:
+        log.warning(
+            "OWNER_LOGIN is false: the owner dashboard, web chat and owner API are open to anyone."
+        )
+    elif is_exposed(settings) and not dashboard_token(settings):
         log.warning(
             "OWNER_DASHBOARD_TOKEN is not set: the owner dashboard and web chat answer "
             "503 until it is."
