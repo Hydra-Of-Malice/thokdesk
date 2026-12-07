@@ -14,6 +14,7 @@ from thokdesk.domain import (
     Clarification,
     Language,
     LineStatus,
+    MatchResult,
     MatchStatus,
     OrderLine,
     ReasonCode,
@@ -22,6 +23,7 @@ from thokdesk.domain import (
 )
 from thokdesk.rules import clarify, explain
 from thokdesk.rules.context import DecisionContext
+from thokdesk.rules.packs import pack_choices
 from thokdesk.rules.policy import RulesPolicy
 from thokdesk.rules.quantities import (
     QUANTITY_CODES,
@@ -36,6 +38,7 @@ R = ReasonCode
 # Line codes derived here; dropped and recomputed on every run so re-deciding is stable.
 LINE_RULE_CODES = QUANTITY_CODES | {
     R.AMBIGUOUS_MATCH,
+    R.PACK_SIZE_AMBIGUOUS,
     R.NO_MATCH,
     R.OUT_OF_STOCK,
     R.PART_FILLED,
@@ -83,6 +86,9 @@ def decide_line(line: OrderLine, env: LineEnv, remaining: dict[str, int]) -> Lin
             "status": LineStatus.PENDING,
         }
     )
+    cleaned, pack_question = _pack_gate(cleaned, env, remaining)
+    if pack_question is not None:
+        return _ask(cleaned, R.PACK_SIZE_AMBIGUOUS, pack_question, "asking which pack or variant")
     unmatched = _match_gate(cleaned, env)
     if unmatched is not None:
         return unmatched
@@ -99,6 +105,40 @@ def decide_line(line: OrderLine, env: LineEnv, remaining: dict[str, int]) -> Lin
 def dedupe(codes: list[ReasonCode]) -> list[ReasonCode]:
     """Drop repeated codes, keeping first-seen order."""
     return list(dict.fromkeys(codes))
+
+
+def _pack_gate(
+    line: OrderLine, env: LineEnv, available: dict[str, int]
+) -> tuple[OrderLine, Clarification | None]:
+    match = line.match or MatchResult(status=MatchStatus.NO_MATCH)
+    # These results carry an explicit SKU from a shop code, a choice button or an owner edit.
+    if {R.MATCHED_BUYER_CODE, R.CUSTOMER_CONFIRMED, R.OWNER_EDITED}.intersection(
+        match.reason_codes
+    ):
+        return line, None
+    packs = pack_choices(line.draft, env.skus.values(), available, env.ctx.history)
+    if not packs:
+        return line, None
+    if len(packs) == 1:
+        sku_id = packs[0].sku_id
+        selected = match.model_copy(
+            update={
+                "sku_id": sku_id,
+                "status": MatchStatus.MATCHED,
+                "confidence": next((c.score for c in match.candidates if c.sku_id == sku_id), 0.0),
+                "reason_codes": [R.MATCHED_FROM_HISTORY],
+            }
+        )
+        codes = [c for c in line.reason_codes if c is not R.MATCHED_HIGH_CONFIDENCE]
+        return line.model_copy(
+            update={
+                "sku_id": sku_id,
+                "match": selected,
+                "reason_codes": dedupe([*codes, R.MATCHED_FROM_HISTORY]),
+            }
+        ), None
+    question = clarify.pack_question(line, packs, env.policy)
+    return line.model_copy(update={"sku_id": None, "qty_pieces": None}), question
 
 
 def _match_gate(line: OrderLine, env: LineEnv) -> LineOutcome | None:
