@@ -40,7 +40,7 @@ An offline backend (`THOKDESK_PROVIDER_MODE=fake`, no WhatsApp) needs no passwor
 npm run build
 ```
 
-Render builds and serves it as the `thokdesk-web` static site in the repository's `render.yaml`, at https://thokdesk.pallabdas.me. Its rewrite rules send the backend paths to the API service, so the browser sees one origin and no CORS setup is needed. To serve the frontend from another origin instead, build with `VITE_API_BASE=https://your-backend` and add that origin to `CORS_ALLOW_ORIGINS` on the server.
+Render builds and serves it as the `thokdesk-web` static site in the repository's `render.yaml`, at https://thokdesk.pallabdas.me. Its rewrite rules send the backend paths to the API service, so the browser sees one origin. The one exception is the live event stream: the rewrite would buffer it to the end, so the build sets `VITE_EVENTS_BASE` to the API service and the API lists the site's origins in `CORS_ALLOW_ORIGINS`. To serve the frontend from another origin instead, build with `VITE_API_BASE=https://your-backend` and add that origin to `CORS_ALLOW_ORIGINS` on the server.
 
 ## Stack
 
