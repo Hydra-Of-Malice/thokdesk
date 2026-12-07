@@ -88,6 +88,9 @@ The worker runs the pipeline and sends any replies after the webhook returns.
 | GET | `/api/v1/payment-claims` | owner | shop claims with message text and review status |
 | POST | `/api/v1/payment-claims/{id}/confirm` | owner | confirm a pending claim and post the verified receipt |
 | POST | `/api/v1/payment-claims/{id}/reject` | owner | reject a pending claim, optionally with a note |
+| GET | `/api/v1/followups/payment-reminders` | owner | overdue shops with tier, ledger figures, the exact reminder text (or call note), skip reasons and why; open call tasks |
+| POST | `/api/v1/followups/payment-reminders/send` | owner | JSON `{customer_ids: [...]}` or `{all: true}`; gated reminders, owner call tasks past 30 days, blocked attempts audited |
+| GET | `/api/v1/followups/payment-reminders/history?customer_id=&limit=` | owner | audited follow-ups (sent, blocked, call task), newest first |
 | GET | `/api/v1/insights/together/{sku_id}` | owner | other SKUs bought by the same shops, ranked by lift |
 | GET | `/api/v1/insights/recommendations/{customer_id}` | owner | untried SKUs bought by comparable shops, with a reason |
 | GET | `/api/v1/insights/dormant?days=` | owner | previous buyers dormant at least this many days (default 30), with usual items |
@@ -187,6 +190,7 @@ Quantity, unit and per-line reading answers mark the line `CUSTOMER_CONFIRMED`, 
 | `routes_api.py`, `routes_ledger.py` | owner JSON API |
 | `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | HTTP routes |
 | `routes_insights.py` | owner JSON API for sales insights and graph resync |
+| `followups.py`, `routes_followups.py` | payment follow-ups: plan from the ledger, gate, send, audit; optional daily run from the sweep (`thokdesk/followups`) |
 | `views.py`, `web.py`, `security.py` | dashboard view models, templates, auth and signed form tokens |
 | `demo.py` | the scripted offline conversation behind `thokdesk demo` |
 | `templates/`, `static/` | Jinja2 pages, one stylesheet, the web-chat script |

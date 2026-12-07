@@ -82,6 +82,11 @@ class Settings(BaseSettings):
     neo4j_password: str = ""
     neo4j_database: str = ""
 
+    # Payment follow-ups for overdue udhaar (thokdesk.followups)
+    payment_reminder_cooldown_days: int = 3  # at most one follow-up per shop in this many days
+    payment_reminder_upi_id: str = ""  # adds a "pay by UPI" line to reminders when set
+    payment_reminders_auto: bool = False  # True: the background sweep follows up once a day
+
     # Matching thresholds (overridden by the fitted calibrator's chosen threshold)
     match_accept_threshold: float = 0.80
     match_ambiguity_margin: float = 0.10

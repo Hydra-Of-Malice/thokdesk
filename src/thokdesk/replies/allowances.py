@@ -4,7 +4,8 @@ The commitment checker always allows the figures of the order it is given (line 
 unit prices, line totals, subtotal) and of every *verified* offer. Everything else a reply may
 legitimately mention is listed in an ``Allowances`` built from the same inputs the renderer used:
 
-* ledger amounts (the overdue amount named in a credit-hold notice), the MOV threshold;
+* ledger amounts (the overdue amount named in a credit-hold notice or a payment reminder), the
+  MOV threshold;
 * the buyer's own words quoted back in a clarification ("Aapne 'do peti' kaha ya 'das peti'?");
 * SKUs offered as clarification options;
 * the slab (reference) price a negotiation reply anchors on;
@@ -16,6 +17,7 @@ legitimately mention is listed in an ``Allowances`` built from the same inputs t
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -113,6 +115,24 @@ class Allowances:
             approvals=frozenset({CONFIRMATION}),
         )
         return cls.for_decision(decision, ledger=ledger).merged(owner_only)
+
+    @classmethod
+    def for_payment_reminder(
+        cls,
+        ledger: LedgerSummary,
+        *,
+        numbers: Iterable[int] = (),
+        phrases: Iterable[str] = (),
+    ) -> Allowances:
+        """Allowances for a payment reminder: the ledger's overdue and outstanding amounts (as
+        for a credit-hold notice), the plain numbers it states (days overdue, the due date's
+        day) and the shop's own names and the owner's UPI id. No promise category is approved:
+        a reminder never offers credit, a discount or a new due date."""
+        return cls(
+            amounts_paise=frozenset({ledger.overdue_paise, ledger.outstanding_paise}),
+            numbers=frozenset(Decimal(n) for n in numbers),
+            phrases=tuple(p for p in phrases if p.strip()),
+        )
 
     @classmethod
     def for_negotiation(cls, outcome: NegotiationOutcome) -> Allowances:
