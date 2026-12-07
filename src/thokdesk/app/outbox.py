@@ -6,6 +6,7 @@ import logging
 import threading
 from datetime import datetime, timedelta
 
+from thokdesk.channels.twilio_client import TwilioClient
 from thokdesk.channels.webchat import WebChatChannel
 from thokdesk.channels.whatsapp import (
     ERR_OUTSIDE_WINDOW,
@@ -28,7 +29,7 @@ class Outbox:
     def __init__(
         self,
         webchat: WebChatChannel,
-        whatsapp: WhatsAppClient | None,
+        whatsapp: WhatsAppClient | TwilioClient | None,
         *,
         settings: Settings,
         store: Store,
@@ -45,13 +46,18 @@ class Outbox:
         """True if a WhatsApp client is configured."""
         return self.whatsapp is not None
 
-    def _template_enabled(self, recipient: str) -> bool:
-        return bool(
-            recipient
+    def _template_client(self, recipient: str) -> WhatsAppClient | None:
+        client = self.whatsapp
+        if (
+            self._settings.whatsapp_provider == "meta"
+            and isinstance(client, WhatsAppClient)
+            and recipient
             and recipient == self._settings.owner_wa_id
             and self._settings.whatsapp_owner_template
             and self._settings.whatsapp_owner_template_lang
-        )
+        ):
+            return client
+        return None
 
     def send(
         self, message: OutboundMessage, channel: str, *, now: datetime, owner: bool = False
@@ -64,10 +70,10 @@ class Outbox:
                     and message.kind == "owner_card"
                     and message.order_id is not None
                     and message.order_version is not None
-                    and self._template_enabled(message.to)
+                    and (client := self._template_client(message.to)) is not None
                 ):
                     return self._send_owner_card(
-                        self.whatsapp, message, message.order_id, message.order_version, now
+                        client, message, message.order_id, message.order_version, now
                     )
                 return self.whatsapp.send(message)
             log.warning("WhatsApp is not configured; delivering to the web chat instead")
@@ -98,12 +104,8 @@ class Outbox:
 
     def recover_owner_delivery(self, failure: DeliveryFailure) -> None:
         """Use the template after an asynchronous 131047 for a still-current owner card."""
-        client = self.whatsapp
-        if (
-            client is None
-            or failure.code != ERR_OUTSIDE_WINDOW
-            or not self._template_enabled(failure.recipient_id)
-        ):
+        client = self._template_client(failure.recipient_id)
+        if client is None or failure.code != ERR_OUTSIDE_WINDOW:
             return
         with self._owner_delivery_lock:
             delivery = self._store.take_owner_approval_delivery(failure.message_id)

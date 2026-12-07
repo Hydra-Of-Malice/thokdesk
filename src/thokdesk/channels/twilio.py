@@ -77,7 +77,7 @@ def delivery_failure(params: Mapping[str, str]) -> DeliveryFailure | None:
         message_id=params.get("MessageSid") or params.get("SmsSid", ""),
         recipient_id=sender_id(params.get("To", "")),
         code=_int_or_zero(params.get("ErrorCode", "")) or None,
-        title=params.get("ErrorMessage", ""),
+        title=params.get("ErrorMessage") or status,
     )
 
 

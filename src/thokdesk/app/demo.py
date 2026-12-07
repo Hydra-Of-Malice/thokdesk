@@ -37,6 +37,7 @@ def demo_settings() -> Settings:
         database_url="sqlite:///:memory:",
         neo4j_uri="",
         thokdesk_kill_switch=False,
+        whatsapp_provider="meta",
         whatsapp_access_token="",
         whatsapp_phone_number_id="",
         owner_wa_id="",

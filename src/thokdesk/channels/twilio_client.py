@@ -59,6 +59,7 @@ class TwilioClient:
         *,
         store: Store,
         option_ttl: timedelta,
+        http: httpx.Client | None = None,
     ) -> TwilioClient:
         """Build the Twilio client using the selected sandbox credentials."""
         return cls(
@@ -68,6 +69,7 @@ class TwilioClient:
             status_callback_url=settings.twilio_status_callback_url,
             store=store,
             option_ttl=option_ttl,
+            http=http,
         )
 
     def send(self, message: OutboundMessage) -> str:
