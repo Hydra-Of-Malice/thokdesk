@@ -58,7 +58,9 @@ duplicate webhooks, so do not use it for WhatsApp. The Starter instance also wor
 1. In Render, choose **New > Blueprint** and select this repository. Render reads `render.yaml`.
 2. Enter the values marked `sync: false`: `SIE_API_KEY`, `SIE_BASE_URL`, `SARVAM_API_KEY`, the
    WhatsApp settings, `OWNER_WA_ID` and, once the frontend is deployed, `CORS_ALLOW_ORIGINS`.
-   Leave `NEO4J_URI` empty to keep the in-memory graph. Render generates the HMAC secrets,
+   Set `THOKDESK_PROVIDER_MODE` to `fake` for a demo without keys, or `live` once the SIE and
+   Sarvam keys are entered; live mode without `SIE_API_KEY` stops at startup and the health
+   check fails. Leave `NEO4J_URI` empty to keep the in-memory graph. Render generates the HMAC secrets,
    `WHATSAPP_VERIFY_TOKEN` and `OWNER_DASHBOARD_TOKEN`.
 3. Deploy. `DATABASE_URL` comes from the database; a `postgres://` URL is mapped to psycopg at
    startup and the tables are created on first start.
