@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Privacy policy · ThokDesk{% endblock %}
+{% block content %}
+<article class="legal">
+  <h1>Privacy policy</h1>
+  <p>Last updated {{ updated }}.</p>
+  <p>ThokDesk is the WhatsApp order desk of {{ distributor }}. It reads orders that shops send on
+  WhatsApp, prices them, checks stock and credit, and replies. This page explains what it keeps.</p>
+
+  <h2>What we collect</h2>
+  <ul>
+    <li>Your WhatsApp number and the profile name WhatsApp shares with us.</li>
+    <li>The messages you send us: text, and the text we read from voice notes, photos and PDFs.
+      We do not store the audio, image or PDF files themselves.</li>
+    <li>Your orders, the replies we send, and your invoices and payments with the distributor.</li>
+  </ul>
+
+  <h2>Why we use it</h2>
+  <p>Only to take, confirm and deliver your orders, to keep your account with the distributor,
+  and to keep an audit record of every decision. We do not sell your data or use it for
+  advertising.</p>
+
+  <h2>Who processes it</h2>
+  <ul>
+    <li>Meta (WhatsApp Business Platform) carries the messages.</li>
+    <li>Sarvam AI converts speech and Indian-language text.</li>
+    <li>Superlinked (SIE) runs the models that read order lines.</li>
+    <li>Render hosts the service and its database; Vercel serves the public address.</li>
+  </ul>
+
+  <h2>How long we keep it</h2>
+  <p>Orders, invoices, payments and the audit record are kept as long as the distributor must keep
+  trade records. Unprocessed messages are kept only until they are handled.</p>
+
+  <h2>Your choices</h2>
+  <p>You can ask for a copy of your data or for it to be deleted. See
+  <a href="/data-deletion">data deletion</a>.{% if contact %} You can also write to
+  <a href="mailto:{{ contact }}">{{ contact }}</a>.{% endif %}</p>
+</article>
+{% endblock %}

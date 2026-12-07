@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     cors_allow_origins: str = ""
     # Local, git-ignored JSON {customer_id: wa_id} mapping real demo phones onto synthetic shops
     demo_contacts_path: str = "var/demo_contacts.json"
+    # Shown on /privacy and /data-deletion (optional)
+    privacy_contact_email: str = ""
 
     # Signing secrets
     button_hmac_secret: str = "change-me-button-secret"

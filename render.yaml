@@ -51,6 +51,9 @@ services:
         sync: false
       - key: WHATSAPP_OWNER_TEMPLATE_LANG
         value: en
+      # Contact address shown on /privacy and /data-deletion
+      - key: PRIVACY_CONTACT_EMAIL
+        sync: false
       # Signing secrets for button payloads and price offers
       - key: BUTTON_HMAC_SECRET
         generateValue: true
