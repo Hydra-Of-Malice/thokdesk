@@ -4,9 +4,9 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
 import { api, ApiError } from '../../lib/api'
-import { INPUT_LABEL, LANGUAGE_LABEL, humanize, reason, rupees, time, day } from '../../lib/format'
+import { INPUT_LABEL, LANGUAGE_LABEL, humanize, reason, rupees, stampFor, time, day, type StampKind } from '../../lib/format'
 import { describe } from '../../lib/live'
-import { useCustomer, useDecision, useInbound, useOrder, useSkuNames } from '../../lib/queries'
+import { useCustomer, useDecision, useFulfilment, useInbound, useOrder, useSkuNames } from '../../lib/queries'
 import type { Order, OrderLine, ViewAction } from '../../lib/types'
 import {
   Button,
@@ -35,9 +35,10 @@ export default function OrderDetail() {
   const inbound = useInbound()
   const skus = useSkuNames()
   const decide = useDecision()
+  const fulfil = useFulfilment()
   const toast = useToast()
   const qc = useQueryClient()
-  const [stamp, setStamp] = useState<'approved' | 'rejected' | null>(null)
+  const [stamp, setStamp] = useState<StampKind | null>(null)
   const [editing, setEditing] = useState(false)
   const [edits, setEdits] = useState<Record<number, LineEdit>>({})
   const [added, setAdded] = useState<NewLine[]>([])
@@ -70,12 +71,39 @@ export default function OrderDetail() {
 
   async function act(a: ViewAction) {
     try {
-      await decide.mutateAsync({ orderId: summary.order_id, decision: a.route, version: summary.version, target: a.target })
-      if (a.target === 'order') setStamp(a.route === 'approve' ? 'approved' : 'rejected')
-      toast(`${a.label}: sent to the desk.`, a.route === 'approve' ? 'patti' : 'quiet')
+      const res = await decide.mutateAsync({ orderId: summary.order_id, decision: a.route, version: summary.version, target: a.target })
+      if (a.target === 'order') {
+        const kind = stampFor(res.summary.status)
+        setStamp(kind)
+        toast(
+          kind === 'held' ? 'Credit recheck failed. The order is on hold and was not booked.' : `${a.label}: done.`,
+          kind === 'approved' ? 'patti' : kind === 'held' ? 'khata' : 'quiet',
+        )
+      } else {
+        toast(`${a.label}: sent to the desk.`, 'quiet')
+      }
       setTimeout(() => order.refetch(), 900)
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not send your decision', 'khata')
+    }
+  }
+
+  const nextStep =
+    summary.status === 'approved' ? ('dispatch' as const) : summary.status === 'dispatched' ? ('deliver' as const) : null
+
+  async function advance(step: 'dispatch' | 'deliver') {
+    try {
+      await fulfil.mutateAsync({ orderId: summary.order_id, step, version: summary.version })
+      toast(step === 'dispatch' ? `Order ${summary.order_id} dispatched. The shop is told.` : `Order ${summary.order_id} delivered.`, 'patti')
+    } catch (e) {
+      toast(
+        e instanceof ApiError && e.status === 409
+          ? 'This order changed since you opened it. Reload and try again.'
+          : e instanceof Error
+            ? e.message
+            : 'Could not update the order',
+        'khata',
+      )
     }
   }
 
@@ -256,7 +284,7 @@ export default function OrderDetail() {
 
             {stamp && (
               <div className="od-stamp">
-                <Stamp kind={stamp} />
+                <Stamp kind={stamp} channel={summary.channel} />
               </div>
             )}
           </Slip>
@@ -289,7 +317,7 @@ export default function OrderDetail() {
         <aside className="stack od-side">
           {view.actions.length > 0 && (
             <Panel title="Your decision" className="od-decide">
-              <p className="muted small">The shop has seen the read-back. Your tap sends the confirmation, or the refusal, on WhatsApp.</p>
+              <p className="muted small">The shop has seen the read-back. Your tap sends the confirmation, or the refusal, {summary.channel === 'whatsapp' ? 'on WhatsApp' : 'in chat'}.</p>
               <div className="od-actions">
                 {view.actions.map((a) => (
                   <Button
@@ -303,6 +331,21 @@ export default function OrderDetail() {
                     {a.label}
                   </Button>
                 ))}
+              </div>
+            </Panel>
+          )}
+
+          {nextStep && (
+            <Panel title="Fulfilment" className="od-decide">
+              <p className="muted small">
+                {nextStep === 'dispatch'
+                  ? 'Booked and invoiced. Mark it dispatched when the goods leave, and the shop gets a note.'
+                  : 'On its way. Mark it delivered once the shop has the goods.'}
+              </p>
+              <div className="od-actions">
+                <Button size="lg" variant="primary" onClick={() => advance(nextStep)} busy={fulfil.isPending}>
+                  {nextStep === 'dispatch' ? 'Mark dispatched' : 'Mark delivered'}
+                </Button>
               </div>
             </Panel>
           )}

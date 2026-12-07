@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { gsap } from 'gsap'
-import type { Tone } from '../lib/format'
+import type { StampKind, Tone } from '../lib/format'
 import { STATUS_LABEL, STATUS_TONE, reason, reasonTone } from '../lib/format'
 import type { OrderStatus } from '../lib/types'
 import './ui.css'
@@ -116,7 +116,22 @@ export function Slip({
 }
 
 /** The approval mark that lands when the owner decides. */
-export function Stamp({ kind, play = true }: { kind: 'approved' | 'rejected'; play?: boolean }) {
+const STAMP_TEXT: Record<StampKind, string> = {
+  approved: 'Booked',
+  held: 'Credit hold',
+  rejected: 'Rejected',
+  pending: 'Sent to the desk',
+}
+
+function stampNote(kind: StampKind, channel?: string): string {
+  const where = channel === 'whatsapp' ? 'on WhatsApp' : 'in chat'
+  if (kind === 'approved') return `Shop notified ${where}`
+  if (kind === 'held') return 'Credit recheck failed, not booked'
+  if (kind === 'rejected') return `Shop told ${where}`
+  return 'Still booking, check the order'
+}
+
+export function Stamp({ kind, channel, play = true }: { kind: StampKind; channel?: string; play?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!play || !ref.current) return
@@ -133,16 +148,24 @@ export function Stamp({ kind, play = true }: { kind: 'approved' | 'rejected'; pl
       { strokeDashoffset: 0, duration: 0.45, delay: 0.15, ease: 'power2.out' },
     )
   }, [kind, play])
+  const path =
+    kind === 'approved'
+      ? 'M3.5 8.5l3 3 6-7'
+      : kind === 'rejected'
+        ? 'M4.5 4.5l7 7M11.5 4.5l-7 7'
+        : kind === 'held'
+          ? 'M8 4.5v4M8 11.5v0.01'
+          : 'M4 8h8'
   return (
-    <div ref={ref} className={clsx('stamp', `stamp-${kind}`)} role="img" aria-label={kind === 'approved' ? 'Approved' : 'Rejected'}>
+    <div ref={ref} className={clsx('stamp', `stamp-${kind}`)} role="img" aria-label={`${STAMP_TEXT[kind]}. ${stampNote(kind, channel)}`}>
       <span className="stamp-icon">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          {kind === 'approved' ? <path d="M3.5 8.5l3 3 6-7" strokeDasharray="24" /> : <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" strokeDasharray="24" />}
+          <path d={path} strokeDasharray="24" />
         </svg>
       </span>
       <span className="stamp-text">
-        <span className="stamp-hi">{kind === 'approved' ? 'Approved' : 'Rejected'}</span>
-        <span className="stamp-en">{kind === 'approved' ? 'Shop notified on WhatsApp' : 'Shop told politely'}</span>
+        <span className="stamp-hi">{STAMP_TEXT[kind]}</span>
+        <span className="stamp-en">{stampNote(kind, channel)}</span>
       </span>
     </div>
   )

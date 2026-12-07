@@ -184,6 +184,8 @@
   pointer-events: none;
 }
 .stamp-rejected { --stamp: var(--ink); }
+.stamp-held { --stamp: var(--khata); }
+.stamp-pending { --stamp: var(--ink-2); }
 .stamp-icon {
   display: grid;
   place-items: center;

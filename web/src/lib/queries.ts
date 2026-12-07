@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, qs } from './api'
 import type {
   CustomerDetail,
+  DecisionResult,
   Meta,
   OrderDetail,
   OrderSummary,
@@ -54,7 +55,7 @@ export function useDecision() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (v: { orderId: string; decision: 'approve' | 'reject'; version: number; target?: 'order' | 'price' }) =>
-      api.post(`/api/v1/orders/${v.orderId}/decision`, {
+      api.post<DecisionResult>(`/api/v1/orders/${v.orderId}/decision`, {
         decision: v.decision,
         version: v.version,
         target: v.target ?? 'order',
@@ -66,6 +67,19 @@ export function useDecision() {
         qc.invalidateQueries({ queryKey: ['orders'] })
         qc.invalidateQueries({ queryKey: ['stats'] })
       }, 1500)
+    },
+  })
+}
+
+/** Dispatch an approved order or record delivery of a dispatched one. 409 on a stale version. */
+export function useFulfilment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { orderId: string; step: 'dispatch' | 'deliver'; version: number }) =>
+      api.post<OrderSummary>(`/api/v1/orders/${v.orderId}/${v.step}`, { expected_version: v.version }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      qc.invalidateQueries({ queryKey: ['stats'] })
     },
   })
 }

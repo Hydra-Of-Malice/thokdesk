@@ -160,3 +160,14 @@ export function reasonTone(code: string): Tone {
   if (/confirm|matched|approved/.test(code)) return 'patti'
   return 'quiet'
 }
+
+/** What the owner's tap led to, read back from the order the server saved. */
+export type StampKind = 'approved' | 'held' | 'rejected' | 'pending'
+
+/** Map the stored order status after a decision to the mark the owner sees. */
+export function stampFor(status: string): StampKind {
+  if (['approved', 'dispatched', 'delivered'].includes(status)) return 'approved'
+  if (status === 'held') return 'held'
+  if (['rejected', 'cancelled'].includes(status)) return 'rejected'
+  return 'pending'
+}

@@ -181,6 +181,12 @@ export interface OrderDetail {
   audit: AuditEntry[]
 }
 
+/** Response of POST /orders/{id}/decision: the order as saved after the desk applied the tap. */
+export interface DecisionResult extends Omit<OrderDetail, 'audit'> {
+  settled: boolean
+  previous_status: OrderStatus
+}
+
 export interface Customer {
   customer_id: string
   shop_name: string

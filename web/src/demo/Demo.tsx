@@ -227,6 +227,7 @@ function Phone({ sender, title, subtitle, onPick }: { sender: string; title: str
   }
 
   const lastOut = [...entries].reverse().find((e) => e.direction === 'out')
+  const live = liveButtons(entries)
 
   return (
     <div className="phone2">
@@ -265,7 +266,7 @@ function Phone({ sender, title, subtitle, onPick }: { sender: string; title: str
                   <button
                     key={b.id}
                     type="button"
-                    disabled={e.seq !== lastOut?.seq}
+                    disabled={!live.has(`${e.seq}:${b.id}`)}
                     onClick={() => send({ button_id: b.id, button_title: b.title })}
                   >
                     {b.title}
@@ -392,4 +393,27 @@ function OwnerSide() {
       )}
     </>
   )
+}
+
+/**
+ * Reply buttons the shop can still tap. A button stays live until the shop answers that
+ * message, or a later reply about the same order offers a button with the same title.
+ * A read-back after a counter-offer therefore leaves "Accept offer" usable. The server
+ * still checks every signed button, so a stale tap gets a reply rather than an action.
+ */
+function liveButtons(entries: ChatEntry[]): Set<string> {
+  const live = new Set<string>()
+  entries.forEach((e, i) => {
+    if (e.direction !== 'out' || e.buttons.length === 0) return
+    const later = entries.slice(i + 1)
+    const titles = new Set(e.buttons.map((b) => b.title))
+    if (later.some((x) => x.direction === 'in' && x.text !== null && titles.has(x.text))) return
+    for (const b of e.buttons) {
+      const superseded = later.some(
+        (x) => x.direction === 'out' && x.order_id === e.order_id && x.buttons.some((y) => y.title === b.title),
+      )
+      if (!superseded) live.add(`${e.seq}:${b.id}`)
+    }
+  })
+  return live
 }
