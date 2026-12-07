@@ -82,12 +82,6 @@ export default function Landing() {
           <Link to="/" aria-label="ThokDesk home" className="ld-nav-brand">
             <Wordmark />
           </Link>
-          <nav aria-label="Sections">
-            <a href="#how">How it works</a>
-            <a href="#results">Results</a>
-            <a href="#haggle">Haggling</a>
-            <a href="#rules">Rules</a>
-          </nav>
           <div className="ld-nav-cta">
             <Link to="/demo" className="btn btn-sm btn-ghost ld-nav-demo">
               Live demo

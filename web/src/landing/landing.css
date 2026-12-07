@@ -50,33 +50,18 @@
   display: flex;
   align-items: center;
   gap: 24px;
-  height: 60px;
+  height: 64px;
   max-width: var(--w);
   margin: 0 auto;
   padding: 0 var(--gutter);
 }
-.ld-nav-brand { text-decoration: none; }
-.ld-nav nav {
-  display: flex;
-  gap: 2px;
-  margin-left: 12px;
-}
-.ld-nav nav a {
-  padding: 6px 10px;
-  border-radius: var(--r-sm);
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-  text-decoration: none;
-  transition: color 0.15s, background 0.15s;
-}
-.ld-nav nav a:hover { color: var(--ink); background: var(--paper-2); }
+.ld-nav-brand { text-decoration: none; border-radius: var(--r-sm); }
+.ld-nav .wordmark-tile { width: 30px; height: 30px; border-radius: 8px; font-size: 13px; }
+.ld-nav .wordmark-name { font-size: 1.0625rem; }
 .ld-nav-cta {
   margin-left: auto;
   display: flex;
   gap: 6px;
-}
-@media (max-width: 860px) {
-  .ld-nav nav { display: none; }
 }
 @media (max-width: 420px) {
   .ld-nav-demo { display: none; }

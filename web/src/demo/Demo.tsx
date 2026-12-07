@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, CheckCheck, Paperclip, SendHorizontal, X } from 'lucide-react'
+import { ArrowLeft, Check, CheckCheck, ChevronsUpDown, Paperclip, SendHorizontal, X } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
 import { LiveProvider, describe, useLive } from '../lib/live'
 import { useMeta, useQueue } from '../lib/queries'
@@ -17,6 +17,11 @@ import '../console/console.css'
 import './demo.css'
 
 const UNKNOWN = '919999900000'
+
+function initials(name: string) {
+  const words = name.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')).toUpperCase() || '?'
+}
 
 const SAMPLES: { label: string; shop: string; text: string; shows: string }[] = [
   {
@@ -114,9 +119,17 @@ function DemoInner() {
 
       <div className="demo-grid">
         <section className="demo-shop" aria-label="Shop side">
-          <div className="demo-picker">
-            <label htmlFor="persona">You are</label>
-            <select id="persona" className="input" value={sender} onChange={(e) => setSender(e.target.value)}>
+          <div className={clsx('persona', !persona && 'is-unknown')}>
+            <span className="persona-avatar" aria-hidden>
+              {persona ? initials(persona.shop_name) : '?'}
+            </span>
+            <span className="persona-text" aria-hidden>
+              <span className="persona-label">Sending as</span>
+              <strong>{persona?.shop_name ?? 'An unknown number'}</strong>
+              <span className="persona-sub">{persona ? persona.area : 'Not a registered shop'}</span>
+            </span>
+            <ChevronsUpDown className="persona-chevron" aria-hidden />
+            <select id="persona" aria-label="Send as which shop" value={sender} onChange={(e) => setSender(e.target.value)}>
               {shops.map((s) => (
                 <option key={s.wa_id} value={s.wa_id}>
                   {s.shop_name}, {s.area}

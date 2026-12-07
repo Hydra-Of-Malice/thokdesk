@@ -65,13 +65,78 @@
   min-width: 0;
 }
 @media (max-width: 980px) { .demo-shop { position: static; } }
-.demo-picker {
+/* Persona picker: a shop card over a native select, so the menu and keys stay native ---- */
+.persona {
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--sheet);
+  box-shadow: var(--shadow-1);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.persona:hover { border-color: var(--rule-strong); box-shadow: var(--shadow-2); }
+.persona:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgb(10 10 10 / 0.08);
+}
+.persona-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
   font-size: var(--t-sm);
   font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.persona.is-unknown .persona-avatar { background: var(--paper-2); color: var(--ink-3); }
+.persona-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.persona-label {
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+.persona-text strong {
+  font-size: var(--t-md);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.persona-sub {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.persona-chevron {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+.persona select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+  border: 0;
+  font-size: 16px;
 }
 
 /* The phone ---------------------------------------------------------------------------- */
