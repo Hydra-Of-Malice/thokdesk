@@ -44,7 +44,7 @@ replies ── templates in Hindi / Hinglish / English
         ── commitment checker (every ₹ and quantity must trace to an approved number)
         ── SIE Qwen3Guard-Gen-4B on every message to a shop (fails closed)
    ▼
-read-back to the shop → shop confirms → owner approves → order confirmed
+read-back to the shop → shop confirms → owner approves (credit checked again) → order confirmed
    (every step written to a hash-chained audit log)
 ```
 

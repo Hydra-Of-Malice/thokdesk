@@ -63,7 +63,7 @@ No single control is relied on. An order is confirmed only when all of these pas
 | Misheard voice note | Two transcripts (Sarvam Saaras, SIE Whisper); any disagreement becomes a question | `intake`, `extraction` |
 | Forwarded or repeated order | Content fingerprint and perceptual image hash, with a 30-minute window; "naya order hai?" | `orders` |
 | Promising an unapproved price | Deterministic price engine with bands AUTO / AGENT / OWNER / REJECT; signed offers | `pricing` |
-| Order beyond credit or stock | Credit limit and overdue → HOLD for the owner; short stock → part-fill with the shortfall stated | `rules` |
+| Order beyond credit or stock | Credit limit and overdue → HOLD for the owner, checked at the draft and again at approval; short stock → part-fill with the shortfall stated | `rules` |
 | Reply that commits to anything unapproved | Commitment checker: every ₹, quantity and product in the text must trace to a quote or a signed offer | `replies` |
 | Unsafe or off-topic reply | Qwen3Guard-Gen-4B on every message to a shop (internal owner notes skip it); fails closed | `replies`, `providers` |
 | Anything else going wrong | Shop read-back, then owner approval. Kill switch ("BOT BAND") stops all customer messages. | `app`, `orders` |
@@ -82,6 +82,7 @@ stateDiagram-v2
     AWAITING_CUSTOMER_CONFIRMATION --> AWAITING_CUSTOMER_CONFIRMATION: shop changes order
     AWAITING_OWNER_APPROVAL --> APPROVED: owner approves (OWNER_APPROVED)
     AWAITING_OWNER_APPROVAL --> AWAITING_CUSTOMER_CONFIRMATION: owner edits
+    AWAITING_OWNER_APPROVAL --> HELD: credit recheck at approval fails
     HELD --> AWAITING_OWNER_APPROVAL: owner overrides
     APPROVED --> CANCELLED: before dispatch
     AWAITING_OWNER_APPROVAL --> REJECTED
@@ -94,6 +95,8 @@ stateDiagram-v2
 ```
 
 Cancel and expiry edges from the open states are left out of the diagram for readability. `orders.state_machine.TRANSITIONS` is the full table. `APPROVED` can only be reached from `AWAITING_OWNER_APPROVAL`, with the reason `OWNER_APPROVED`. Every transition bumps the order version and writes an audit entry.
+
+Credit is checked twice: when the draft is decided, and again inside the approval transaction against the shop's balance at that moment, with the same rules code. Two pending orders from one shop can each pass against the same headroom at draft time. Once the first is approved and invoiced, approving the second fails the recheck: it moves to `HELD` with the credit reason, is not invoiced, and an `approval_credit_recheck_failed` audit entry records the before and after figures. The owner lifts it like any credit hold, and the later approval is audited as `approval_credit_override_used`.
 
 ## Fulfilment and customer ledger
 

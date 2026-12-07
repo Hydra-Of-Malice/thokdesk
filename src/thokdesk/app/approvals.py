@@ -17,16 +17,19 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from thokdesk.app import notices
 from thokdesk.app.clarify import resolve_choice
-from thokdesk.app.records import OVERRIDE_EVENT
+from thokdesk.app.order_ops import decision_from
+from thokdesk.app.records import OVERRIDE_EVENT, latest_payload, owner_overrode
 from thokdesk.channels.buttons import ButtonAction, verify_button
 from thokdesk.domain.customers import Customer
 from thokdesk.domain.enums import Language, OrderStatus, ReasonCode
 from thokdesk.domain.messages import GateResult, InboundMessage
 from thokdesk.domain.orders import Order
+from thokdesk.orders import CREDIT_RECHECK_FAILED
+from thokdesk.pricing import format_inr
 
 if TYPE_CHECKING:
     from thokdesk.app.pipeline import Pipeline
@@ -251,11 +254,20 @@ class ButtonFlow:
         )
 
     def _approve(self, order: Order, channel: str) -> list[GateResult]:
+        """Approve and invoice, unless the credit recheck in the same transaction holds it."""
         p = self.p
         customer = p.world.customer(order.customer_id)
         order = p.store.approve_order(
-            order, customer, p.world.catalogue, p.world.today, channel=channel
+            order,
+            customer,
+            p.world.catalogue,
+            p.world.today,
+            channel=channel,
+            policy=p.rules_policy,
+            owner_credit_override=owner_overrode(p.store, order.order_id),
         )
+        if order.status is OrderStatus.HELD:
+            return self._held_at_approval(order, customer, channel)
         if p.on_order_approved is not None:
             try:
                 p.on_order_approved(order)
@@ -265,6 +277,36 @@ class ButtonFlow:
         return results + self._owner_note(
             f"Approved {order.order_id} for {customer.shop_name}.", order, channel
         )
+
+    def _held_at_approval(self, order: Order, customer: Customer, channel: str) -> list[GateResult]:
+        """The credit recheck at approval failed: the store held the order and issued nothing.
+
+        It is now an ordinary credit hold. The figures the store audited become the decision
+        record, the shop gets the usual hold notice through the gate, and the owner gets a new
+        card (its Approve lifts the hold as for any credit hold) and a note with the figures.
+        """
+        p = self.p
+        recheck = latest_payload(p.store.audit_log(order.order_id), CREDIT_RECHECK_FAILED)
+        explanation = [
+            *recheck.get("explanation", []),
+            "Decision: HOLD. Credit was checked again at approval and failed, so nothing was "
+            "invoiced. The owner must lift the credit hold before the order can be approved.",
+        ]
+        decision = decision_from(order, explanation=explanation)
+        p.audit(
+            "decision",
+            {
+                "status": order.status,
+                "version": order.version,
+                "action": decision.action,
+                "reason_codes": decision.reason_codes,
+                "explanation": explanation,
+                "clarifications": [],
+            },
+            order_id=order.order_id,
+        )
+        results = p.reply(decision, customer)
+        return results + self._owner_note(recheck_note(order, customer, recheck), order, channel)
 
     def _override_hold(self, order: Order, channel: str) -> list[GateResult]:
         """The owner lifts a credit hold.
@@ -346,3 +388,31 @@ class ButtonFlow:
                 "That button is for the shop, not for you.", None, message.channel
             )
         return self.p.notify("not_allowed", message, language)
+
+
+def recheck_note(order: Order, customer: Customer, recheck: dict[str, Any]) -> str:
+    """The owner's note when the credit recheck at approval held ``order``, from the figures
+    the store audited (``CREDIT_RECHECK_FAILED``)."""
+    reasons = {str(code) for code in recheck.get("reasons", [])}
+    parts = [
+        f"{order.order_id} for {customer.shop_name} was not approved: credit was checked again "
+        "at approval and failed."
+    ]
+    if ReasonCode.CREDIT_LIMIT_EXCEEDED.value in reasons:
+        before = format_inr(int(recheck.get("outstanding_before_paise", 0)))
+        value = format_inr(int(recheck.get("order_value_paise", 0)))
+        after = format_inr(int(recheck.get("outstanding_after_paise", 0)))
+        limit = format_inr(int(recheck.get("credit_limit_paise", 0)))
+        parts.append(
+            f"Outstanding is now {before}; with this order ({value}) it would be {after}, "
+            f"above the limit of {limit}."
+        )
+    if ReasonCode.OVERDUE_INVOICE.value in reasons:
+        days = int(recheck.get("oldest_overdue_days", 0))
+        overdue = format_inr(int(recheck.get("overdue_paise", 0)))
+        parts.append(f"The oldest unpaid invoice is {days} days past due ({overdue} overdue).")
+    parts.append(
+        "It is held and was not invoiced. Approve it on the new card to lift the credit hold, "
+        "or reject it."
+    )
+    return " ".join(parts)

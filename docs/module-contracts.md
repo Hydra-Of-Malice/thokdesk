@@ -152,6 +152,8 @@ class Quoter(Protocol):                   # what decide needs from pricing; Pric
 class RulesPolicy(BaseModel):             # thresholds, e.g. overdue_grace_days = 7
 def ledger_summary(customer: Customer, invoices: list[Invoice], today: date) -> LedgerSummary
 def credit_hold_reasons(customer: Customer, ledger: LedgerSummary, order_value_paise: int, policy: RulesPolicy) -> list[ReasonCode]
+def credit_check(customer: Customer, ledger: LedgerSummary, order_value_paise: int, policy: RulesPolicy) -> CreditCheck
+    # credit_hold_reasons plus the figures and explanation lines; used by decide and by Store.approve_order
 def resolve_quantities(order: Order, catalogue: Catalogue) -> Order        # qty_in_unit + unit → qty_pieces; UNIT_MISSING / QTY_MISSING
 def decide(order: Order, ctx: DecisionContext, engine: Quoter, catalogue: Catalogue, *, policy: RulesPolicy | None = None) -> Decision
     # Per line:
@@ -189,7 +191,10 @@ class Store:                                  # SQLAlchemy; sqlite by default, P
                                 ttl: timedelta) -> None
     def twilio_options(self, sender_id: str) -> dict[str, tuple[Button, datetime]] | None
     def save_order(self, order: Order) -> None               # optimistic version check (StaleOrderVersion); history row per version
-    def approve_order(self, order: Order, customer: Customer, catalogue: Catalogue, today: date, *, channel: str) -> Order
+    def approve_order(self, order: Order, customer: Customer, catalogue: Catalogue, today: date, *, channel: str,
+                      policy: RulesPolicy | None = None, owner_credit_override: bool = False) -> Order
+        # rechecks credit in the same transaction; on failure returns the order HELD, uninvoiced
+        # ("approval_credit_recheck_failed"); with the override approves ("approval_credit_override_used")
     def dispatch_order(self, order_id: str, *, expected_version: int | None = None) -> Order
     def deliver_order(self, order_id: str, *, expected_version: int | None = None) -> Order
     def initialize_ledger(self, seed: list[Invoice], customers: list[Customer], catalogue: Catalogue, today: date) -> None
