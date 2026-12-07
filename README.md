@@ -105,7 +105,7 @@ uv run thokdesk serve         # http://localhost:8000/chat (web chat) and /owner
 
 Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use the real models, and add the WhatsApp Cloud API settings to go live on WhatsApp. See [docs/setup.md](docs/setup.md).
 
-To deploy on Render, create a Blueprint from `render.yaml`. Then check the running service with `scripts/smoke_deploy.py` (see [docs/setup.md](docs/setup.md#4-deploy)).
+A demo runs at https://thokdesk.pallabdas.me (API docs at `/api/docs`). To deploy your own on Render, create a Blueprint from `render.yaml`. Then check the running service with `scripts/smoke_deploy.py` (see [docs/setup.md](docs/setup.md#4-deploy)).
 
 ## JSON API
 
