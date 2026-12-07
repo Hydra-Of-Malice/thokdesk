@@ -193,3 +193,29 @@
   quotes: '“' '”';
   overflow-wrap: anywhere;
 }
+
+/* Export to Tally ---------------------------------------------------------------------- */
+.money-export { margin-bottom: 20px; }
+.money-export-lead { margin: 0 0 16px; max-width: 68ch; color: var(--ink-2); font-size: var(--t-sm); }
+.money-export-again {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  min-height: 36px;
+  font-size: var(--t-sm);
+}
+.money-export .btn svg { width: 15px; height: 15px; }
+.money-export-last {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px 20px;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-size: var(--t-sm);
+}
+.money-export-last dt { color: var(--ink-2); font-weight: 500; }
+.money-export-last dd { margin: 4px 0 0; }
+.money-export-last .mono { font-size: var(--t-xs); }
+.money-export-voided { margin: 14px 0 0; }

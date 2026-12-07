@@ -19,6 +19,7 @@ from thokdesk.domain.enums import CustomerTier, Language, SenderTier
 router = APIRouter(prefix="/api/v1", tags=["master data"], dependencies=[Depends(require_owner)])
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 _MAX_PAISE = 10**12
+_GSTIN = r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$"
 
 
 class NewCustomer(BaseModel):
@@ -34,6 +35,7 @@ class NewCustomer(BaseModel):
     credit_limit_paise: int = Field(default=0, ge=0, le=_MAX_PAISE)
     credit_days: int = Field(default=0, ge=0, le=180)
     gst_state_code: str = Field(default="07", pattern=r"^\d{2}$")
+    gstin: str | None = Field(default=None, pattern=_GSTIN)
 
 
 class CustomerChanges(BaseModel):
@@ -50,6 +52,7 @@ class CustomerChanges(BaseModel):
     credit_days: int | None = Field(default=None, ge=0, le=180)
     sender_tier: SenderTier | None = None
     gst_state_code: str | None = Field(default=None, pattern=r"^\d{2}$")
+    gstin: str | None = Field(default=None, pattern=_GSTIN)
 
 
 class AliasBody(BaseModel):

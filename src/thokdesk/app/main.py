@@ -18,6 +18,7 @@ from thokdesk.app import (
     routes_api,
     routes_api_actions,
     routes_chat,
+    routes_exports,
     routes_insights,
     routes_ledger,
     routes_legal,
@@ -92,6 +93,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["Authorization", "Content-Type"],
+            expose_headers=["Content-Disposition", "X-Export-Batch", "X-Export-Count"],
         )
     app.add_middleware(RequestIdMiddleware)
     app.state.settings = settings
@@ -107,6 +109,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_api_actions.router)
     app.include_router(routes_master.router)
     app.include_router(routes_ledger.router)
+    app.include_router(routes_exports.router)
     app.include_router(routes_insights.router)
     app.include_router(routes_replenishment.router)
     app.include_router(routes_settings.router)

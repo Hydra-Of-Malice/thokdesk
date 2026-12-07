@@ -76,6 +76,16 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./var/thokdesk.db"
     media_dir: str = "var/media"
 
+    # Billing export (/api/v1/exports): ledger names in the distributor's Tally company.
+    # ``{rate}`` in the sales ledger becomes the GST rate, e.g. "Sales GST 18%".
+    tally_company: str = ""  # SVCURRENTCOMPANY; empty imports into the company open in Tally
+    tally_sales_ledger: str = "Sales GST {rate}%"
+    tally_cgst_ledger: str = "CGST"
+    tally_sgst_ledger: str = "SGST"
+    tally_igst_ledger: str = "IGST"
+    tally_round_off_ledger: str = "Round Off"
+    tally_party_group: str = "Sundry Debtors"
+
     # Optional Neo4j purchase graph (empty URI uses the in-memory graph)
     neo4j_uri: str = ""
     neo4j_user: str = ""
