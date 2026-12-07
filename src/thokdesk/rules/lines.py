@@ -23,7 +23,7 @@ from thokdesk.domain import (
 )
 from thokdesk.rules import clarify, explain
 from thokdesk.rules.context import DecisionContext
-from thokdesk.rules.packs import pack_choices
+from thokdesk.rules.packs import pack_decision
 from thokdesk.rules.policy import RulesPolicy
 from thokdesk.rules.quantities import (
     QUANTITY_CODES,
@@ -50,6 +50,9 @@ LINE_RULE_CODES = QUANTITY_CODES | {
 }
 # Upstream codes (from intake/extraction) that mean "the reading itself is in doubt".
 READING_CODES = frozenset({R.ASR_DISAGREEMENT, R.OCR_LOW_CONFIDENCE})
+_REPLACED_MATCH_CODES = frozenset(
+    {R.MATCHED_HIGH_CONFIDENCE, R.LOW_MATCH_CONFIDENCE, R.MATCHED_FROM_HISTORY, R.MATCHED_PACK_CUE}
+)
 
 
 @dataclass(frozen=True)
@@ -114,30 +117,32 @@ def _pack_gate(
     # These results carry an explicit SKU from a shop code, a choice button or an owner edit.
     if {R.MATCHED_BUYER_CODE, R.CUSTOMER_CONFIRMED, R.OWNER_EDITED}.intersection(
         match.reason_codes
-    ):
+    ) or any(candidate.features.get("buyer_code") for candidate in match.candidates):
         return line, None
-    packs = pack_choices(line.draft, env.skus.values(), available, env.ctx.history)
-    if not packs:
+    choice = pack_decision(line.draft, env.skus.values(), available, env.ctx.history)
+    if choice is None:
         return line, None
-    if len(packs) == 1:
-        sku_id = packs[0].sku_id
+    if choice.reason is not R.PACK_SIZE_AMBIGUOUS:
+        sku_id = choice.options[0].sku_id
+        if sku_id == match.sku_id and choice.reason is R.MATCHED_PACK_CUE:
+            return line, None
         selected = match.model_copy(
             update={
                 "sku_id": sku_id,
                 "status": MatchStatus.MATCHED,
                 "confidence": next((c.score for c in match.candidates if c.sku_id == sku_id), 0.0),
-                "reason_codes": [R.MATCHED_FROM_HISTORY],
+                "reason_codes": [choice.reason],
             }
         )
-        codes = [c for c in line.reason_codes if c is not R.MATCHED_HIGH_CONFIDENCE]
+        codes = [c for c in line.reason_codes if c not in _REPLACED_MATCH_CODES]
         return line.model_copy(
             update={
                 "sku_id": sku_id,
                 "match": selected,
-                "reason_codes": dedupe([*codes, R.MATCHED_FROM_HISTORY]),
+                "reason_codes": dedupe([*codes, choice.reason]),
             }
         ), None
-    question = clarify.pack_question(line, packs, env.policy)
+    question = clarify.pack_question(line, choice.options, env.policy)
     return line.model_copy(update={"sku_id": None, "qty_pieces": None}), question
 
 

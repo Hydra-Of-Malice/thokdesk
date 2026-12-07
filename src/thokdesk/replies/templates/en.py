@@ -145,6 +145,7 @@ REASONS: dict[ReasonCode, str] = {
     ReasonCode.LOW_MATCH_CONFIDENCE: "Product match is uncertain",
     ReasonCode.AMBIGUOUS_MATCH: "Two or more products fit; buyer asked to pick",
     ReasonCode.PACK_SIZE_AMBIGUOUS: "Multiple packs or variants fit. Buyer asked to pick.",
+    ReasonCode.MATCHED_PACK_CUE: "The written pack cue matches a catalogue alias.",
     ReasonCode.NO_MATCH: "Product not found in the catalogue",
     ReasonCode.UNIT_MISSING: "Unit (case, box, piece) not given",
     ReasonCode.QTY_MISSING: "Quantity not given",

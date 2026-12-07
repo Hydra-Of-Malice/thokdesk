@@ -96,6 +96,8 @@ variants, the line gets `PACK_SIZE_AMBIGUOUS` and the shop gets SKU choice butto
 shop phrase can resolve the choice. Purchase history resolves it when one available SKU accounts
 for at least 80% of the shop’s orders within the family and was bought at least three times.
 A shop’s item code or an explicit SKU choice from the shop or owner takes precedence.
+When packs share a price or size, a complete catalogue alias with an explicit pack cue can
+identify one of them even when its calibrated score would otherwise lead to a question.
 
 ## Files
 

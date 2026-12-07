@@ -196,3 +196,4 @@ class ReasonCode(StrEnum):
     OWNER_EDITED = "owner_edited"  # the owner changed this line or order before approving
     OWNER_CREDIT_OVERRIDE = "owner_credit_override"  # owner lifted a credit / overdue hold
     PACK_SIZE_AMBIGUOUS = "pack_size_ambiguous"
+    MATCHED_PACK_CUE = "matched_pack_cue"

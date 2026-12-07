@@ -11,7 +11,7 @@ from tests.rules.factories import (
     line,
     order,
 )
-from thokdesk.domain import OrderAction, ReasonCode, UnitKind
+from thokdesk.domain import MatchStatus, OrderAction, ReasonCode, UnitKind
 from thokdesk.rules import decide
 
 
@@ -81,3 +81,52 @@ def test_single_in_stock_variant_accepts() -> None:
 
     assert decision.action is OrderAction.ACCEPT
     assert decision.order.lines[0].sku_id == LUX_ROSE
+
+
+def test_exact_priced_alias_separates_products_with_the_same_price() -> None:
+    plain = CATALOGUE.get(PARLE).model_copy(update={"aliases": ("Parle G 5 wala",)})
+    gold = plain.model_copy(
+        update={
+            "sku_id": "PARLEG-GOLD-70G",
+            "name": "Parle-G Gold 70 g",
+            "aliases": ("Parle G Gold 5 wala",),
+        }
+    )
+    catalogue = CATALOGUE.model_copy(update={"skus": [plain, gold]})
+    stock = {plain.sku_id: 1000, gold.sku_id: 1000}
+    draft = line(
+        1,
+        "Parle G 5 wala",
+        None,
+        "2",
+        UnitKind.PIECE,
+        status=MatchStatus.AMBIGUOUS,
+        candidates=[(plain.sku_id, 0.7), (gold.sku_id, 0.25)],
+    )
+
+    decision = decide(order(draft), context(stock=stock), StubQuoter(), catalogue)
+
+    assert decision.action is OrderAction.ACCEPT
+    assert decision.order.lines[0].sku_id == plain.sku_id
+    assert ReasonCode.MATCHED_PACK_CUE in decision.reason_codes
+
+
+def test_generic_product_alias_does_not_distinguish_flavours() -> None:
+    rose = CATALOGUE.get(LUX_ROSE).model_copy(update={"aliases": ("Lux Soap",)})
+    jasmine = CATALOGUE.get(LUX_JASMINE)
+    catalogue = CATALOGUE.model_copy(update={"skus": [rose, jasmine]})
+    draft = line(1, "Lux Soap", LUX_ROSE, "2", UnitKind.CASE)
+
+    decision = decide(order(draft), context(), StubQuoter(), catalogue)
+
+    assert decision.action is OrderAction.ASK
+    assert set(decision.clarifications[0].option_values) == {LUX_ROSE, LUX_JASMINE}
+
+
+def test_brand_with_one_catalogue_variant_accepts() -> None:
+    draft = line(1, "Parle", PARLE, "2", UnitKind.CASE)
+
+    decision = decide(order(draft), context(), StubQuoter(), CATALOGUE)
+
+    assert decision.action is OrderAction.ACCEPT
+    assert decision.order.lines[0].sku_id == PARLE
