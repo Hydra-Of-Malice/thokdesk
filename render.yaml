@@ -123,6 +123,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22.12.0"
+      # The live event stream bypasses the rewrite below, which buffers a stream to the end.
+      # The API service must list this site's origins in CORS_ALLOW_ORIGINS.
+      - key: VITE_EVENTS_BASE
+        value: https://thokdesk.onrender.com
     headers:
       - path: /assets/*
         name: Cache-Control
