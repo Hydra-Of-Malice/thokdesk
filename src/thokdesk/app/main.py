@@ -20,6 +20,7 @@ from thokdesk.app import (
     routes_chat,
     routes_insights,
     routes_ledger,
+    routes_legal,
     routes_master,
     routes_ops,
     routes_owner,
@@ -107,6 +108,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_insights.router)
     app.include_router(routes_replenishment.router)
     app.include_router(routes_settings.router)
+    app.include_router(routes_legal.router)
 
     @app.get("/", include_in_schema=False)
     async def index() -> RedirectResponse:

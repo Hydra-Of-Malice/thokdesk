@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Data deletion · ThokDesk{% endblock %}
+{% block content %}
+<article class="legal">
+  <h1>Delete your data</h1>
+  <p>Last updated {{ updated }}.</p>
+  <p>To have ThokDesk delete the data it holds about you:</p>
+  <ol>
+    <li>Ask on WhatsApp, from the number you order with, for your data to be deleted{% if contact %},
+      or write to <a href="mailto:{{ contact }}">{{ contact }}</a>{% endif %}. A person at the
+      distributor handles the request; it is not automatic.</li>
+    <li>The distributor confirms that the request came from your number.</li>
+    <li>Within 30 days your messages, profile name and phone number are removed or made
+      anonymous.</li>
+  </ol>
+  <p>Invoices and payments that the distributor must keep by law stay, without your phone number.
+  The audit record keeps only anonymous entries.</p>
+</article>
+{% endblock %}

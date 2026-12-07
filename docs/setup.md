@@ -31,15 +31,16 @@ SIE Serverless models can take a few minutes to start cold (LightOnOCR took abou
 2. Under *API Setup*, add up to **5 recipient numbers**: the demo phones, plus one or two slots for judges. Each recipient confirms a code sent over WhatsApp.
 3. Copy the **phone number ID** and a **system-user access token** into `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN`. Copy the app secret into `WHATSAPP_APP_SECRET`.
 4. Deploy the server (see below) and set the webhook URL to `https://<host>/webhook/whatsapp`, with `WHATSAPP_VERIFY_TOKEN`. Subscribe to `messages`.
-5. Set `OWNER_WA_ID` to the owner's number. The owner can send "hi" to open the 24-hour window for interactive approval cards. To alert the owner when that window is closed, configure the approval notification template below.
-6. Map the demo phones onto synthetic shops in `var/demo_contacts.json`. The `var/` folder is git-ignored, so real numbers never reach the repository:
+5. In the Meta app's Basic settings, set the privacy policy URL to `<server>/privacy` and the data deletion URL to `<server>/data-deletion`; set `PRIVACY_CONTACT_EMAIL` so both pages show a contact address. Meta needs these before the app can be published, and an unpublished app receives only test webhooks from the dashboard.
+6. Set `OWNER_WA_ID` to the owner's number. The owner can send "hi" to open the 24-hour window for interactive approval cards. To alert the owner when that window is closed, configure the approval notification template below.
+7. Map the demo phones onto synthetic shops in `var/demo_contacts.json`. The `var/` folder is git-ignored, so real numbers never reach the repository:
 
    ```json
    {"C001": "9198XXXXXXXX", "C002": "9197XXXXXXXX"}
    ```
 
    Keys are `customer_id` values from `data/seed/customers.json`; values are country code plus number, digits only. Every number must also be on the test number's recipient list (step 2), or Meta answers with error 131030. A number that is not mapped is treated as an unknown sender and only gets the enquiry reply.
-7. Set `OWNER_DASHBOARD_TOKEN` to a long random string. The `/owner` dashboard and `/chat` ask for it as the HTTP Basic password (any user name). A server that talks to WhatsApp or paid models refuses to open those pages until it is set.
+8. Set `OWNER_DASHBOARD_TOKEN` to a long random string. The `/owner` dashboard and `/chat` ask for it as the HTTP Basic password (any user name). A server that talks to WhatsApp or paid models refuses to open those pages until it is set.
 
 ### Owner approval notification template
 
