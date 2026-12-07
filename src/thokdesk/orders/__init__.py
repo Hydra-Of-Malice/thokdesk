@@ -6,7 +6,8 @@ Public API (see ``docs/module-contracts.md``):
 * :func:`status_for_action`: where an order goes after ``rules.decide``.
 * :data:`AWAITING_CUSTOMER`: the statuses in which an order waits for the shop.
 * :class:`Store`: orders, stock reservations, processed messages, fingerprints, audit chain,
-  and ``expire_stale`` for orders the shop never answered.
+  and ``expire_stale`` for orders the shop never answered. ``approve_order`` rechecks credit
+  and audits ``CREDIT_RECHECK_FAILED`` or ``CREDIT_OVERRIDE_USED`` when the rules fail.
 * :func:`content_fingerprint`, :func:`image_fingerprint`: near-duplicate detection.
 """
 
@@ -20,10 +21,17 @@ from thokdesk.orders.state_machine import (
     status_for_action,
     transition,
 )
-from thokdesk.orders.store import StaleOrderVersion, Store
+from thokdesk.orders.store import (
+    CREDIT_OVERRIDE_USED,
+    CREDIT_RECHECK_FAILED,
+    StaleOrderVersion,
+    Store,
+)
 
 __all__ = [
     "AWAITING_CUSTOMER",
+    "CREDIT_OVERRIDE_USED",
+    "CREDIT_RECHECK_FAILED",
     "TERMINAL_STATUSES",
     "TRANSITIONS",
     "InvalidTransition",

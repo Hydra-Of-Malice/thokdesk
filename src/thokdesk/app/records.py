@@ -5,7 +5,8 @@
 pipeline records them as audit events on the order and reads them back on every re-decide:
 
 * ``owner_override``: the owner lifted the order's credit hold. Written only by the owner's
-  verified tap (``approvals``); read back as ``DecisionContext.owner_credit_override``.
+  verified tap (``approvals``); read back as ``DecisionContext.owner_credit_override``, and by
+  the approval itself (``owner_overrode``), so the credit recheck at approval honours it.
 * ``readings``: both transcripts of a voice note whose readings found different lines, keyed by
   the ``thokdesk.intake`` ``alt_texts`` keys. Read back as ``DecisionContext.readings``, so the
   shop can pick one with a button (``clarify``). Stored as a list of ``[key, text]`` pairs,
@@ -43,6 +44,20 @@ def record_readings(store: Any, order: Order, alt_texts: Mapping[str, str]) -> N
         return
     pairs = [[key, text] for key, text in readings.items()]
     store.append_audit(READINGS_EVENT, {"readings": pairs}, order_id=order.order_id)
+
+
+def owner_overrode(store: Any, order_id: str) -> bool:
+    """True once the owner has lifted ``order_id``'s credit hold (an ``owner_override`` event)."""
+    return _facts(store.audit_log(order_id))[0]
+
+
+def latest_payload(entries: list[dict[str, Any]], event: str) -> dict[str, Any]:
+    """The payload of the newest ``event`` entry in ``entries`` (empty if there is none)."""
+    for entry in reversed(entries):
+        payload = entry.get("payload")
+        if entry.get("event") == event and isinstance(payload, dict):
+            return payload
+    return {}
 
 
 def readings_of(store: Any, order_id: str) -> dict[str, str]:
