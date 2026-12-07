@@ -100,6 +100,9 @@ services:
       # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
       - key: OWNER_DASHBOARD_TOKEN
         generateValue: true
+      # "false" opens the owner pages, web chat and owner API with no password (public demo).
+      - key: OWNER_LOGIN
+        sync: false
 
   # The owner frontend in web/, served at https://thokdesk.pallabdas.me: a static build. Backend
   # paths are rewritten to the API service, so the browser sees one origin and needs no CORS

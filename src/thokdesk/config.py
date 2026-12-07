@@ -58,6 +58,9 @@ class Settings(BaseSettings):
 
     # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
     owner_dashboard_token: str = ""
+    # False opens the owner pages, the web chat and the owner API to anyone, with no password.
+    # Meant for a public demo on synthetic data: anyone can approve orders and spend model calls.
+    owner_login: bool = True
     # Browser origins allowed to call the JSON API (comma-separated), e.g. the frontend's URL
     cors_allow_origins: str = ""
     # Local, git-ignored JSON {customer_id: wa_id} mapping real demo phones onto synthetic shops

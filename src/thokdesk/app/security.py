@@ -4,6 +4,8 @@
   ``OWNER_DASHBOARD_TOKEN`` environment variable), ``/owner``, ``/orders`` and ``/chat`` require
   HTTP Basic auth with the token as the password (any user name), or
   ``Authorization: Bearer <token>`` (what the JSON API under ``/api/v1`` expects).
+* ``OWNER_LOGIN=false`` (``Settings.owner_login``) turns the login off: every owner page and
+  API is open to anyone. Use it only for a public demo on synthetic data.
 * Without a token the pages are open only on an offline install.
   A server that talks to WhatsApp, paid models or Neo4j refuses them (503) until a token is set.
 * Every dashboard form posts a signed button payload for the exact order version it shows, so a
@@ -124,6 +126,8 @@ def require_owner(request: Request) -> None:
     """FastAPI dependency: the dashboard token as HTTP Basic password or as a Bearer token
     (the JSON API); fail closed when the server is exposed and no token is configured."""
     settings = request.app.state.settings
+    if not settings.owner_login:
+        return
     token = dashboard_token(settings)
     if not token:
         if is_exposed(settings):

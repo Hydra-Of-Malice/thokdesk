@@ -214,6 +214,21 @@ class TestAccess:
             assert web.get("/owner", headers={"Authorization": f"Basic {bad}"}).status_code == 401
             assert web.get("/owner", headers={"Authorization": f"Basic {good}"}).status_code == 200
 
+    def test_owner_login_off_opens_everything_without_a_password(
+        self, runtime: Runtime, tmp_path: Any
+    ) -> None:
+        open_demo = make_settings(
+            f"sqlite:///{(tmp_path / 'o.db').as_posix()}",
+            thokdesk_provider_mode="live",
+            owner_dashboard_token="s3cret-pass",
+            owner_login=False,
+        )
+        with WebClient(create_app(open_demo, runtime=runtime)) as web:
+            assert web.get("/owner").status_code == 200
+            assert web.get("/chat").status_code == 200
+            assert web.get("/api/v1/meta").status_code == 200
+            assert web.get("/api/v1/meta", headers={"Authorization": "Bearer"}).status_code == 200
+
 
 class TestWebChat:
     def test_chat_page_is_labelled_as_the_demo_fallback(self, client: WebClient) -> None:
