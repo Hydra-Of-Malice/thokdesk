@@ -97,6 +97,9 @@ services:
         value: data/seed
       - key: THOKDESK_KILL_SWITCH
         value: "false"
+      # The Gen-Z IITian number is shared with the CRM: answer only the owner and registered shops.
+      - key: THOKDESK_SHARED_NUMBER
+        value: "true"
       # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
       - key: OWNER_DASHBOARD_TOKEN
         generateValue: true

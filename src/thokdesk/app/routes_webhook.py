@@ -73,14 +73,15 @@ async def _accept(
     runtime: Runtime, payload: dict[str, Any], background: BackgroundTasks
 ) -> Response:
     """Record delivery failures, claim and persist each new message, and hand it to the worker."""
-    for failure in delivery_failures(payload):
+    number = runtime.settings.whatsapp_phone_number_id
+    for failure in delivery_failures(payload, number):
         await run_in_threadpool(runtime.record_failure, failure)
         outbox = runtime.pipeline.outbox
         if outbox is not None and failure.code == ERR_OUTSIDE_WINDOW:
             background.add_task(outbox.recover_owner_delivery, failure)
-    for status, count in delivery_status_counts(payload).items():
+    for status, count in delivery_status_counts(payload, number).items():
         runtime.delivery_statuses[status] += count
-    for message in parse_webhook(payload):
+    for message in parse_webhook(payload, number):
         await _enqueue(runtime, message)
     return Response(status_code=200)
 
