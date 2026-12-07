@@ -53,7 +53,8 @@ The payload is at most 256 characters, which is WhatsApp's limit for a button id
 | `reaction`, `system`, `ephemeral`, `request_welcome` | ignored | |
 | anything else (sticker, location, ...) | TEXT with `text=None` | |
 
-`context.forwarded` and `context.frequently_forwarded` both set `forwarded=True`. The sender id is `from`, falling back to the business-scoped `from_user_id`/`user_id` when Meta omits the phone number. `statuses[]` entries are not messages; `delivery_failures` reports the failed ones (code, title) for the dashboard.
+`context.forwarded` and `context.frequently_forwarded` both set `forwarded=True`. The sender id is `from`, falling back to the business-scoped `from_user_id`/`user_id` when Meta omits the phone number. `statuses[]` entries are not messages; `delivery_failures` reports the failed ones with the code, title and any diagnostic details or link from Meta.
+`delivery_status_counts` counts the sent, delivered and read callbacks in the batch.
 
 **Client.** `WhatsAppClient(access_token, phone_number_id, *, graph_version="v23.0", ...)`, or `WhatsAppClient.from_settings(settings)`, which returns `None` when WhatsApp is not configured.
 

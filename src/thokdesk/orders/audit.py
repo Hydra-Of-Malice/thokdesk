@@ -87,14 +87,18 @@ def read_entries(
     after: int | None = None,
     limit: int | None = None,
     events: Iterable[str] | None = None,
+    before: int | None = None,
+    newest_first: bool = False,
 ) -> list[dict[str, Any]]:
-    """Entries oldest first, optionally only those for ``order_id``, with ``seq`` above
-    ``after``, of the given ``events``, at most ``limit``; payloads are parsed."""
-    query = select(audit_log).order_by(audit_log.c.seq)
+    """Read audit entries with parsed payloads, optionally filtered, bounded and limited."""
+    order = audit_log.c.seq.desc() if newest_first else audit_log.c.seq
+    query = select(audit_log).order_by(order)
     if order_id is not None:
         query = query.where(audit_log.c.order_id == order_id)
     if after is not None:
         query = query.where(audit_log.c.seq > after)
+    if before is not None:
+        query = query.where(audit_log.c.seq < before)
     if events is not None:
         query = query.where(audit_log.c.event.in_(sorted(set(events))))
     if limit is not None:

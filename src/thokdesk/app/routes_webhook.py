@@ -22,6 +22,7 @@ from thokdesk.app.worker import Job
 from thokdesk.channels.whatsapp import (
     ERR_OUTSIDE_WINDOW,
     delivery_failures,
+    delivery_status_counts,
     parse_webhook,
     verify_signature,
 )
@@ -72,10 +73,12 @@ async def _accept(
 ) -> Response:
     """Record delivery failures, claim and persist each new message, and hand it to the worker."""
     for failure in delivery_failures(payload):
-        runtime.record_failure(failure)
+        await run_in_threadpool(runtime.record_failure, failure)
         outbox = runtime.pipeline.outbox
         if outbox is not None and failure.code == ERR_OUTSIDE_WINDOW:
             background.add_task(outbox.recover_owner_delivery, failure)
+    for status, count in delivery_status_counts(payload).items():
+        runtime.delivery_statuses[status] += count
     for message in parse_webhook(payload):
         fresh = await run_in_threadpool(runtime.store.enqueue_inbound, message)
         if not fresh:

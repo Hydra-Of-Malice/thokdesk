@@ -66,6 +66,7 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | POST | `/api/v1/orders/{id}/edit` | owner | JSON `{version, changes: [{line_no, sku_id?, unit?, qty?, remove?}], add: [{sku_id, unit, qty}], note?}`; re-decided, shop gets a new read-back; 409 when stale |
 | POST | `/api/v1/kill-switch` | owner | JSON `{on: bool}`; stop or resume customer messages |
 | GET | `/api/v1/outbound/blocked?limit=` | owner | outgoing messages the gate stopped, with reasons |
+| GET | `/api/v1/outbound/failures?limit=&after=` | owner | persisted WhatsApp delivery failures, newest first, with a hashed recipient and troubleshooting hints |
 | GET | `/api/v1/stats?days=` | owner | KPIs: orders by status, approved and waiting value, line coverage, negotiation bands, input/language mix, top SKUs and shops, per-day series |
 | GET | `/api/v1/audit?after=&limit=&event=&order_id=` | owner | audit entries after a cursor (polling) |
 | GET | `/api/v1/events?after=&timeout=` | owner | server-sent events: each new audit entry as `event: audit` with `id: seq`; resumes from `Last-Event-ID` |
@@ -97,7 +98,7 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | GET, PUT | `/api/v1/settings/rules-policy` | owner | read or update order decision thresholds |
 | PUT | `/api/v1/customers/{id}/credit` | owner | update the shop's credit limit and days |
 | GET | `/api/docs`, `/api/openapi.json` | none | interactive API docs and the OpenAPI schema |
-| GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, delivery failures, audit-chain check |
+| GET | `/ops/metrics` | owner | order counts by status, durable inbox (pending / done / failed), worker queue, WhatsApp status counts, delivery failures, audit-chain check |
 | GET | `/health` | none | `ok`, `warming` or `degraded` (200); 503 if the runtime could not be built |
 | GET | `/` | none | redirects to `/owner` |
 
@@ -205,3 +206,14 @@ Render: `render.yaml` defines one Docker web service with its health check at `/
 - The web chat's owner persona and the dashboard share one password. There are no per-user accounts.
 
 **Master data.** Owner edits (new shops, shop changes, taught phrases) are stored in the `master_records` table and applied to the running world in place by `app.master_data.MasterData`; `build_runtime` re-applies them over the seed at startup. Each change writes an audit entry (`customer_created`, `customer_updated`, `alias_taught`, `alias_forgotten`, `stock_adjusted`).
+
+
+### WhatsApp delivery status
+
+`/api/v1/outbound/failures` returns `items` and `next`. Pass `next` as `after` to fetch older
+failures. A null `next` marks the end. Failure events also appear in `/api/v1/audit` as
+`delivery_status_failed`.
+
+`/ops/metrics` includes `delivery_failures_persisted` from the audit log and
+`delivery_statuses` with `sent`, `delivered` and `read` callback counts for the current process.
+The existing `delivery_failures` counts the last 20 failures retained for the dashboard.

@@ -27,6 +27,7 @@ from thokdesk.app import (
     routes_replenishment,
     routes_settings,
     routes_webhook,
+    routes_whatsapp,
 )
 from thokdesk.app.observability import RequestIdMiddleware
 from thokdesk.app.runtime import Runtime, build_runtime
@@ -101,6 +102,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_owner.router)
     app.include_router(routes_chat.router)
     app.include_router(routes_ops.router)
+    app.include_router(routes_whatsapp.router)
     app.include_router(routes_api.router)
     app.include_router(routes_api_actions.router)
     app.include_router(routes_master.router)

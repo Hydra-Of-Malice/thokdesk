@@ -3,21 +3,29 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from collections import deque
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 from thokdesk.app.lazy import mod
 from thokdesk.app.master_data import MasterData
+from thokdesk.app.observability import safe_for_log
 from thokdesk.app.outbox import Outbox
 from thokdesk.app.owner_settings import OwnerSettings
-from thokdesk.app.pipeline import Pipeline
+from thokdesk.app.pipeline import Pipeline, hash_id
 from thokdesk.app.worker import Job, SenderSerialWorker
 from thokdesk.channels.webchat import WebChatChannel
-from thokdesk.channels.whatsapp import DeliveryFailure, WhatsAppClient, WhatsAppError
+from thokdesk.channels.whatsapp import (
+    COUNTED_DELIVERY_STATUSES,
+    DeliveryFailure,
+    WhatsAppClient,
+    WhatsAppError,
+)
 from thokdesk.config import Settings
 from thokdesk.domain.orders import Order
 from thokdesk.domain.world import World
@@ -26,6 +34,7 @@ from thokdesk.graph.base import Snapshot
 from thokdesk.providers.base import ProviderSet
 
 log = logging.getLogger(__name__)
+DELIVERY_FAILURE_EVENT = "delivery_status_failed"
 
 READBACK_TIMEOUT = timedelta(hours=12)
 """How long an order may wait for the shop (an answer, or the read-back confirmation) before it
@@ -58,6 +67,7 @@ class Runtime:
         self.worker = SenderSerialWorker(self.process, max_workers=max_workers)
         self.master = MasterData(pipeline, store, owner_wa_id=settings.owner_wa_id)
         self.failures: deque[DeliveryFailure] = deque(maxlen=20)
+        self.delivery_statuses = dict.fromkeys(COUNTED_DELIVERY_STATUSES, 0)
         self.warmup_error: str | None = None
         self.ready = False
         self.readback_timeout = readback_timeout
@@ -215,9 +225,42 @@ class Runtime:
         self.pipeline.handle(message, media, already_claimed=job.already_claimed)
 
     def record_failure(self, failure: DeliveryFailure) -> None:
-        """Remember an asynchronous delivery failure reported by Meta (shown on the dashboard)."""
-        log.warning("WhatsApp delivery failed (code %s): %s", failure.code, failure.title)
-        self.failures.appendleft(failure)
+        """Persist a Meta failure and keep the recent dashboard history."""
+        recipient = failure.recipient_id
+        pattern = re.escape(recipient)
+        if recipient.isascii() and recipient.isdigit():
+            # Meta may include the recipient as a formatted phone number in its error text.
+            pattern = r"\+?" + r"[ .()-]*".join(recipient)
+
+        def redact(text: str) -> str:
+            if recipient:
+                text = re.sub(pattern, "[redacted]", text)
+            for secret in (self.settings.whatsapp_access_token, self.settings.whatsapp_app_secret):
+                if secret:
+                    text = text.replace(secret, "[redacted]")
+            return text
+
+        title = redact(failure.title)
+        payload = {
+            "message_id": failure.message_id,
+            "recipient_hash": hash_id(recipient) if recipient else None,
+            "code": failure.code,
+            "title": title,
+        }
+        details = redact(failure.details) if failure.details is not None else None
+        href = redact(failure.href) if failure.href is not None else None
+        if details is not None:
+            payload["details"] = details
+        if href is not None:
+            payload["href"] = href
+        self.store.append_audit(DELIVERY_FAILURE_EVENT, payload)
+        self.failures.appendleft(replace(failure, title=title, details=details, href=href))
+        log.warning(
+            "WhatsApp delivery failed (code %s): %s%s",
+            failure.code,
+            safe_for_log(title),
+            f" — {safe_for_log(details)}" if details else "",
+        )
 
 
 def load_world(settings: Settings) -> World:
