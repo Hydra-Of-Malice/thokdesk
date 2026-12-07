@@ -53,7 +53,8 @@ The payload is at most 256 characters, which is WhatsApp's limit for a button id
 | `reaction`, `system`, `ephemeral`, `request_welcome` | ignored | |
 | anything else (sticker, location, ...) | TEXT with `text=None` | |
 
-`context.forwarded` and `context.frequently_forwarded` both set `forwarded=True`. The sender id is `from`, falling back to the business-scoped `from_user_id`/`user_id` when Meta omits the phone number. `statuses[]` entries are not messages; `delivery_failures` reports the failed ones (code, title) for the dashboard.
+`context.forwarded` and `context.frequently_forwarded` both set `forwarded=True`. The sender id is `from`, falling back to the business-scoped `from_user_id`/`user_id` when Meta omits the phone number. `statuses[]` entries are not messages; `delivery_failures` reports the failed ones with the code, title and any diagnostic details or link from Meta.
+`delivery_status_counts` counts the sent, delivered and read callbacks in the batch.
 
 **Client.** `WhatsAppClient(access_token, phone_number_id, *, graph_version="v23.0", ...)`, or `WhatsAppClient.from_settings(settings)`, which returns `None` when WhatsApp is not configured.
 
@@ -65,6 +66,8 @@ The payload is at most 256 characters, which is WhatsApp's limit for a button id
 | `upload_media`, `send_audio` | upload to `/{phone_number_id}/media`, then send as a voice note |
 | `download_media(media_id)` | fetches the short-lived URL and downloads at once. Media URLs expire after 5 minutes, so a 404 re-fetches the URL once |
 | `mark_read(message_id, typing=False)` | blue ticks, optionally with the typing indicator |
+| `health(waba_id, app_id)` | compact sending health for the WABA and phone, plus the app's subscription status |
+| `subscribe(waba_id)` | subscribe the app associated with the token to WABA webhooks |
 
 Requests are retried with exponential backoff on HTTP 429/5xx and on Meta's throttling or transient codes (4, 80007, 130429, 131000, 131016, 131056). `Retry-After` is honoured, up to 30 seconds. Other failures raise `WhatsAppError(status_code, code)`. Two cases get their own class because the fix is operational:
 

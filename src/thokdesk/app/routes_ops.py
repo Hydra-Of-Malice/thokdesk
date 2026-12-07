@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 
 from thokdesk import __version__
-from thokdesk.app.runtime import Runtime
+from thokdesk.app.runtime import DELIVERY_FAILURE_EVENT, Runtime
 from thokdesk.app.security import require_owner
 from thokdesk.app.web import get_runtime
 
@@ -41,6 +41,8 @@ def collect_metrics(runtime: Runtime, *, verify_chain: bool = True) -> dict[str,
         ],
         "worker": {"pending": runtime.worker.pending},
         "delivery_failures": len(runtime.failures),
+        "delivery_failures_persisted": store.audit_count(DELIVERY_FAILURE_EVENT),
+        "delivery_statuses": runtime.delivery_statuses.copy(),
         "audit_chain_ok": store.verify_audit_chain() if verify_chain else None,
     }
 

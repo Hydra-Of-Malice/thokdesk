@@ -14,6 +14,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -44,6 +46,15 @@ log = logging.getLogger(__name__)
 
 _IGNORED_TYPES = frozenset({"reaction", "system", "ephemeral", "request_welcome"})
 _PDF_MIME = "application/pdf"
+COUNTED_DELIVERY_STATUSES = ("sent", "delivered", "read")
+DELIVERY_FAILURE_HINTS = {
+    131047: "Ask the shop to send 'hi' to reopen the 24-hour window.",
+    131031: "Verify the business in Meta Business Manager.",
+    131030: "Add and verify the recipient on the Meta test number's allowed list.",
+    131026: "Check that the number belongs to an active WhatsApp user.",
+    130472: "Meta has included this number in an experiment.",
+    131049: "The recipient has reached Meta's per-user marketing limit. Try again later.",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +65,8 @@ class DeliveryFailure:
     recipient_id: str
     code: int | None
     title: str
+    details: str | None = None
+    href: str | None = None
 
 
 def verify_signature(body: bytes, signature_header: str, app_secret: str) -> bool:
@@ -95,24 +108,42 @@ def parse_webhook(payload: dict[str, Any]) -> list[InboundMessage]:
     return messages
 
 
-def delivery_failures(payload: dict[str, Any]) -> list[DeliveryFailure]:
-    """Return the ``failed`` delivery statuses in a webhook body (for logs and the dashboard)."""
-    failures: list[DeliveryFailure] = []
+def _statuses(payload: dict[str, Any]) -> Iterator[dict[str, Any]]:
     for entry in payload.get("entry") or []:
         for change in entry.get("changes") or []:
-            for status in (change.get("value") or {}).get("statuses") or []:
-                if status.get("status") != "failed":
-                    continue
-                error = (status.get("errors") or [{}])[0]
-                recipient = status.get("recipient_id") or status.get("recipient_user_id") or ""
-                failures.append(
-                    DeliveryFailure(
-                        message_id=str(status.get("id", "")),
-                        recipient_id=str(recipient),
-                        code=_int_or_none(error.get("code")),
-                        title=str(error.get("title") or error.get("message") or ""),
-                    )
-                )
+            yield from (change.get("value") or {}).get("statuses") or []
+
+
+def delivery_status_counts(payload: dict[str, Any]) -> Counter[str]:
+    """Count the sent, delivered and read callbacks in a webhook batch."""
+    return Counter(
+        status["status"]
+        for status in _statuses(payload)
+        if status.get("status") in COUNTED_DELIVERY_STATUSES
+    )
+
+
+def delivery_failures(payload: dict[str, Any]) -> list[DeliveryFailure]:
+    """Return one failure per failed delivery status, with Meta's diagnostic text when supplied."""
+    failures: list[DeliveryFailure] = []
+    for status in _statuses(payload):
+        if status.get("status") != "failed":
+            continue
+        error = (status.get("errors") or [{}])[0]
+        error_data = error.get("error_data") or {}
+        details = error_data.get("details")
+        href = error.get("href") or error_data.get("href")
+        recipient = status.get("recipient_id") or status.get("recipient_user_id") or ""
+        failures.append(
+            DeliveryFailure(
+                message_id=str(status.get("id", "")),
+                recipient_id=str(recipient),
+                code=_int_or_none(error.get("code")),
+                title=str(error.get("title") or error.get("message") or ""),
+                details=details if isinstance(details, str) else None,
+                href=href if isinstance(href, str) else None,
+            )
+        )
     return failures
 
 

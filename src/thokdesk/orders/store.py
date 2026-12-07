@@ -1036,6 +1036,21 @@ class Store:
         with self._engine.connect() as conn:
             return audit.read_entries(conn, order_id, after=after, limit=limit, events=events)
 
+    def audit_latest(
+        self, event: str, *, before: int | None = None, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        """Return the newest entries for one event, optionally before an exclusive seq cursor."""
+        with self._engine.connect() as conn:
+            return audit.read_entries(
+                conn, events=(event,), before=before, limit=limit, newest_first=True
+            )
+
+    def audit_count(self, event: str) -> int:
+        """Count persisted entries for an event without loading their payloads."""
+        with self._engine.connect() as conn:
+            query = select(func.count()).select_from(audit_log).where(audit_log.c.event == event)
+            return conn.execute(query).scalar_one()
+
     def audit_head(self) -> int:
         """The newest audit ``seq`` (0 for an empty log)."""
         with self._engine.connect() as conn:

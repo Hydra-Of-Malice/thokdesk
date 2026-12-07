@@ -105,7 +105,7 @@ uv run thokdesk serve         # http://localhost:8000/chat (web chat) and /owner
 
 Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use the real models, and add the WhatsApp Cloud API settings to go live on WhatsApp. See [docs/setup.md](docs/setup.md).
 
-A demo runs at https://thokdesk.pallabdas.me (API docs at `/api/docs`). To deploy your own on Render, create a Blueprint from `render.yaml`. Then check the running service with `scripts/smoke_deploy.py` (see [docs/setup.md](docs/setup.md#4-deploy)).
+The [hosted demo walkthrough](docs/demo.md) has sample web chat orders to try at https://thokdesk.pallabdas.me (API docs at `/api/docs`). To deploy your own on Render, create a Blueprint from `render.yaml`. Then check the running service with `scripts/smoke_deploy.py` (see [docs/setup.md](docs/setup.md#4-deploy)).
 
 ## JSON API
 
@@ -120,7 +120,7 @@ A frontend uses the owner API under `/api/v1`. Send `Authorization: Bearer <OWNE
 | Insights | items bought together, recommendations per shop, dormant shops, brand and category share |
 | Replenishment | purchase-order drafts from demand: create, approve, reject, receive |
 | Settings | pricing policy, rules policy, kill switch |
-| Live | `/audit` with paging, `/events` (server-sent events), `/stats`, `/outbound/blocked`, `/ops/metrics` |
+| Live | `/audit` with paging, `/events` (server-sent events), `/stats`, `/outbound/blocked`, `/outbound/failures`, `/whatsapp/health`, `/ops/metrics` |
 
 The full route table is in [src/thokdesk/app/README.md](src/thokdesk/app/README.md).
 

@@ -36,6 +36,8 @@ ERR_OUTSIDE_WINDOW = 131047
 _RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
 _RETRYABLE_CODES = frozenset({4, 80007, 130429, 131000, 131016, 131056})
 _MAX_RETRY_AFTER_S = 30.0
+_WABA_FIELDS = ("status", "account_review_status", "business_verification_status")
+_PHONE_FIELDS = ("status", "quality_rating")
 
 
 class WhatsAppError(RuntimeError):
@@ -77,6 +79,7 @@ class WhatsAppClient:
         self._owns_http = http is None
         self._base = f"{base_url.rstrip('/')}/{graph_version}"
         self._phone_number_id = phone_number_id
+        self._access_token = access_token
         self._headers = {"Authorization": f"Bearer {access_token}"}
         self._max_retries = max_retries
         self._backoff_s = backoff_s
@@ -206,6 +209,87 @@ class WhatsAppClient:
             payload["typing_indicator"] = {"type": "text"}
         self._request("POST", f"{self._base}/{self._phone_number_id}/messages", json=payload)
 
+    def health(self, waba_id: str, app_id: str) -> dict[str, Any]:
+        """Summarize account health, phone health and the app's WABA subscription.
+
+        A restriction on either entity takes precedence over available sending.
+        """
+        waba = self._management_request(
+            "GET", waba_id, fields=",".join((*_WABA_FIELDS, "health_status"))
+        )
+        phone = self._management_request(
+            "GET", self._phone_number_id, fields=",".join((*_PHONE_FIELDS, "health_status"))
+        )
+        health = [record.get("health_status") or {} for record in (waba, phone)]
+        states = [record.get("can_send_message") for record in health]
+        can_send = next(
+            (state for state in ("BLOCKED", "LIMITED") if state in states),
+            states[1] or states[0],
+        )
+        errors = []
+        for record in health:
+            for entity in record.get("entities") or []:
+                for error in entity.get("errors") or []:
+                    issue = {
+                        "entity": entity.get("entity_type"),
+                        "code": error.get("error_code"),
+                        "description": self._redact_token(error.get("error_description")),
+                        "solution": self._redact_token(error.get("possible_solution")),
+                    }
+                    if issue not in errors:
+                        errors.append(issue)
+        return {
+            "configured": True,
+            "can_send_message": can_send,
+            "errors": errors,
+            "app_subscribed": self.is_app_subscribed(waba_id, app_id),
+            "waba": {field: waba.get(field) for field in _WABA_FIELDS},
+            "phone_number": {field: phone.get(field) for field in _PHONE_FIELDS},
+        }
+
+    def is_app_subscribed(self, waba_id: str, app_id: str) -> bool:
+        """Check the WABA's subscribed apps, following Graph's pagination cursor."""
+        params: dict[str, str] = {}
+        seen = set()
+        while True:
+            page = self._management_request("GET", f"{waba_id}/subscribed_apps", **params)
+            for app in page.get("data") or []:
+                info = app.get("whatsapp_business_api_data") or app
+                if app_id and str(info.get("id", "")) == app_id:
+                    return True
+            paging = page.get("paging") or {}
+            if not paging.get("next") or not app_id:
+                return False
+            cursor = (paging.get("cursors") or {}).get("after")
+            if not cursor or cursor in seen:
+                raise WhatsAppError("Graph returned an invalid subscribed_apps cursor")
+            seen.add(cursor)
+            params["after"] = cursor
+
+    def subscribe(self, waba_id: str) -> None:
+        """Subscribe the app associated with the access token to the WABA's webhooks."""
+        result = self._management_request("POST", f"{waba_id}/subscribed_apps")
+        if result.get("success") is not True:
+            raise WhatsAppError("Meta did not confirm the WABA subscription")
+
+    def _management_request(self, method: str, path: str, **params: str) -> dict[str, Any]:
+        try:
+            response = self._request(method, f"{self._base}/{path}", params=params)
+        except WhatsAppError as exc:
+            raise WhatsAppError(
+                self._redact_token(str(exc)), status_code=exc.status_code, code=exc.code
+            ) from None
+        try:
+            result = response.json()
+        except ValueError:
+            raise WhatsAppError("Graph returned invalid JSON") from None
+        if not isinstance(result, dict):
+            raise WhatsAppError("Graph returned an unexpected response")
+        return result
+
+    def _redact_token(self, text: str | None) -> str | None:
+        return text.replace(self._access_token, "[redacted]") if text else text
+
     def close(self) -> None:
         """Close the underlying HTTP client if this instance created it."""
         if self._owns_http:
@@ -246,6 +330,13 @@ class WhatsAppClient:
         if retry_after and retry_after.isdigit():
             delay = max(delay, min(float(retry_after), _MAX_RETRY_AFTER_S))
         self._sleep(delay)
+
+
+def whatsapp_health(client: WhatsAppClient | None, settings: Settings) -> dict[str, Any]:
+    """Shared health response for the HTTP API and command line."""
+    if client is None or not settings.whatsapp_business_account_id:
+        return {"configured": False}
+    return client.health(settings.whatsapp_business_account_id, settings.whatsapp_app_id)
 
 
 def error_from_response(response: httpx.Response) -> WhatsAppError:

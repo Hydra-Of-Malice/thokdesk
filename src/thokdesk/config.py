@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     # WhatsApp Cloud API
     whatsapp_access_token: str = ""
     whatsapp_phone_number_id: str = ""
+    whatsapp_business_account_id: str = ""
+    whatsapp_app_id: str = ""
     whatsapp_verify_token: str = "change-me"
     whatsapp_app_secret: str = ""
     whatsapp_graph_version: str = "v23.0"
