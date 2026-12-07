@@ -1,0 +1,177 @@
+.oslip {
+  position: relative;
+  outline: none;
+  transition: transform 0.25s var(--ease-out);
+}
+.oslip.is-focused .slip {
+  border-color: var(--carbon);
+  box-shadow: 0 0 0 3px var(--carbon-soft), 0 18px 30px -20px #1a1d4a66;
+}
+.oslip.is-decided .slip > *:not(.oslip-stamp):not(.slip-perf):not(.slip-no) {
+  opacity: 0.45;
+  transition: opacity 0.4s;
+}
+
+.oslip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-right: 92px;
+  margin-bottom: 14px;
+}
+.oslip-head h3 {
+  font-size: var(--t-xl);
+  font-weight: 680;
+  font-stretch: 80%;
+  line-height: 1;
+}
+.oslip-sub {
+  margin-top: 4px;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+}
+.oslip-sub span { margin: 0 4px; color: var(--rule); }
+.oslip-head .status {
+  position: absolute;
+  top: 46px;
+  right: 20px;
+}
+
+.oslip-said {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 4px 14px 14px 14px;
+  background: #e8f2e4;
+  border: 1px solid #d3e4cd;
+}
+.oslip-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: #3f6b3a;
+}
+.oslip-kind svg { width: 14px; height: 14px; }
+.oslip-said blockquote {
+  margin: 4px 0 0;
+  font-size: 1.06rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  color: var(--ink);
+}
+
+.oslip-lines {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.oslip-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 56px;
+  grid-template-areas:
+    'heard heard heard heard'
+    'product qty total conf';
+  column-gap: 14px;
+  align-items: baseline;
+  padding: 7px 0 8px;
+  border-bottom: 1px solid var(--rule-blue);
+}
+.ol-heard {
+  grid-area: heard;
+  font-size: var(--t-sm);
+  font-style: italic;
+  color: var(--ink-3);
+}
+.ol-product {
+  grid-area: product;
+  font-weight: 560;
+  min-width: 0;
+}
+.ol-product em { color: var(--khata); font-style: normal; }
+.ol-qty { grid-area: qty; color: var(--ink-2); }
+.ol-qty small { color: #8a6411; }
+.ol-total { grid-area: total; font-weight: 600; text-align: right; }
+.oslip-lines .conf { grid-area: conf; justify-self: end; }
+.ol-why {
+  grid-column: 1 / -1;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: #8a6411;
+}
+.oslip-lines li.is-flagged { background: linear-gradient(90deg, var(--haldi-soft), transparent 70%); }
+
+.oslip-nego {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: var(--t-sm);
+}
+.oslip-nego.needs {
+  background: var(--haldi-soft);
+  box-shadow: inset 3px 0 0 var(--haldi);
+}
+
+.oslip-foot {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+.oslip-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.oslip-total span { color: var(--ink-3); font-size: var(--t-sm); }
+.oslip-total strong {
+  font-size: var(--t-2xl);
+  font-weight: 700;
+  font-stretch: 78%;
+  letter-spacing: -0.02em;
+}
+.oslip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.oslip-open {
+  margin-left: auto;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--carbon);
+  text-decoration: none;
+}
+.oslip-open:hover { text-decoration: underline; }
+
+.oslip-stamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.oslip-stamp .stamp { transform-origin: center; font-size: 1.6rem; }
+.oslip-stamp .stamp-hi { font-size: 2.6rem; }
+
+.oslip.is-compact .oslip-said { margin-bottom: 10px; }
+
+@media (max-width: 520px) {
+  .oslip .slip-no { position: static; margin-bottom: 6px; }
+  .oslip-head { padding-right: 0; flex-direction: column; }
+  .oslip-head .status { position: static; }
+  .oslip-lines li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'heard heard'
+      'product product'
+      'qty total'
+      'conf conf';
+  }
+  .oslip-lines .conf { justify-self: start; }
+}

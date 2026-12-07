@@ -121,6 +121,12 @@ uv run thokdesk serve         # http://localhost:8000/chat (web chat) and /owner
 
 Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use the real models, and add the WhatsApp Cloud API settings to go live on WhatsApp. See [docs/setup.md](docs/setup.md).
 
+The owner frontend (landing page, order desk and a live side-by-side demo) lives in [`web/`](web/README.md). With the server running:
+
+```bash
+cd web && npm install && npm run dev   # http://localhost:5173, proxies the API on :8000
+```
+
 The [hosted demo walkthrough](docs/demo.md) has sample web chat orders to try at https://thokdesk.pallabdas.me (API docs at `/api/docs`). To deploy your own on Render, create a Blueprint from `render.yaml`. Then check the running service with `scripts/smoke_deploy.py` (see [docs/setup.md](docs/setup.md#4-deploy)).
 
 ## JSON API
@@ -156,6 +162,7 @@ The full route table is in [src/thokdesk/app/README.md](src/thokdesk/app/README.
 | `src/thokdesk/intake` | Voice / photo / PDF / text → text |
 | `src/thokdesk/channels` | WhatsApp Cloud API, signed buttons, web chat |
 | `src/thokdesk/app` | FastAPI app, worker, pipeline, owner dashboard |
+| `web/` | Owner frontend: landing page, order desk and live demo (Vite + React) |
 | `src/thokdesk/graph` | Owner sales insights from purchase history and approved orders |
 | `src/thokdesk/replenishment` | Draft purchase orders for the warehouse (extension) |
 | `src/thokdesk/data`, `data/seed` | The synthetic Delhi distributor (catalogue, shops, prices, ledger) |

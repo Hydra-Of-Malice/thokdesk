@@ -153,9 +153,16 @@ def require_owner(request: Request) -> None:
     if not password or not hmac.compare_digest(password.encode(), token.encode()):
         if password:  # a browser's first, credential-less request is not a failed guess
             throttle.fail(client)
+        # A frontend that sends a Bearer token shows its own sign-in form; the Basic challenge
+        # would make the browser open its native password dialog on top of it.
+        challenge = (
+            {}
+            if scheme.lower() == "bearer"
+            else {"WWW-Authenticate": 'Basic realm="ThokDesk owner"'}
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Owner login required",
-            headers={"WWW-Authenticate": 'Basic realm="ThokDesk owner"'},
+            headers=challenge,
         )
     throttle.succeed(client)

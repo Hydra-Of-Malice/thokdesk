@@ -1,0 +1,216 @@
+/* Health strip: one row of instruments under a big audit-chain verdict. ------------------ */
+.guard-health {
+  display: grid;
+  gap: 0;
+  margin-bottom: 36px;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.gh-chain {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+.gh-chain > svg {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  stroke-width: 1.6;
+}
+.gh-chain strong {
+  display: block;
+  font-size: var(--t-xl);
+  font-weight: 680;
+  font-stretch: 80%;
+  line-height: 1.05;
+}
+.gh-chain span {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  max-width: 64ch;
+}
+.gh-chain.is-ok > svg,
+.gh-chain.is-ok strong { color: var(--patti); }
+.gh-chain.is-broken {
+  background: var(--khata-soft);
+}
+.gh-chain.is-broken > svg,
+.gh-chain.is-broken strong { color: var(--khata); }
+
+.gh-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+}
+.gauge {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 14px 20px 16px;
+  border-right: 1px solid var(--paper-2);
+  border-bottom: 1px solid var(--paper-2);
+  margin: 0 -1px -1px 0;
+}
+.gauge::before {
+  /* A small needle mark at the top edge, coloured by state. */
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 0;
+  width: 18px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--rule);
+}
+.gauge.is-patti::before { background: var(--patti); }
+.gauge.is-haldi::before { background: var(--haldi); }
+.gauge.is-khata::before { background: var(--khata); }
+.gauge.is-khata .figure-sm { color: var(--khata); }
+.gauge-label {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.gauge-value {
+  display: grid;
+  gap: 2px;
+}
+.gauge-sub {
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+.gauge-sub b { font-weight: 560; }
+.gauge-sub b.is-bad { color: var(--khata); font-weight: 680; }
+.gh-warn {
+  padding: 10px 20px;
+  background: var(--haldi-soft);
+  color: #6b4d0c;
+}
+
+/* Blocked replies --------------------------------------------------------------------- */
+.blocked-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.blocked-section-head h2 {
+  font-size: var(--t-xl);
+  font-weight: 680;
+  font-stretch: 82%;
+}
+.blocked-explain {
+  margin: 6px 0 18px;
+  max-width: 70ch;
+}
+
+.blocked-list {
+  display: grid;
+  gap: 26px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  align-items: start;
+}
+
+/* The shadow sits on a wrapper because the mask below would clip it. */
+.blocked-wrap { filter: drop-shadow(0 8px 12px #1a1d4a1c); }
+
+/* Torn along the bottom: the slip was ripped out of the book and kept back. */
+.slip.blocked {
+  --tear: 7px;
+  display: grid;
+  gap: 12px;
+  padding-bottom: calc(20px + var(--tear));
+  border-bottom: 0;
+  box-shadow: none;
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tear)) 100%;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--tear)) 100%;
+}
+.slip.blocked::before { bottom: var(--tear); }
+
+.blocked-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding-right: 64px; /* room for the slip number */
+}
+.blocked-head a {
+  color: var(--carbon);
+  font-weight: 600;
+  text-decoration: none;
+}
+.blocked-head a:hover { text-decoration: underline; }
+.blocked-stamp {
+  display: inline-block;
+  padding: 2px 9px 0;
+  border: 2px solid var(--khata);
+  border-radius: 6px;
+  color: var(--khata);
+  font-weight: 720;
+  font-stretch: 112%;
+  font-size: var(--t-sm);
+  transform: rotate(-4deg);
+  mix-blend-mode: multiply;
+  opacity: 0.88;
+}
+
+.blocked-text {
+  margin: 0;
+  padding: 4px 0 4px 14px;
+  border-left: 2px solid var(--rule);
+  font-size: var(--t-md);
+  line-height: 1.65;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* faint ruled lines, as on a bill book page */
+  background: repeating-linear-gradient(transparent 0 calc(1.65em - 1px), var(--paper-2) calc(1.65em - 1px) 1.65em);
+}
+.blocked-text mark {
+  background: var(--khata-soft);
+  color: inherit;
+  padding: 0 1px;
+  border-radius: 2px;
+  text-decoration: underline wavy var(--khata);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
+
+.blocked-violations {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px dashed var(--rule);
+  list-style: none;
+  font-size: var(--t-sm);
+}
+.blocked-violations li { line-height: 1.45; }
+.blocked-violations strong {
+  font-weight: 640;
+  color: var(--khata);
+}
+.blocked-violations q {
+  color: var(--ink);
+}
+.blocked-violations span {
+  display: block;
+  color: var(--ink-2);
+}
+
+@media (max-width: 520px) {
+  .gh-chain { align-items: flex-start; padding: 16px; }
+  .gh-chain > svg { width: 36px; height: 36px; }
+  .gauge { padding: 12px 16px 14px; }
+  .slip.blocked { padding-left: 18px; padding-right: 16px; }
+}

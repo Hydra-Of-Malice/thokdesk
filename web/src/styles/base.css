@@ -1,0 +1,171 @@
+/*
+  ThokDesk design tokens.
+  Material: carbon-copy bill books, khata ledgers and rubber approval stamps.
+  Paper is cool and slightly green like ruled ledger stock; the accent is carbon indigo,
+  the colour of stamp ink and carbon copies. Khata red marks holds and refusals.
+*/
+@import '@fontsource-variable/anek-devanagari/wdth.css';
+@import '@fontsource/tiro-devanagari-hindi/400.css';
+@import '@fontsource/tiro-devanagari-hindi/400-italic.css';
+
+:root {
+  --paper: #f3f4ef;
+  --paper-2: #e9ebe3;
+  --paper-3: #dfe2d8;
+  --sheet: #fbfbf8;
+  --ink: #17191f;
+  --ink-2: #464a55;
+  --ink-3: #7a7f8a;
+  --rule: #cfd5cb;
+  --rule-blue: #b8c9e2;
+  --carbon: #2f37a8;
+  --carbon-2: #4b53c9;
+  --carbon-soft: #e3e5fa;
+  --carbon-night: #12143f;
+  --carbon-night-2: #1c1f5a;
+  --khata: #c0322b;
+  --khata-soft: #f7e1de;
+  --haldi: #e5b33f;
+  --haldi-soft: #f8edcf;
+  --patti: #2e7d4f;
+  --patti-soft: #dcefe2;
+
+  --font-ui: 'Anek Devanagari Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-serif: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', Georgia, serif;
+  --font-hand: 'Kalam', 'Tiro Devanagari Hindi', cursive;
+
+  /* Type scale: perfect fourth, 16px base */
+  --t-xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-md: 1rem;
+  --t-lg: 1.333rem;
+  --t-xl: 1.777rem;
+  --t-2xl: 2.369rem;
+  --t-3xl: 3.157rem;
+  --t-4xl: 4.209rem;
+
+  --r-sm: 4px;
+  --r-md: 10px;
+  --r-lg: 18px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-stamp: cubic-bezier(0.2, 1.6, 0.4, 1);
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--t-md);
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--carbon);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+::selection {
+  background: var(--haldi);
+  color: var(--ink);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.serif {
+  font-family: var(--font-serif);
+}
+
+.hand {
+  font-family: var(--font-hand);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

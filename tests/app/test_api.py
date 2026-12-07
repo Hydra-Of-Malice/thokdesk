@@ -25,9 +25,17 @@ def test_bearer_token_and_cors(runtime: Runtime, tmp_path: Any) -> None:
         cors_allow_origins="https://desk.example.com",
     )
     with WebClient(create_app(guarded, runtime=runtime)) as web:
-        assert web.get("/api/v1/meta").status_code == 401
+        plain = web.get("/api/v1/meta")
+        assert plain.status_code == 401
+        assert plain.headers["www-authenticate"].startswith("Basic")
         bad = {"Authorization": "Bearer nope"}
-        assert web.get("/api/v1/meta", headers=bad).status_code == 401
+        refused = web.get("/api/v1/meta", headers=bad)
+        assert refused.status_code == 401
+        # A frontend draws its own sign-in form, so no Basic challenge for Bearer callers.
+        assert "www-authenticate" not in refused.headers
+        empty = web.get("/api/v1/meta", headers={"Authorization": "Bearer"})
+        assert empty.status_code == 401
+        assert "www-authenticate" not in empty.headers
         good = {"Authorization": "Bearer tok-123"}
         assert web.get("/api/v1/meta", headers=good).status_code == 200
         preflight = web.options(
