@@ -76,6 +76,20 @@ Requests are retried with exponential backoff on HTTP 429/5xx and on Meta's thro
 | `RecipientNotAllowedError` | 131030 | the test number may only message numbers on its allowed list (add the phone in Meta's dashboard) |
 | `OutsideWindowError` | 131047 | more than 24 hours since the customer's last message; only a template may be sent |
 
+## Twilio WhatsApp Sandbox
+
+`twilio.py` verifies form webhooks with `X-Twilio-Signature` (base64 HMAC-SHA1 of the full
+callback URL and sorted form values). It maps Twilio message SIDs, profile names, and the first
+supported attachment into the shared message model. The status parser maps failed and undelivered
+callbacks to `DeliveryFailure`.
+
+`TwilioClient` posts form-encoded messages with HTTP Basic auth and splits text at 1,600 characters.
+It renders buttons and list choices as numbered replies, keeps the signed payloads in the database,
+and accepts either a number or a case-insensitive title that identifies one pending option. Numbers
+are unique per recipient and stay bound to the original signed payload. The pipeline still checks
+the sender, signature, order version and status. Media downloads use Basic auth on the Twilio
+endpoint. Read and typing indicators and outbound voice notes are unavailable in this transport.
+
 ## Demo web chat (`webchat.py`)
 
 `WebChatChannel` is the fallback for demos when WhatsApp is not available. It is an in-memory, thread-safe transcript per conversation, capped at 300 entries each. `send()` takes the same `OutboundMessage` the WhatsApp client takes. `record_inbound()` logs what the user typed. `transcript(conversation, after=seq)` lets the page poll for new entries. It is labelled "Demo web chat (fallback for WhatsApp)" in the UI.
@@ -87,6 +101,7 @@ Requests are retried with exponential backoff on HTTP 429/5xx and on Meta's thro
 | `buttons.py` | `sign_button`, `verify_button`, `ButtonAction` |
 | `whatsapp.py` | `verify_signature`, `parse_webhook`, `delivery_failures`; re-exports the client |
 | `whatsapp_client.py` | `WhatsAppClient`, errors, text splitting, button-title fitting |
+| `twilio.py`, `twilio_client.py` | Twilio form webhooks, numbered menus and media downloads |
 | `webchat.py` | `WebChatChannel`, `ChatEntry` |
 | `base.py` | the `Channel` protocol |
 

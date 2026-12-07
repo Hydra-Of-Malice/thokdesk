@@ -92,6 +92,7 @@ The schema and queries use SQLAlchemy Core. Audited fulfilment and ledger writes
 | `processed_messages` | `message_id` str(255), `created_at` timestamptz | PK `message_id` |
 | `orders` | `order_id` str(64), `customer_id`, `status`, `version` int, `data` text (Order JSON), `created_at`, `updated_at` | PK `order_id`; index on `customer_id`, `status`, `updated_at` |
 | `order_versions` | `id`, `order_id`, `version`, `status`, `data`, `recorded_at` | unique (`order_id`, `version`); append-only |
+| `twilio_reply_options` | `sender_id`, last allocated option number, pending options and expiries (JSON) | PK `sender_id` |
 | `stock` | `sku_id`, `on_hand` int, `reserved` int | PK `sku_id`; check `on_hand >= 0`, `reserved >= 0` |
 | `stock_reservations` | `order_id`, `sku_id`, `pieces`, `created_at` | PK (`order_id`, `sku_id`); makes reserve and release idempotent |
 | `invoices` | `invoice_id`, `customer_id`, `order_id`, issue and due dates, issue timestamp, gross amount, opening paid amount, GST state and lines, void timestamp | PK `invoice_id`, unique `order_id` for order invoices |
