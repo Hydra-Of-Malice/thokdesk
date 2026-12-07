@@ -39,8 +39,8 @@ An offline backend (`THOKDESK_PROVIDER_MODE=fake`, no WhatsApp) needs no passwor
 npm run build
 ```
 
-`vercel.json` deploys `dist/` as a single-page app and rewrites the backend paths to the Render service, so the browser sees one origin and no CORS setup is needed. To serve the frontend from another origin instead, build with `VITE_API_BASE=https://your-backend` and add that origin to `CORS_ALLOW_ORIGINS` on the server.
+Render builds and serves it as the `thokdesk-web` static site in the repository's `render.yaml`, at https://thokdesk.pallabdas.me. Its rewrite rules send the backend paths to the API service, so the browser sees one origin and no CORS setup is needed. To serve the frontend from another origin instead, build with `VITE_API_BASE=https://your-backend` and add that origin to `CORS_ALLOW_ORIGINS` on the server.
 
 ## Stack
 
-Vite, React 19, TypeScript, React Router, TanStack Query, GSAP with ScrollTrigger, Lenis smooth scroll and lucide icons. Type is Anek Devanagari (variable width, Latin and Devanagari) with Tiro Devanagari Hindi for quoted shop messages, both self-hosted through Fontsource. Live updates come from the server-sent event stream at `/api/v1/events`, read with `fetch` so the Bearer token can be sent.
+Vite, React 19, TypeScript, React Router, TanStack Query, GSAP with ScrollTrigger, Lenis smooth scroll and lucide icons. Type is Geist and Geist Mono, with Noto Sans Devanagari for Hindi, all self-hosted through Fontsource. See `DESIGN.md` at the repository root for the design system. Live updates come from the server-sent event stream at `/api/v1/events`, read with `fetch` so the Bearer token can be sent.
