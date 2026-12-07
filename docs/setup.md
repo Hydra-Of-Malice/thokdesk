@@ -76,6 +76,10 @@ duplicate webhooks, so do not use it for WhatsApp. The Starter instance also wor
 5. Set the WhatsApp webhook to `https://<service>.onrender.com/webhook/whatsapp` (step 4 of the
    WhatsApp section).
 
+The public address is `https://thokdesk.pallabdas.me`: a Vercel project in `deploy/vercel` that
+forwards every path to the Render service, reached through a CNAME in Namecheap DNS. See
+[deploy/vercel/README.md](../deploy/vercel/README.md).
+
 The `Dockerfile` works on other hosts too. It installs the `postgres` and `graph` extras.
 
 ## Optional Neo4j purchase graph
