@@ -100,3 +100,46 @@ services:
       # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
       - key: OWNER_DASHBOARD_TOKEN
         generateValue: true
+
+  # The owner frontend in web/: a static build. Backend paths are rewritten to the API service,
+  # so the browser sees one origin and needs no CORS setup. Rules apply top to bottom, and only
+  # to paths with no file in the build.
+  - type: web
+    name: thokdesk-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - web/**
+    envVars:
+      - key: NODE_VERSION
+        value: "22.12.0"
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://thokdesk.onrender.com/api/*
+      - type: rewrite
+        source: /chat/*
+        destination: https://thokdesk.onrender.com/chat/*
+      - type: rewrite
+        source: /ops/*
+        destination: https://thokdesk.onrender.com/ops/*
+      - type: rewrite
+        source: /health
+        destination: https://thokdesk.onrender.com/health
+      - type: rewrite
+        source: /privacy
+        destination: https://thokdesk.onrender.com/privacy
+      - type: rewrite
+        source: /data-deletion
+        destination: https://thokdesk.onrender.com/data-deletion
+      - type: rewrite
+        source: /*
+        destination: /index.html

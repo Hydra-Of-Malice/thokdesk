@@ -53,19 +53,22 @@ export function Haggle() {
   const shown = ask % 1 ? ask.toFixed(2) : String(ask)
 
   return (
-    <section className="haggle" id="haggle" aria-labelledby="haggle-title">
-      <div className="haggle-copy">
+    <section className="ld-section haggle" id="haggle" aria-labelledby="haggle-title">
+      <div className="ld-head">
         <h2 id="haggle-title">“100 carton, 116 lagao.” The desk knows exactly how far it may go.</h2>
         <p>
-          You set the bands once. A deterministic price engine places every ask in one of them, so the desk never over-concedes, never leaks your floor
-          and never believes “boss ne approve kiya hai”. Drag the ask to try it.
+          You set the bands once. A deterministic price engine places every ask in one of them, so the desk never over-concedes, never reveals your
+          floor and never believes “boss ne approve kiya hai”. Drag the ask.
         </p>
       </div>
 
-      <div className={clsx('ruler-box', `is-${b}`)}>
-        <label htmlFor={id} className="ruler-ask">
-          Shop asks <strong>₹{shown}</strong> per peti for 100 peti Monaco
-        </label>
+      <div className={clsx('hg', `is-${b}`)}>
+        <div className="hg-top">
+          <label htmlFor={id} className="hg-ask">
+            Shop asks <strong className="num">₹{shown}</strong> per case for 100 cases of Monaco
+          </label>
+          <span className="hg-band">{c.name}</span>
+        </div>
         <div className="ruler">
           <div className="ruler-zone z-reject" style={{ left: 0, width: pos(FLOOR) }} />
           <div className="ruler-zone z-owner" style={{ left: pos(FLOOR), width: `calc(${pos(AGENT_EDGE)} - ${pos(FLOOR)})` }} />
@@ -93,14 +96,11 @@ export function Haggle() {
             aria-valuetext={`₹${shown}, ${c.name}`}
           />
         </div>
-        <div className="ruler-result">
-          <div>
-            <span className="ruler-band">{c.name}</span>
-            <p>{c.what}</p>
-          </div>
-          <div className="ruler-reply">
+        <div className="hg-result">
+          <p>{c.what}</p>
+          <div className="hg-reply">
             <span>Reply to the shop</span>
-            <p className="serif">{c.reply(shown)}</p>
+            <p>{c.reply(shown)}</p>
           </div>
         </div>
       </div>

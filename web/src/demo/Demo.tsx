@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, CheckCheck, Paperclip, SendHorizontal } from 'lucide-react'
+import { ArrowLeft, Check, CheckCheck, Paperclip, SendHorizontal, X } from 'lucide-react'
 import { api, ApiError } from '../lib/api'
 import { LiveProvider, describe, useLive } from '../lib/live'
 import { useMeta, useQueue } from '../lib/queries'
@@ -105,12 +105,10 @@ function DemoInner() {
         </Link>
         <div className="demo-intro">
           <h1>Live demo</h1>
-          <p>
-            On the left you are a shop on WhatsApp. On the right you are the owner. Send an order and watch it arrive, priced, on the owner’s desk.
-          </p>
+          <p>You are a shop on WhatsApp on the left and the owner on the right. Send an order and watch it land, priced.</p>
         </div>
-        <Link to="/console" className="btn btn-sm demo-console">
-          Open the full desk
+        <Link to="/console" className="btn btn-quiet btn-md demo-console">
+          Open the full console
         </Link>
       </header>
 
@@ -242,7 +240,7 @@ function Phone({ sender, title, subtitle, onPick }: { sender: string; title: str
         {entries.map((e) => (
           <div key={e.seq} className={clsx('msg', e.direction === 'in' ? 'msg-me' : 'msg-them')}>
             {e.attachment && <span className="msg-att">{e.attachment}</span>}
-            {e.text && <p className="serif">{e.text}</p>}
+            {e.text && <p>{e.text}</p>}
             <span className="msg-meta">
               {e.order_id && <>{e.order_id} </>}
               {time(e.at)}
@@ -308,7 +306,7 @@ function Phone({ sender, title, subtitle, onPick }: { sender: string; title: str
             <span className="composer-file">
               {file.name}
               <button type="button" onClick={() => setFile(null)} aria-label="Remove attachment">
-                ×
+                <X aria-hidden />
               </button>
             </span>
           )}

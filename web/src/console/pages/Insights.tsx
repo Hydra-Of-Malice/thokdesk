@@ -131,7 +131,7 @@ function ShareOfSales() {
         <div>
           <h2>Share of sales</h2>
           <p className="muted small">
-            {area || 'All areas'} · {total > 0 ? <span className="num">{compactRupees(total)}</span> : '—'} sold
+            {area || 'All areas'}, {total > 0 ? <span className="num">{compactRupees(total)}</span> : '—'} sold
           </p>
         </div>
         <div className="in-share-tools">
@@ -247,7 +247,7 @@ function DormantShops() {
                 </span>
               </div>
               <p className="small muted">
-                {s.area} · last order {day(s.last_on)}
+                {s.area}, last order {day(s.last_on)}
               </p>
               {s.usual_items.length > 0 && (
                 <p className="small in-usual">

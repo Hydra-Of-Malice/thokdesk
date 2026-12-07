@@ -1,0 +1,17 @@
+{
+  "source": "web/src/styles/base.css",
+  "color": {
+    "paper": "#f6f6f4", "paper2": "#efefec", "sheet": "#ffffff",
+    "rule": "#e2e2de", "ruleStrong": "#cfcfca",
+    "ink": "#0a0a0a", "ink2": "#4b4b50", "ink3": "#75757c",
+    "accent": "#0a7f46", "accentBright": "#22c55e",
+    "night": "#0a0a0a", "danger": "#cc3328", "warning": "#d99a00"
+  },
+  "type": {
+    "sans": "Geist Variable", "mono": "Geist Mono Variable", "devanagari": "Noto Sans Devanagari Variable",
+    "weights": { "text": 400, "heading": 500 },
+    "scalePx": [12, 13, 15, 18, 24, 32, 44, 64]
+  },
+  "radius": { "control": 6, "card": 10, "container": 16, "panel": 28 },
+  "motion": { "ease": "cubic-bezier(0.22, 1, 0.36, 1)" }
+}

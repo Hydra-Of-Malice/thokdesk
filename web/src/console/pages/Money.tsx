@@ -798,10 +798,10 @@ function PendingClaim({ claim, shop }: { claim: Claim; shop?: Customer }) {
 
       {step === 'idle' && (
         <div className="money-claim-actions">
-          <Button variant="primary" size="sm" onClick={() => setStep('confirm')}>
+          <Button variant="approve" size="sm" onClick={() => setStep('confirm')}>
             Confirm payment
           </Button>
-          <Button variant="danger" size="sm" onClick={() => setStep('reject')}>
+          <Button variant="quiet" size="sm" onClick={() => setStep('reject')}>
             Reject
           </Button>
         </div>
@@ -819,7 +819,7 @@ function PendingClaim({ claim, shop }: { claim: Claim; shop?: Customer }) {
             </p>
           )}
           <div className="money-form-actions">
-            <Button type="submit" variant="primary" size="sm" busy={confirm.isPending}>
+            <Button type="submit" variant="approve" size="sm" busy={confirm.isPending}>
               Confirm and post
             </Button>
             <Button type="button" variant="ghost" size="sm" onClick={() => setStep('idle')}>
