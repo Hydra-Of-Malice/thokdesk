@@ -29,8 +29,8 @@ SIE Serverless models can take a few minutes to start cold (LightOnOCR took abou
 
 1. Create a Meta developer app of type **Business**, then add the **WhatsApp** product. This gives you a free test number.
 2. Under *API Setup*, add up to **5 recipient numbers**: the demo phones, plus one or two slots for judges. Each recipient confirms a code sent over WhatsApp.
-3. Copy the **phone number ID** and a **system-user access token** into `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN`. Copy the app secret into `WHATSAPP_APP_SECRET`.
-4. Deploy the server (see below) and set the webhook URL to `https://<host>/webhook/whatsapp`, with `WHATSAPP_VERIFY_TOKEN`. Subscribe to `messages`.
+3. Copy the **phone number ID** and a **system-user access token** into `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_ACCESS_TOKEN`. Copy the app secret into `WHATSAPP_APP_SECRET`, the WhatsApp Business Account ID into `WHATSAPP_BUSINESS_ACCOUNT_ID`, and the Meta developer app ID into `WHATSAPP_APP_ID`.
+4. Deploy the server (see below) and set the webhook URL to `https://<host>/webhook/whatsapp`, with `WHATSAPP_VERIFY_TOKEN`. Subscribe to `messages` and link the WABA to the app with `uv run thokdesk whatsapp subscribe`.
 5. In the Meta app's Basic settings, set the privacy policy URL to `<server>/privacy` and the data deletion URL to `<server>/data-deletion`; set `PRIVACY_CONTACT_EMAIL` so both pages show a contact address. Meta needs these before the app can be published, and an unpublished app receives only test webhooks from the dashboard.
 6. Set `OWNER_WA_ID` to the owner's number. The owner can send "hi" to open the 24-hour window for interactive approval cards. To alert the owner when that window is closed, configure the approval notification template below.
 7. Map the demo phones onto synthetic shops in `var/demo_contacts.json`. The `var/` folder is git-ignored, so real numbers never reach the repository:
@@ -50,10 +50,37 @@ In WhatsApp Manager, register a utility template such as `order_waiting` in Engl
 
 Set `WHATSAPP_OWNER_TEMPLATE=order_waiting` and `WHATSAPP_OWNER_TEMPLATE_LANG=en` after Meta approves it. ThokDesk supplies the order ID as the body parameter. The owner reviews the order in the dashboard. An empty template name disables this notification.
 
+### WhatsApp troubleshooting
+
+When the webhook receives dashboard tests but real messages are missing, check that the Meta app
+is published. An unpublished Meta app receives only the test webhooks sent from its dashboard.
+Verify that the webhook subscribes to `messages`, then subscribe the WABA to the app associated with
+the access token. Run these commands with the deployed WhatsApp settings:
+
+```bash
+uv run thokdesk whatsapp subscribe
+uv run thokdesk whatsapp health
+```
+
+The first command posts to `/{waba_id}/subscribed_apps`. The second checks that
+`WHATSAPP_APP_ID` is in the WABA's subscribed apps and shows sending health for the WABA and the
+phone number. The owner API at `GET /api/v1/whatsapp/health` returns the same summary. The owner
+can review failed message deliveries at `GET /api/v1/outbound/failures`.
+
+| Meta code | Meaning | What to do |
+|---|---|---|
+| 131031 | Business account locked | Verify the business in Meta Business Manager and resolve the account or phone issues reported by the health command. Request a review in Meta if the account stays locked. |
+| 141006 | Payment method missing or invalid | Add or update the payment method for the WABA in Meta's billing settings. |
+| 141010 | Business verification required | Complete business verification in Meta Business Manager and check that it has been approved. |
+| 131000 | Incomplete business profile when reported by the health check | Fill in the missing WhatsApp business profile fields in WhatsApp Manager, then run the health command again. Use Meta's description and solution for other occurrences of this code. |
+| 131030 | Recipient outside the test number's allowed list | Add and verify the recipient in the Meta app's WhatsApp API Setup. |
+| 131047 | The 24-hour customer service window has closed | Ask the shop to send `hi` to open a new window, or use an approved template. |
+
 ## 4. Deploy
 
 `render.yaml` is a Render Blueprint: one Docker web service (Standard instance, Singapore) and one
-Render Postgres database (Basic 256 MB). The free tier sleeps, which causes slow first replies and
+Render Postgres database (Basic 256 MB). The Blueprint sets `autoDeploy: false`, so trigger a
+manual deploy in Render after each merge. The free tier sleeps, which causes slow first replies and
 duplicate webhooks, so do not use it for WhatsApp. The Starter instance also works for a demo.
 
 1. In Render, choose **New > Blueprint** and select this repository. Render reads `render.yaml`.

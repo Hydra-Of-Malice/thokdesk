@@ -247,3 +247,84 @@ def test_helpers() -> None:
     chunks = split_text("aaaa\nbbbb\ncccc\n" + "d" * 25, 10)
     assert all(len(c) <= 10 for c in chunks) and "".join(chunks).count("d") == 25
     assert button_titles(["A" * 30, "A" * 30]) == ["A" * 19 + "…", "A" * 18 + " 2"]
+
+
+def test_health_summarizes_entities_and_checks_subscribed_app_pages() -> None:
+    waba_id = "waba-test"
+    issue = {
+        "entity_type": "BUSINESS",
+        "errors": [
+            {
+                "error_code": 141010,
+                "error_description": "Business verification required",
+                "possible_solution": "Verify the business",
+            }
+        ],
+    }
+    responses = iter(
+        [
+            {
+                "status": "ACTIVE",
+                "account_review_status": "APPROVED",
+                "business_verification_status": "not_verified",
+                "health_status": {"can_send_message": "LIMITED", "entities": [issue]},
+            },
+            {
+                "status": "CONNECTED",
+                "quality_rating": "GREEN",
+                "health_status": {"can_send_message": "BLOCKED", "entities": [issue]},
+            },
+            {
+                "data": [{"whatsapp_business_api_data": {"id": "other-app"}}],
+                "paging": {
+                    "cursors": {"after": "next-app"},
+                    "next": "https://example.invalid/ignored",
+                },
+            },
+            {"data": [{"whatsapp_business_api_data": {"id": "our-app"}}]},
+        ]
+    )
+    rec = Recorder(lambda _: httpx.Response(200, json=next(responses)))
+    assert make_client(rec).health(waba_id, "our-app") == {
+        "configured": True,
+        "can_send_message": "BLOCKED",
+        "errors": [
+            {
+                "entity": "BUSINESS",
+                "code": 141010,
+                "description": "Business verification required",
+                "solution": "Verify the business",
+            }
+        ],
+        "app_subscribed": True,
+        "waba": {
+            "status": "ACTIVE",
+            "account_review_status": "APPROVED",
+            "business_verification_status": "not_verified",
+        },
+        "phone_number": {"status": "CONNECTED", "quality_rating": "GREEN"},
+    }
+    waba, phone, apps, next_apps = rec.requests
+    assert waba.url.path == f"/v23.0/{waba_id}"
+    assert waba.url.params["fields"] == (
+        "status,account_review_status,business_verification_status,health_status"
+    )
+    assert phone.url.path == f"/v23.0/{PHONE_ID}"
+    assert phone.url.params["fields"] == "status,quality_rating,health_status"
+    assert apps.url.path == next_apps.url.path == f"/v23.0/{waba_id}/subscribed_apps"
+    assert next_apps.url.host == "graph.facebook.com"
+    assert next_apps.url.params["after"] == "next-app"
+    assert all(r.method == "GET" for r in rec.requests)
+
+
+def test_subscribe_posts_to_waba_and_reports_graph_errors() -> None:
+    rec = Recorder(lambda _: httpx.Response(200, json={"success": True}))
+    make_client(rec).subscribe("waba-test")
+    [request] = rec.requests
+    assert request.method == "POST"
+    assert request.url.path == "/v23.0/waba-test/subscribed_apps"
+    assert request.headers["Authorization"] == "Bearer test-token"
+    rejected = Recorder(lambda _: meta_error(400, 100, "Invalid test-token"))
+    with pytest.raises(WhatsAppError, match="code 100") as err:
+        make_client(rejected).subscribe("waba-test")
+    assert "test-token" not in str(err.value)

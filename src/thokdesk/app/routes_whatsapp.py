@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 
 from thokdesk.app.routes_api import RuntimeDep
 from thokdesk.app.runtime import DELIVERY_FAILURE_EVENT
 from thokdesk.app.security import require_owner
 from thokdesk.channels.whatsapp import DELIVERY_FAILURE_HINTS
+from thokdesk.channels.whatsapp_client import WhatsAppError, whatsapp_health
 
 router = APIRouter(prefix="/api/v1", tags=["whatsapp"], dependencies=[Depends(require_owner)])
 
@@ -42,3 +43,12 @@ async def outbound_failures(
             }
         )
     return {"items": items, "next": items[-1]["seq"] if len(entries) > limit else None}
+
+
+@router.get("/whatsapp/health")
+async def health(runtime: RuntimeDep) -> dict[str, Any]:
+    """Check WhatsApp sending health and webhook subscription in Meta Graph."""
+    try:
+        return await run_in_threadpool(whatsapp_health, runtime.whatsapp, runtime.settings)
+    except WhatsAppError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

@@ -4,11 +4,13 @@
 * ``thokdesk warm-up``: one tiny call per configured model, so cold models are warm before a
   demo; prints the latency of each step.
 * ``thokdesk demo``: a scripted offline conversation through the real pipeline, printed.
+* ``thokdesk whatsapp health|subscribe``: check the connection or subscribe the WABA.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import math
 import os
@@ -19,7 +21,7 @@ _LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """The argument parser with the three subcommands."""
+    """The argument parser for the ThokDesk command line."""
     parser = argparse.ArgumentParser(prog="thokdesk", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -49,6 +51,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     demo = sub.add_parser("demo", help="run a scripted offline conversation and print it")
     demo.set_defaults(handler=_demo)
+
+    whatsapp = sub.add_parser("whatsapp", help="check and manage the Meta WABA connection")
+    actions = whatsapp.add_subparsers(dest="whatsapp_action", required=True)
+    actions.add_parser("health", help="print Meta account, phone and subscription health")
+    actions.add_parser("subscribe", help="subscribe this app to the WABA's webhooks")
+    whatsapp.set_defaults(handler=_whatsapp)
     return parser
 
 
@@ -108,6 +116,32 @@ def _demo(_: argparse.Namespace) -> int:
         sys.stdout.reconfigure(encoding="utf-8")  # Devanagari and ₹ on Windows consoles
     for line in run_demo():
         print(line)
+    return 0
+
+
+def _whatsapp(args: argparse.Namespace) -> int:
+    from thokdesk.channels.whatsapp_client import WhatsAppClient, WhatsAppError, whatsapp_health
+    from thokdesk.config import get_settings
+
+    settings = get_settings()
+    client = WhatsAppClient.from_settings(settings)
+    try:
+        if args.whatsapp_action == "health":
+            print(json.dumps(whatsapp_health(client, settings), ensure_ascii=False, indent=2))
+        else:
+            if client is None or not settings.whatsapp_business_account_id:
+                raise WhatsAppError(
+                    "Set WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID and "
+                    "WHATSAPP_BUSINESS_ACCOUNT_ID to subscribe."
+                )
+            client.subscribe(settings.whatsapp_business_account_id)
+            print("Subscribed the app to the WABA's webhooks.")
+    except WhatsAppError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    finally:
+        if client is not None:
+            client.close()
     return 0
 
 

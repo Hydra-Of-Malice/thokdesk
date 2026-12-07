@@ -66,6 +66,8 @@ The payload is at most 256 characters, which is WhatsApp's limit for a button id
 | `upload_media`, `send_audio` | upload to `/{phone_number_id}/media`, then send as a voice note |
 | `download_media(media_id)` | fetches the short-lived URL and downloads at once. Media URLs expire after 5 minutes, so a 404 re-fetches the URL once |
 | `mark_read(message_id, typing=False)` | blue ticks, optionally with the typing indicator |
+| `health(waba_id, app_id)` | compact sending health for the WABA and phone, plus the app's subscription status |
+| `subscribe(waba_id)` | subscribe the app associated with the token to WABA webhooks |
 
 Requests are retried with exponential backoff on HTTP 429/5xx and on Meta's throttling or transient codes (4, 80007, 130429, 131000, 131016, 131056). `Retry-After` is honoured, up to 30 seconds. Other failures raise `WhatsAppError(status_code, code)`. Two cases get their own class because the fix is operational:
 

@@ -78,3 +78,15 @@ def test_delivery_statuses_survive_restart(
         assert metrics["delivery_failures_persisted"] == 2
         assert metrics["delivery_statuses"] == {"sent": 0, "delivered": 0, "read": 0}
     restarted.store.close()
+
+
+def test_health_is_owner_only_and_reports_incomplete_config(
+    settings: Settings, runtime: Runtime
+) -> None:
+    settings.owner_dashboard_token = "ops-test-password"
+    path = "/api/v1/whatsapp/health"
+    with WebClient(create_app(settings, runtime=runtime)) as web:
+        assert web.get(path).status_code == 401
+        response = web.get(path, headers={"Authorization": "Bearer ops-test-password"})
+        assert response.status_code == 200
+        assert response.json() == {"configured": False}

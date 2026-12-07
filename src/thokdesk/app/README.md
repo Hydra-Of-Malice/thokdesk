@@ -67,6 +67,7 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 | POST | `/api/v1/kill-switch` | owner | JSON `{on: bool}`; stop or resume customer messages |
 | GET | `/api/v1/outbound/blocked?limit=` | owner | outgoing messages the gate stopped, with reasons |
 | GET | `/api/v1/outbound/failures?limit=&after=` | owner | persisted WhatsApp delivery failures, newest first, with a hashed recipient and troubleshooting hints |
+| GET | `/api/v1/whatsapp/health` | owner | Meta Graph sending health and WABA webhook subscription |
 | GET | `/api/v1/stats?days=` | owner | KPIs: orders by status, approved and waiting value, line coverage, negotiation bands, input/language mix, top SKUs and shops, per-day series |
 | GET | `/api/v1/audit?after=&limit=&event=&order_id=` | owner | audit entries after a cursor (polling) |
 | GET | `/api/v1/events?after=&timeout=` | owner | server-sent events: each new audit entry as `event: audit` with `id: seq`; resumes from `Last-Event-ID` |
@@ -208,7 +209,13 @@ Render: `render.yaml` defines one Docker web service with its health check at `/
 **Master data.** Owner edits (new shops, shop changes, taught phrases) are stored in the `master_records` table and applied to the running world in place by `app.master_data.MasterData`; `build_runtime` re-applies them over the seed at startup. Each change writes an audit entry (`customer_created`, `customer_updated`, `alias_taught`, `alias_forgotten`, `stock_adjusted`).
 
 
-### WhatsApp delivery status
+### WhatsApp health and delivery status
+
+`/api/v1/whatsapp/health` returns `{"configured": false}` until the access token, phone ID and
+WABA ID are set. The configured response contains `can_send_message` (Meta's status or null),
+`errors` (entity, code, description and solution), `app_subscribed`, and the selected account
+and phone fields in `waba` and `phone_number`. Set `WHATSAPP_APP_ID` for the subscription check
+to match your app. An unsuccessful Graph request returns HTTP 502.
 
 `/api/v1/outbound/failures` returns `items` and `next`. Pass `next` as `after` to fetch older
 failures. A null `next` marks the end. Failure events also appear in `/api/v1/audit` as
