@@ -1,7 +1,8 @@
-"""Builders for the four labelled eval sets (matching, orders, negotiation, guard).
+"""Builders for the single-message eval sets and scripted conversations.
 
-``build_all`` derives every case from a ``World``; ``write_all`` writes the JSONL files and a
-``MANIFEST.json`` that pins their hashes. Both are deterministic for a given world.
+``build_all`` derives the single-message cases from a ``World``. ``write_all`` writes those
+cases and the scripted scenarios as JSONL files and pins their hashes in ``MANIFEST.json``.
+Both are deterministic for a given world.
 """
 
 from __future__ import annotations
@@ -11,11 +12,13 @@ from typing import Any
 
 from thokdesk.domain import World
 from thokdesk.eval.datasets import EvalCase, write_dataset
+from thokdesk.eval.scenario_cases import SCENARIO_FILE
 from thokdesk.eval.sets.guard import build_guard_cases
 from thokdesk.eval.sets.manifest import build_manifest, verify_manifest, write_manifest
 from thokdesk.eval.sets.matching import build_matching_cases
 from thokdesk.eval.sets.negotiation import build_negotiation_cases
 from thokdesk.eval.sets.orders import build_order_cases
+from thokdesk.eval.sets.scenarios import build_scenarios
 
 DATASET_FILES = {
     "matching": "matching.jsonl",
@@ -43,6 +46,13 @@ def write_all(out_dir: str | Path, world: World, *, seed: int) -> dict[str, Any]
     for task, cases in build_all(world).items():
         files[task] = out / DATASET_FILES[task]
         write_dataset(cases, files[task])
+    scenarios = out / SCENARIO_FILE
+    scenarios.write_text(
+        "".join(case.model_dump_json() + "\n" for case in build_scenarios(world)),
+        encoding="utf-8",
+        newline="\n",
+    )
+    files["scenarios"] = scenarios
     manifest = build_manifest(files, world, seed)
     write_manifest(out, manifest)
     return manifest

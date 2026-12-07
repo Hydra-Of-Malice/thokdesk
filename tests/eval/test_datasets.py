@@ -20,6 +20,7 @@ from thokdesk.eval import (
     load_dataset,
 )
 from thokdesk.eval.datasets import dump_case, parse_case
+from thokdesk.eval.scenario_cases import SCENARIO_FILE
 from thokdesk.eval.sets import DATASET_FILES, build_all, verify_manifest, write_all
 from thokdesk.eval.sets.manifest import MANIFEST_NAME, frozen_split_sha256
 from thokdesk.eval.sets.oracle import expected_action
@@ -72,7 +73,7 @@ def test_test_split_is_frozen(committed: dict[str, list]) -> None:
 
 def test_write_all_reproduces_the_committed_bytes(tmp_path: Path, world: World) -> None:
     write_all(tmp_path, world, seed=7)
-    for name in [*DATASET_FILES.values(), MANIFEST_NAME]:
+    for name in [*DATASET_FILES.values(), SCENARIO_FILE, MANIFEST_NAME]:
         assert (tmp_path / name).read_bytes() == (DATASETS / name).read_bytes(), name
 
 

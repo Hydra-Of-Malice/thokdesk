@@ -5,7 +5,7 @@ Usage::
     .venv/Scripts/python.exe scripts/make_eval_sets.py [--seed 7] [--out eval/datasets]
 
 Builds the world from ``--seed`` (the same world as ``data/seed``), derives every case from it,
-writes ``matching.jsonl``, ``orders.jsonl``, ``negotiation.jsonl``, ``guard.jsonl`` and a
+writes the four single-message sets, ``scenarios.jsonl``, and a
 ``MANIFEST.json`` with their SHA-256 hashes.
 """
 
@@ -29,7 +29,8 @@ def main(argv: list[str] | None = None) -> int:
 
     manifest = write_all(args.out, generate_world(args.seed), seed=args.seed)
     for name, entry in manifest["files"].items():
-        print(f"{name}: {entry['cases']} cases (dev {entry['dev']}, test {entry['test']})")
+        split = entry.get("split") or f"dev {entry['dev']}, test {entry['test']}"
+        print(f"{name}: {entry['cases']} cases ({split})")
     print(f"Manifest written to {args.out / 'MANIFEST.json'}")
     return 0
 
