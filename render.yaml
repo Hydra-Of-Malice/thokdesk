@@ -23,8 +23,10 @@ services:
     autoDeploy: false
     envVars:
       # "fake" runs offline with deterministic stand-ins; "live" calls SIE Serverless + Sarvam.
+      # Enter "fake" until SIE_API_KEY and SARVAM_API_KEY are set: live mode without them stops
+      # at startup. Not synced, so a later Blueprint sync keeps the value set in the dashboard.
       - key: THOKDESK_PROVIDER_MODE
-        value: live
+        sync: false
       - key: SIE_API_KEY
         sync: false
       - key: SIE_BASE_URL
