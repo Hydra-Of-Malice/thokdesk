@@ -35,7 +35,9 @@ flowchart TD
     GATE -->|held| HOLD[neutral notice to shop + note to owner; audited]
 ```
 
-Meta gets its `200` before any model runs. The signature check, the JSON parse and one indexed insert per message are the only work done in the request.
+Both WhatsApp transports acknowledge each message after verifying the signature and storing it in
+the durable inbox. Twilio also resolves numbered replies to signed choices before enqueueing.
+The worker runs the pipeline and sends any replies after the webhook returns.
 
 ## Routes
 
@@ -43,6 +45,8 @@ Meta gets its `200` before any model runs. The signature check, the JSON parse a
 |---|---|---|---|
 | GET | `/webhook/whatsapp` | `hub.verify_token` | Meta's subscription handshake; echoes `hub.challenge` |
 | POST | `/webhook/whatsapp` | `X-Hub-Signature-256` | checks the signature (403 if bad), parses, claims each `wamid`, queues, returns 200 |
+| POST | `/webhook/twilio` | `X-Twilio-Signature` | checks the form signature, claims each Message SID, queues, returns empty TwiML |
+| POST | `/webhook/twilio/status` | `X-Twilio-Signature` | records failed and undelivered messages for the owner |
 | GET | `/chat` | owner | demo web chat page, labelled "Demo web chat (fallback for WhatsApp)" |
 | POST | `/chat/{sender}` | owner | text, voice note, photo, PDF (10 MB max) or a button tap, as `sender` |
 | GET | `/chat/{sender}/messages?after=` | owner | transcript entries after a sequence number (the page polls this) |
@@ -140,7 +144,7 @@ Changes are audited with the previous and new values, applied to subsequent pipe
 
 **Order lifecycle.** A read-back with Haan / Badlav / Cancel buttons is sent and stock is reserved. "Haan" moves the order to AWAITING_OWNER_APPROVAL and sends the owner a card. The owner's Approve (WhatsApp, web chat or dashboard) moves it to APPROVED with `OWNER_APPROVED`, and the shop gets the "order pakka" message. The approved order is invoiced immediately. The owner then records dispatch and delivery. Approving a credit hold lifts the hold; it does not approve the order. The tap is refused if the hold has a reason other than credit (an unknown or blocked sender). Otherwise the override is recorded as an `owner_override` audit event and the order is decided again with `DecisionContext.owner_credit_override`. The credit and overdue reasons give way to `OWNER_CREDIT_OVERRIDE`, but stock, matching and quantity rules still apply. So the order moves on to the read-back (HELD → AWAITING_OWNER_APPROVAL → AWAITING_CUSTOMER_CONFIRMATION), or to NEEDS_CLARIFICATION if a question is still open. Either way it still needs both human gates. Every later re-decide reads the event back, so answering the question does not bring the hold back. Rejecting a hold cancels it.
 
-**Durable inbox.** The webhook stores each new message with `orders.Store.enqueue_inbound` (claim and keep, one transaction) before it answers Meta. The worker settles it with `finish_inbound` (done, or one more failed attempt; three failures park it as `failed`). At startup `Runtime.replay_inbox` queues every message still pending.
+**Durable inbox.** The webhook stores each new message with `orders.Store.enqueue_inbound` (claim and keep, one transaction) before it acknowledges either WhatsApp provider. The worker settles it with `finish_inbound` (done, or one more failed attempt; three failures park it as `failed`). At startup `Runtime.replay_inbox` queues every message still pending.
 
 **Expiry.** `Runtime.sweep` calls `orders.Store.expire_stale` before the worker handles a message, and a background task calls it on the same cadence when no message arrives. It runs at most once per `SWEEP_INTERVAL` (5 minutes), and never runs twice at once. An order left in NEEDS_CLARIFICATION or AWAITING_CUSTOMER_CONFIRMATION for `READBACK_TIMEOUT` (12 hours) moves to EXPIRED, its stock is released, and an `order_expired` audit entry is written. A later tap on its buttons gets the stale-button notice. A failed sweep is logged and never blocks the message.
 
@@ -200,7 +204,6 @@ Render: `render.yaml` defines one Docker web service with its health check at `/
 
 ## Limitations
 
-- The queue lives in memory. A crash loses queued messages that were claimed but not yet processed; Meta does not redeliver them because the webhook already answered 200.
 - A question with no options (no product matched, or the readings disagreed but only one transcript is left) needs the shop to send the order again. The new message becomes a new order. The old one stays in NEEDS_CLARIFICATION until the expiry sweep closes it.
 - Expiry runs only while messages arrive, because the sweep rides on the worker. A quiet server keeps stale reservations until the next message. Expired orders are not announced to the shop.
 - A price ask on an item the shop has just ordered starts its own order with a negotiation. It is not folded into the open order.
