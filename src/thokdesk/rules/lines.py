@@ -14,6 +14,7 @@ from thokdesk.domain import (
     Clarification,
     Language,
     LineStatus,
+    MatchResult,
     MatchStatus,
     OrderLine,
     ReasonCode,
@@ -22,6 +23,7 @@ from thokdesk.domain import (
 )
 from thokdesk.rules import clarify, explain
 from thokdesk.rules.context import DecisionContext
+from thokdesk.rules.packs import pack_decision
 from thokdesk.rules.policy import RulesPolicy
 from thokdesk.rules.quantities import (
     QUANTITY_CODES,
@@ -36,6 +38,7 @@ R = ReasonCode
 # Line codes derived here; dropped and recomputed on every run so re-deciding is stable.
 LINE_RULE_CODES = QUANTITY_CODES | {
     R.AMBIGUOUS_MATCH,
+    R.PACK_SIZE_AMBIGUOUS,
     R.NO_MATCH,
     R.OUT_OF_STOCK,
     R.PART_FILLED,
@@ -47,6 +50,9 @@ LINE_RULE_CODES = QUANTITY_CODES | {
 }
 # Upstream codes (from intake/extraction) that mean "the reading itself is in doubt".
 READING_CODES = frozenset({R.ASR_DISAGREEMENT, R.OCR_LOW_CONFIDENCE})
+_REPLACED_MATCH_CODES = frozenset(
+    {R.MATCHED_HIGH_CONFIDENCE, R.LOW_MATCH_CONFIDENCE, R.MATCHED_FROM_HISTORY, R.MATCHED_PACK_CUE}
+)
 
 
 @dataclass(frozen=True)
@@ -83,6 +89,9 @@ def decide_line(line: OrderLine, env: LineEnv, remaining: dict[str, int]) -> Lin
             "status": LineStatus.PENDING,
         }
     )
+    cleaned, pack_question = _pack_gate(cleaned, env, remaining)
+    if pack_question is not None:
+        return _ask(cleaned, R.PACK_SIZE_AMBIGUOUS, pack_question, "asking which pack or variant")
     unmatched = _match_gate(cleaned, env)
     if unmatched is not None:
         return unmatched
@@ -99,6 +108,42 @@ def decide_line(line: OrderLine, env: LineEnv, remaining: dict[str, int]) -> Lin
 def dedupe(codes: list[ReasonCode]) -> list[ReasonCode]:
     """Drop repeated codes, keeping first-seen order."""
     return list(dict.fromkeys(codes))
+
+
+def _pack_gate(
+    line: OrderLine, env: LineEnv, available: dict[str, int]
+) -> tuple[OrderLine, Clarification | None]:
+    match = line.match or MatchResult(status=MatchStatus.NO_MATCH)
+    # These results carry an explicit SKU from a shop code, a choice button or an owner edit.
+    if {R.MATCHED_BUYER_CODE, R.CUSTOMER_CONFIRMED, R.OWNER_EDITED}.intersection(
+        match.reason_codes
+    ) or any(candidate.features.get("buyer_code") for candidate in match.candidates):
+        return line, None
+    choice = pack_decision(line.draft, env.skus.values(), available, env.ctx.history)
+    if choice is None:
+        return line, None
+    if choice.reason is not R.PACK_SIZE_AMBIGUOUS:
+        sku_id = choice.options[0].sku_id
+        if sku_id == match.sku_id and choice.reason is R.MATCHED_PACK_CUE:
+            return line, None
+        selected = match.model_copy(
+            update={
+                "sku_id": sku_id,
+                "status": MatchStatus.MATCHED,
+                "confidence": next((c.score for c in match.candidates if c.sku_id == sku_id), 0.0),
+                "reason_codes": [choice.reason],
+            }
+        )
+        codes = [c for c in line.reason_codes if c not in _REPLACED_MATCH_CODES]
+        return line.model_copy(
+            update={
+                "sku_id": sku_id,
+                "match": selected,
+                "reason_codes": dedupe([*codes, choice.reason]),
+            }
+        ), None
+    question = clarify.pack_question(line, choice.options, env.policy)
+    return line.model_copy(update={"sku_id": None, "qty_pieces": None}), question
 
 
 def _match_gate(line: OrderLine, env: LineEnv) -> LineOutcome | None:

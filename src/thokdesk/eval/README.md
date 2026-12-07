@@ -1,7 +1,9 @@
 # `thokdesk.eval`: the numbers behind the README
 
 Scores the pipeline on four frozen, labelled sets (`eval/datasets/`) and writes a markdown proof
-table plus JSON.
+table plus JSON. Separately, `uv run python scripts/run_scenarios.py` replays the frozen
+scenario scripts through the app pipeline with fake providers and isolated SQLite stores.
+It writes a Markdown report and exits nonzero if any labelled step fails.
 
 ```bash
 .venv/Scripts/python.exe scripts/make_eval_sets.py            # regenerate sets + MANIFEST.json
@@ -62,6 +64,8 @@ for this synthetic distribution of messages only.
 | `results.py` | score and report models |
 | `runner.py` | `run(cases, *, arm, world, ...)` |
 | `report.py` | markdown proof table, arm comparison, JSON |
+| `scenario_cases.py` | typed inputs and labels for scripted conversations |
+| `scenario_runner.py` | conversation replay, step scoring and scenario report |
 
 ## Wiring notes
 

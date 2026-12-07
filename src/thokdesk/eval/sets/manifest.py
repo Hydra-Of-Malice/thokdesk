@@ -13,6 +13,7 @@ from typing import Any
 
 from thokdesk.domain import World
 from thokdesk.eval.datasets import EvalCase, Split, dump_case, load_dataset
+from thokdesk.eval.scenario_cases import SCENARIO_FILE, load_scenarios
 
 MANIFEST_NAME = "MANIFEST.json"
 MANIFEST_VERSION = 1
@@ -47,9 +48,19 @@ def file_entry(path: Path, cases: list[EvalCase]) -> dict[str, Any]:
     }
 
 
+def _entry(path: Path) -> dict[str, Any]:
+    if path.name == SCENARIO_FILE:
+        return {
+            "sha256": sha256_bytes(path.read_bytes()),
+            "cases": len(load_scenarios(path)),
+            "split": "scenario",
+        }
+    return file_entry(path, load_dataset(path))
+
+
 def build_manifest(files: dict[str, Path], world: World, seed: int) -> dict[str, Any]:
     """Manifest for written dataset ``files`` (task name -> path)."""
-    entries = {path.name: file_entry(path, load_dataset(path)) for path in files.values()}
+    entries = {path.name: _entry(path) for path in files.values()}
     return {
         "version": MANIFEST_VERSION,
         "generator": GENERATOR,
@@ -88,8 +99,10 @@ def verify_manifest(out_dir: str | Path, world: World | None = None) -> list[str
         if not path.exists():
             problems.append(f"{name} is missing")
             continue
-        actual = file_entry(path, load_dataset(path))
-        for key in ("sha256", "test_sha256", "cases", "test"):
+        actual = _entry(path)
+        if name != SCENARIO_FILE:
+            actual.pop("dev")  # The frozen split and full file hashes pin the dev cases.
+        for key in actual:
             if actual[key] != expected.get(key):
                 problems.append(
                     f"{name}: {key} is {actual[key]}, manifest says {expected.get(key)}"

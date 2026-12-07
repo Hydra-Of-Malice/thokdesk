@@ -89,12 +89,23 @@ Quantity options are always whole units (or the buyer's own quantity), so applyi
 
 These defaults are synthetic and should be confirmed with the distributor.
 
+## Pack and variant choices
+
+When the product phrase and any written pack or price cues fit multiple in-stock packs or
+variants, the line gets `PACK_SIZE_AMBIGUOUS` and the shop gets SKU choice buttons. A learned
+shop phrase can resolve the choice. Purchase history resolves it when one available SKU accounts
+for at least 80% of the shop’s orders within the family and was bought at least three times.
+A shop’s item code or an explicit SKU choice from the shop or owner takes precedence.
+When packs share a price or size, a complete catalogue alias with an explicit pack cue can
+identify one of them even when its calibrated score would otherwise lead to a question.
+
 ## Files
 
 | File | Contents |
 |---|---|
 | `engine.py` | `decide`, order-level rules, action precedence |
 | `lines.py` | per-line gates, stock and pricing |
+| `packs.py` | deterministic pack and variant choices using stock and shop history |
 | `context.py` | `DecisionContext` |
 | `quantities.py` | `resolve_quantities`, unit → pieces |
 | `ledger.py` | `ledger_summary`, credit-hold rules |

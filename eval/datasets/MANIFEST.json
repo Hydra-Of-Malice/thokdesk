@@ -36,6 +36,11 @@
       "dev": 91,
       "test": 60,
       "test_sha256": "c4c810ef6d28e798232c533f027fce1269c04830e0cb11427a333edd290b1879"
+    },
+    "scenarios.jsonl": {
+      "sha256": "2f59830fd5dc20100c79b9b32a2c3d63366513b036aadd049d9dc49feabb53a1",
+      "cases": 32,
+      "split": "scenario"
     }
   }
 }

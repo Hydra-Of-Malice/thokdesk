@@ -71,13 +71,19 @@ def sku_question(
             if candidate.sku_id in skus and candidate.sku_id not in ids:
                 ids.append(candidate.sku_id)
     ids = ids[: policy.max_clarification_options]
-    labels = sku_labels([skus[i] for i in ids], policy.button_label_max_chars)
+    return pack_question(line, [skus[i] for i in ids], policy)
+
+
+def pack_question(line: OrderLine, options: Sequence[Sku], policy: RulesPolicy) -> Clarification:
+    """Ask which of the known catalogue options the buyer meant."""
+    options = options[: policy.max_clarification_options]
+    labels = sku_labels(options, policy.button_label_max_chars)
     return Clarification(
         line_no=line.line_no,
         kind="sku",
         heard_text=line.draft.raw_text,
         options=labels,
-        option_values=ids,
+        option_values=[sku.sku_id for sku in options],
     )
 
 

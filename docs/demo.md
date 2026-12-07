@@ -19,11 +19,12 @@ Sharma General Store to see the confirmation. You can also see the order in the
 | Aggarwal Provision Store | `clinic plus 1 rupay 1 peti, bourbon 30 wala 2 peti` | Credit hold. The reply shows ₹11,656 in overdue payments and asks the shop to pay before dispatch. |
 | Khan General Store | `2 peti haldiram bhujia 1 kg` | Part-fill. The desk offers one case of Haldiram's Aloo Bhujia 1 kg and explains that only 12 packs are available. |
 | Bansal Traders | `40 peti monaco ₹128 lagao` | The price negotiation quotes ₹128.50 per case of Monaco Classic 75 g, with a conditional ₹128 offer for UPI payment on delivery. |
-| Malhotra Stores | `1 peti fortune tel` | The desk asks which Fortune oil the shop means and offers mustard, sunflower and soyabean choices. |
+| Malhotra Stores | `1 peti fortune tel` | Fortune sells several oils, but this shop nearly always buys one, so the desk uses its history and reads back Fortune Kachi Ghani Mustard Oil 5 L for the shop to confirm. |
 | Yadav Kirana | `munch 10 wala 2 dabba, wheel 500 gram 2 peti` | Credit hold. The reply shows the ₹46,000 outstanding balance and says the new order is on hold. |
 | Chauhan General Store | `tide 500 gram 2 peti, kurkure masala 10 wala 2 peti` | The draft includes two cases of Kurkure Masala Munch 55 g and reports that Tide Plus 500 g is out of stock. |
 | Jain Super Store | `oreo 10 wala 1 peti, coke 750 2 peti` | The read-back shows one case of Oreo Original 46 g and two cases of Coca-Cola 750 ml. Leave this draft open for the next message. |
 | Jain Super Store | `cancel order` | The desk directs you to the read-back buttons. Tap **Cancel** on the previous card and look for the cancellation confirmation. |
+| Jain Super Store | `1 peti fortune tel` | Jain Super Store has no usual Fortune oil, so the desk asks which one it means and offers Fortune Kachi Ghani Mustard Oil 1 L and 5 L and Fortune Refined Soyabean Oil 15 L. |
 
 The walkthrough uses the synthetic shops, catalogue, prices, credit and stock in
 [`data/seed`](../data/seed). These messages and button taps were checked through the offline app

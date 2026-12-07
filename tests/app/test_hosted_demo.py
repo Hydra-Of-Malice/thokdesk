@@ -72,8 +72,14 @@ def _tap(
         (
             "Malhotra Stores",
             "1 peti fortune tel",
+            OrderStatus.AWAITING_CUSTOMER_CONFIRMATION,
+            ("Fortune Kachi Ghani Mustard Oil 5 L: 1 peti",),
+        ),
+        (
+            "Jain Super Store",
+            "1 peti fortune tel",
             OrderStatus.NEEDS_CLARIFICATION,
-            ("aapka matlab kaunsa hai?", "Mustard Oil", "Sunflower Oil", "Soyabean Oil"),
+            ("aapka matlab kaunsa hai?", "Mustard Oil 1 L", "Mustard Oil 5 L", "Soyabean Oil 15 L"),
         ),
         (
             "Yadav Kirana",
@@ -100,7 +106,7 @@ def test_demo_samples(
     shop = _persona(client, runtime, shop_name)
     replies = _send(client, runtime, shop.wa_id, text=message)
     text = "\n".join(reply["text"] for reply in replies)
-    assert all(fragment in text for fragment in reply_text)
+    assert all(fragment in text for fragment in reply_text), text
     order = latest_order(runtime, shop)
     assert order is not None and order.status is status
 

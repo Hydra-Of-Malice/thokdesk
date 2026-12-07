@@ -7,8 +7,9 @@ import re
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -298,6 +299,7 @@ def build_runtime(
     store: Any = None,
     providers: ProviderSet | None = None,
     whatsapp: WhatsAppClient | None = None,
+    clock: Callable[[], datetime] | None = None,
 ) -> Runtime:
     """Wire a runtime from settings; any piece can be injected (tests, the CLI demo)."""
     world = world or load_world(settings)
@@ -310,7 +312,7 @@ def build_runtime(
         whatsapp = WhatsAppClient.from_settings(settings)
     webchat = WebChatChannel()
     outbox = Outbox(webchat, whatsapp, settings=settings, store=store)
-    pipeline = Pipeline(world, store, providers, settings, outbox=outbox)
+    pipeline = Pipeline(world, store, providers, settings, outbox=outbox, clock=clock)
     runtime = Runtime(settings, store, pipeline, webchat, whatsapp)
     applied = runtime.master.apply_overlay()
     if applied:
