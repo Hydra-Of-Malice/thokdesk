@@ -20,7 +20,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from thokdesk.domain import Catalogue, Customer, Invoice, Order, OrderStatus, ReasonCode, StockLevel
 from thokdesk.domain.messages import Button, InboundMessage
-from thokdesk.orders import audit, ledger
+from thokdesk.orders import audit, exports, ledger
 from thokdesk.orders import stock as stock_ops
 from thokdesk.orders.db import make_engine, utc_now
 from thokdesk.orders.fingerprints import fingerprints_match
@@ -844,6 +844,23 @@ class Store:
         return self._write_change(
             lambda conn: ledger.resolve_claim(conn, claim_id, self._now(), note=note)
         )
+
+    def export_invoices(
+        self, target: exports.ExportTarget, filters: exports.ExportFilters
+    ) -> exports.ExportBatch:
+        """Pick the invoices for a billing export and record the batch, in one transaction.
+
+        Without ``include_exported`` an invoice goes to each target once, so concurrent or
+        repeated exports never hand the same invoice to the billing software twice.
+        """
+        return self._write_change(
+            lambda conn: exports.record_export(conn, target, filters, self._now())
+        )
+
+    def export_status(self, *, limit: int = 10) -> dict[str, Any]:
+        """Recent export batches, invoices still to export, and exported invoices voided since."""
+        with self._engine.connect() as conn:
+            return exports.read_status(conn, limit=limit)
 
     # Replenishment ---------------------------------------------------------------------------
 

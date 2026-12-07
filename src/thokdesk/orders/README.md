@@ -31,6 +31,8 @@ from thokdesk.orders import (
 | `seed_stock(levels)`, `stock_snapshot()` | sets absolute stock levels; reads current levels |
 | `reserve_stock(order) -> {sku: pieces}` | atomic, partial when stock is short, idempotent per order |
 | `release_stock(order)` | gives back the order's reservation; safe to repeat |
+| `export_invoices(target, filters) -> ExportBatch` | picks invoices for a Tally or CSV export, records the batch and audits `invoices_exported` in one transaction; each invoice goes to a target once unless `include_exported` (`exports.py`, see `thokdesk/exports/README.md`) |
+| `export_status(limit=10)` | recent export batches, invoices not yet exported per target, exported invoices voided since |
 | `approve_order(order, customer, catalogue, today, *, channel, policy=None, owner_credit_override=False) -> Order` | rechecks credit, then approves, reserves and invoices in one transaction; returns the order HELD instead when the recheck fails (see below) |
 | `append_audit(event, payload, *, order_id=None) -> hash` | appends a hash-chained entry and returns the new head hash |
 | `audit_log(order_id=None)`, `verify_audit_chain()` | reads entries; checks the chain |
@@ -112,6 +114,8 @@ The schema and queries use SQLAlchemy Core. Audited fulfilment and ledger writes
 | `payments` | `payment_id`, `customer_id`, amount, mode, reference, receipt date | PK `payment_id`, unique non-null reference per shop and mode |
 | `payment_allocations` | `payment_id`, `invoice_id`, amount applied | PK (`payment_id`, `invoice_id`) |
 | `payment_claims` | `claim_id`, inbound message and shop, text, receipt timestamp, review status, payment, decision timestamp and note | PK `claim_id`, unique inbound message and linked payment |
+| `export_batches` | `batch_id`, `target` (`tally` or `csv`), `created_at`, `filters` (JSON), `invoice_count`, `amount_paise` | PK `batch_id`; index on `target` |
+| `export_batch_invoices` | `batch_id`, `invoice_id` | PK (`batch_id`, `invoice_id`); index on `invoice_id`; which invoices each export carried |
 | `audit_log` | `seq`, `created_at` (ISO-8601 UTC text), `event`, `order_id`, `payload` (canonical JSON), `prev_hash`, `hash` | PK `seq`; **unique `prev_hash`**, unique `hash` |
 | `fingerprints` | `id`, `customer_id`, `fingerprint`, `order_id`, `created_at` | unique (`customer_id`, `fingerprint`, `order_id`); index (`customer_id`, `created_at`) |
 

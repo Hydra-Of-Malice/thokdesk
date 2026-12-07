@@ -20,6 +20,7 @@ import {
   Tag,
   useToast,
 } from '../../components/ui'
+import { TallyExport } from './TallyExport'
 import { PaymentFollowups } from './PaymentFollowups'
 import './money.css'
 
@@ -203,6 +204,7 @@ function Invoices() {
 
   return (
     <>
+      <TallyExport shops={sorted} />
       <div className="toolbar">
         <Tabs
           value={status}

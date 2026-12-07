@@ -76,7 +76,7 @@ The worker runs the pipeline and sends any replies after the webhook returns.
 | GET | `/api/v1/audit?after=&limit=&event=&order_id=` | owner | audit entries after a cursor (polling) |
 | GET | `/api/v1/events?after=&timeout=` | owner | server-sent events: each new audit entry as `event: audit` with `id: seq`; resumes from `Last-Event-ID` |
 | POST | `/api/v1/customers` | owner | register a shop (JSON); its next message is served as a known customer |
-| PATCH | `/api/v1/customers/{id}` | owner | edit a shop: name, number, area, language, price list, credit terms, block (`sender_tier`) |
+| PATCH | `/api/v1/customers/{id}` | owner | edit a shop: name, number, area, language, price list, credit terms, GSTIN, block (`sender_tier`) |
 | GET, POST, DELETE | `/api/v1/customers/{id}/aliases` | owner | phrases a shop uses for particular SKUs; taught phrases feed the matcher at once |
 | POST | `/api/v1/stock/{sku_id}/adjust` | owner | JSON `{delta_pieces \| set_on_hand, reason}`; never below reserved pieces |
 | POST | `/api/v1/orders/{id}/dispatch` | owner | dispatch an approved order, consume reserved stock and notify the shop |
@@ -88,6 +88,10 @@ The worker runs the pipeline and sends any replies after the webhook returns.
 | GET | `/api/v1/payment-claims` | owner | shop claims with message text and review status |
 | POST | `/api/v1/payment-claims/{id}/confirm` | owner | confirm a pending claim and post the verified receipt |
 | POST | `/api/v1/payment-claims/{id}/reject` | owner | reject a pending claim, optionally with a note |
+| GET | `/api/v1/exports/tally.xml?from=&to=&customer_id=&include_exported=` | owner | approved invoices as Tally Prime sales vouchers; records a batch and audits `invoices_exported`; skips invoices already exported to Tally unless `include_exported` |
+| GET | `/api/v1/exports/invoices.csv?from=&to=&customer_id=&include_exported=` | owner | the same invoices as one CSV row per line (GSTIN, HSN, taxable value, tax) for Marg, Busy or Excel; tracked separately from Tally |
+| GET | `/api/v1/exports/tally-masters.xml` | owner | shops, stock items, units and GST ledgers to import once into a fresh Tally company |
+| GET | `/api/v1/exports/batches?limit=` | owner | recent exports, invoices not yet exported per format, exported invoices voided since |
 | GET | `/api/v1/followups/payment-reminders` | owner | overdue shops with tier, ledger figures, the exact reminder text (or call note), skip reasons and why; open call tasks |
 | POST | `/api/v1/followups/payment-reminders/send` | owner | JSON `{customer_ids: [...]}` or `{all: true}`; gated reminders, owner call tasks past 30 days, blocked attempts audited |
 | GET | `/api/v1/followups/payment-reminders/history?customer_id=&limit=` | owner | audited follow-ups (sent, blocked, call task), newest first |
@@ -188,6 +192,7 @@ Quantity, unit and per-line reading answers mark the line `CUSTOMER_CONFIRMED`, 
 | `order_ops.py`, `notices.py`, `outbox.py`, `lazy.py` | small helpers, fixed notices, channel routing, lazy module import |
 | `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | channel and dashboard HTTP routes |
 | `routes_api.py`, `routes_ledger.py` | owner JSON API |
+| `routes_exports.py` | invoice exports for Tally and CSV (see `thokdesk/exports/README.md`) |
 | `routes_webhook.py`, `routes_owner.py`, `routes_chat.py` | HTTP routes |
 | `routes_insights.py` | owner JSON API for sales insights and graph resync |
 | `followups.py`, `routes_followups.py` | payment follow-ups: plan from the ledger, gate, send, audit; optional daily run from the sweep (`thokdesk/followups`) |

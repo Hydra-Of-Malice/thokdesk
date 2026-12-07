@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SerializerFunctionWrapHandler, model_serializer
 
 from thokdesk.domain.enums import CustomerTier, Language, SenderTier
 
@@ -23,6 +24,16 @@ class Customer(BaseModel):
     sender_tier: SenderTier = SenderTier.KNOWN
     buyer_item_codes: dict[str, str] = Field(default_factory=dict)  # buyer's code -> sku_id
     gst_state_code: str = "07"  # 07 = Delhi; others mean an inter-state (IGST) sale
+    gstin: str | None = None  # 15-character GSTIN of a registered shop; None = unregistered
+
+    @model_serializer(mode="wrap")
+    def _omit_missing_gstin(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # A shop without a GSTIN serialises exactly as before the field existed, so the
+        # world hash that the frozen eval datasets are pinned to does not change.
+        data = handler(self)
+        if self.gstin is None:
+            data.pop("gstin", None)
+        return data
 
 
 class Invoice(BaseModel):

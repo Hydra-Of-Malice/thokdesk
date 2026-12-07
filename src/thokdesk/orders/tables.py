@@ -177,6 +177,25 @@ payment_claims = Table(
     Column("note", Text),
 )
 
+# One row per downloaded billing export; ``target`` is the format ("tally" or "csv").
+export_batches = Table(
+    "export_batches",
+    metadata,
+    Column("batch_id", String(64), primary_key=True),
+    Column("target", String(16), nullable=False, index=True),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("filters", Text, nullable=False),  # canonical JSON of the request filters
+    Column("invoice_count", Integer, nullable=False),
+    Column("amount_paise", BigInteger, nullable=False),
+)
+
+export_batch_invoices = Table(
+    "export_batch_invoices",
+    metadata,
+    Column("batch_id", ForeignKey("export_batches.batch_id"), primary_key=True),
+    Column("invoice_id", ForeignKey("invoices.invoice_id"), primary_key=True, index=True),
+)
+
 replenishment_drafts = Table(
     "replenishment_drafts",
     metadata,
