@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
+  ArrowUpRight,
   Boxes,
   ClipboardCheck,
   IndianRupee,
@@ -15,6 +16,7 @@ import {
   Truck,
   X,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { ApiError } from '../lib/api'
 import { LiveProvider, useLive } from '../lib/live'
 import { useKillSwitch, useMeta, useQueue } from '../lib/queries'
@@ -23,18 +25,54 @@ import { Wordmark } from '../components/Wordmark'
 import { SignIn } from './SignIn'
 import './console.css'
 
-const NAV = [
-  { to: '/console', label: 'Today', icon: LayoutDashboard, end: true },
-  { to: '/console/queue', label: 'Approvals', icon: ClipboardCheck, badge: true },
-  { to: '/console/orders', label: 'Orders', icon: ReceiptText },
-  { to: '/console/shops', label: 'Shops', icon: Store },
-  { to: '/console/stock', label: 'Stock', icon: Boxes },
-  { to: '/console/money', label: 'Money', icon: IndianRupee },
-  { to: '/console/insights', label: 'Insights', icon: Sparkles },
-  { to: '/console/replenishment', label: 'Restock', icon: Truck },
-  { to: '/console/guard', label: 'Guard', icon: ShieldAlert },
-  { to: '/console/settings', label: 'Settings', icon: Settings2 },
+type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; badge?: boolean }
+
+const NAV: { key: string; title: string; items: NavItem[] }[] = [
+  {
+    key: 'desk',
+    title: 'Desk',
+    items: [
+      { to: '/console', label: 'Today', icon: LayoutDashboard, end: true },
+      { to: '/console/queue', label: 'Approvals', icon: ClipboardCheck, badge: true },
+      { to: '/console/orders', label: 'Orders', icon: ReceiptText },
+    ],
+  },
+  {
+    key: 'business',
+    title: 'Business',
+    items: [
+      { to: '/console/shops', label: 'Shops', icon: Store },
+      { to: '/console/stock', label: 'Stock', icon: Boxes },
+      { to: '/console/money', label: 'Money', icon: IndianRupee },
+    ],
+  },
+  {
+    key: 'planning',
+    title: 'Planning and safety',
+    items: [
+      { to: '/console/insights', label: 'Insights', icon: Sparkles },
+      { to: '/console/replenishment', label: 'Restock', icon: Truck },
+      { to: '/console/guard', label: 'Guard', icon: ShieldAlert },
+    ],
+  },
 ]
+
+const SETTINGS: NavItem = { to: '/console/settings', label: 'Settings', icon: Settings2 }
+
+function RailLink({ item, waiting }: { item: NavItem; waiting: number }) {
+  const { to, label, icon: Icon, end, badge } = item
+  return (
+    <NavLink to={to} end={end} className={({ isActive }) => clsx('rail-link', isActive && 'is-on')}>
+      <Icon aria-hidden />
+      <span>{label}</span>
+      {badge && waiting > 0 && (
+        <em className="rail-badge" aria-label={`${waiting} waiting`}>
+          {waiting}
+        </em>
+      )}
+    </NavLink>
+  )
+}
 
 export function ConsoleLayout() {
   const meta = useMeta()
@@ -91,19 +129,24 @@ function Shell() {
           </button>
         </div>
         <nav className="rail-nav" aria-label="Console">
-          {NAV.map(({ to, label, icon: Icon, end, badge }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => clsx('rail-link', isActive && 'is-on')}>
-              <Icon aria-hidden />
-              <span>{label}</span>
-              {badge && waiting > 0 && <em className="rail-badge">{waiting}</em>}
-            </NavLink>
+          {NAV.map((group) => (
+            <div className="rail-group" key={group.key} role="group" aria-labelledby={`rail-${group.key}`}>
+              <p className="rail-group-title" id={`rail-${group.key}`}>
+                {group.title}
+              </p>
+              {group.items.map((item) => (
+                <RailLink key={item.to} item={item} waiting={waiting} />
+              ))}
+            </div>
           ))}
         </nav>
         <div className="rail-foot">
           <Link to="/demo" className="rail-demo">
             Live demo
             <span>Send an order as a shop</span>
+            <ArrowUpRight aria-hidden />
           </Link>
+          <RailLink item={SETTINGS} waiting={0} />
           <div className="rail-meta">
             <span className={clsx('live-dot', live.connected && 'is-on')} aria-hidden />
             {live.connected ? 'Live updates' : 'Reconnecting'}, {meta.data?.mode === 'live' ? 'live models' : 'offline models'}
