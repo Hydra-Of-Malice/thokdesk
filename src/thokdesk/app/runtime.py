@@ -309,18 +309,17 @@ def build_runtime(
     if providers is None:
         arm = "fake" if settings.thokdesk_provider_mode == "fake" else "default"
         providers = mod("providers").build_providers(settings, arm=arm)
+    channel: WhatsAppClient | TwilioClient | None = whatsapp
     if settings.whatsapp_provider == "twilio":
-        if whatsapp is None:
-            whatsapp = TwilioClient.from_settings(
-                settings, store=store, option_ttl=READBACK_TIMEOUT
-            )
+        if channel is None:
+            channel = TwilioClient.from_settings(settings, store=store, option_ttl=READBACK_TIMEOUT)
         log.info("Twilio sandbox selected. Owner approval template alerts are disabled.")
-    elif whatsapp is None:
-        whatsapp = WhatsAppClient.from_settings(settings)
+    elif channel is None:
+        channel = WhatsAppClient.from_settings(settings)
     webchat = WebChatChannel()
-    outbox = Outbox(webchat, whatsapp, settings=settings, store=store)
+    outbox = Outbox(webchat, channel, settings=settings, store=store)
     pipeline = Pipeline(world, store, providers, settings, outbox=outbox, clock=clock)
-    runtime = Runtime(settings, store, pipeline, webchat, whatsapp)
+    runtime = Runtime(settings, store, pipeline, webchat, channel)
     applied = runtime.master.apply_overlay()
     if applied:
         log.info("applied %d owner master-data record(s) over the seed", applied)
