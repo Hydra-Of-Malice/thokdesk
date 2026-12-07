@@ -2,6 +2,9 @@
 // an offline install needs none. VITE_API_BASE points a deployed build at another origin.
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? ''
+// The live event stream can come straight from the API service: a rewriting proxy in front of
+// it (such as the static site's) buffers the whole stream before sending any of it.
+const EVENTS_BASE = (import.meta.env.VITE_EVENTS_BASE as string | undefined)?.replace(/\/$/, '') ?? BASE
 const TOKEN_KEY = 'thokdesk.token'
 
 export class ApiError extends Error {
@@ -124,7 +127,7 @@ export async function streamEvents(
   let last: string | null = null
   while (!signal.aborted) {
     try {
-      const res = await fetch(url(`/api/v1/events${last ? `?after=${last}` : ''}`), {
+      const res = await fetch(`${EVENTS_BASE}/api/v1/events${last ? `?after=${last}` : ''}`, {
         headers: headers({ Accept: 'text/event-stream' }),
         signal,
       })
