@@ -4,6 +4,23 @@ ThokDesk is one Python service. A FastAPI app receives WhatsApp webhooks (or web
 
 Each module's own `README.md` documents that module. This page shows how the modules fit together and where the safety controls sit.
 
+## System context
+
+```mermaid
+flowchart LR
+    shop["Kirana shop"] -->|WhatsApp| messaging["Meta Cloud API or Twilio Sandbox"]
+    messaging <--> webhooks["ThokDesk webhooks"]
+    shop -->|Demo shop chat| browser["ThokDesk web frontend"]
+    owner["Distributor owner"] --> browser
+    browser -->|JSON API and demo chat| service["ThokDesk FastAPI service"]
+    webhooks --> service
+    service <--> models["SIE Serverless and Sarvam AI"]
+    service <--> sql[("SQLite or PostgreSQL")]
+    service -.-> neo4j[("Optional Neo4j purchase graph")]
+```
+
+Sources include the [frontend routes](../web/src/App.tsx), [FastAPI routes](../src/thokdesk/app/main.py), [webhook handlers](../src/thokdesk/app/routes_webhook.py) and [graph documentation](../src/thokdesk/graph/README.md).
+
 ## Runtime
 
 ```mermaid
@@ -34,12 +51,42 @@ flowchart LR
     P -->|gated replies| TWILIO
 ```
 
+Sources include the [runtime assembly](../src/thokdesk/app/runtime.py), [sender worker](../src/thokdesk/app/worker.py), [pipeline](../src/thokdesk/app/pipeline.py) and [order store](../src/thokdesk/orders/store.py).
+
 - **Webhook.** Both transports verify a signature, parse the message and claim its ID in the durable
   inbox before acknowledging it. Twilio also looks up signed choices for numbered replies.
   The claim drops redeliveries.
 - **Worker.** One FIFO per sender keeps a shop's messages in order ("2 peti Maggi", then "nahi, 3 kar do"). Different shops run in parallel. Taps on the same order are serialised, and the decide-and-reserve step holds a stock lock.
 - **Pipeline.** Intake → extraction → matching → pricing → rules → replies → gate → send. The table in [`src/thokdesk/app/README.md`](../src/thokdesk/app/README.md) maps each step to its module.
 - **Dashboard.** Approve and Reject buttons on `/owner` don't change orders directly. They queue a signed owner tap through the same path as a WhatsApp tap, so there is one code path for approval.
+
+## WhatsApp request sequence
+
+```mermaid
+sequenceDiagram
+    participant Channel as WhatsApp provider
+    participant API as FastAPI webhook
+    participant Store as SQL store
+    participant Worker as Sender worker
+    participant Desk as Order pipeline
+
+    Channel->>API: Deliver the shop message
+    API->>API: Verify signature and parse payload
+    API->>Store: Claim the message in the durable inbox
+    alt New message
+        API-)Worker: Submit the job
+        API-->>Channel: Acknowledge receipt
+        Worker->>Desk: Run the job in sender order
+        Desk->>Store: Read rules and record the order decision
+        Desk->>Desk: Check the outgoing reply
+        Desk->>Channel: Send the checked reply
+        Worker->>Store: Mark inbox entry complete
+    else Duplicate delivery
+        API-->>Channel: Acknowledge receipt
+    end
+```
+
+Sources include the [webhook handlers](../src/thokdesk/app/routes_webhook.py), [worker](../src/thokdesk/app/worker.py), [pipeline](../src/thokdesk/app/pipeline.py) and [outbound sender](../src/thokdesk/app/outbox.py).
 
 ## Trust boundaries
 
@@ -126,9 +173,53 @@ Every provider failure reaches the pipeline as a `ProviderError`. The rule is to
 - Quantities resolve to whole pieces, using each SKU's pieces per case, inner and strip.
 - The world (catalogue, shops, price book, stock, invoices, purchase history) is synthetic and generated deterministically by `thokdesk.data`. Brand names are product labels only.
 
+```mermaid
+erDiagram
+    orders ||--|{ order_versions : records
+    orders ||--o{ stock_reservations : reserves
+    stock ||--o{ stock_reservations : allocates
+    orders o|--o| invoices : generates
+    orders o|--o{ audit_log : traces
+    invoices ||--o{ payment_allocations : receives
+    payments ||--o{ payment_allocations : funds
+```
+
+This diagram shows logical links for the order, stock and ledger. The database declares foreign keys for invoice orders and payment allocations. The store tracks order history, reservations and audit entries by their IDs.
+
+Sources include the [table definitions](../src/thokdesk/orders/tables.py) and [order store](../src/thokdesk/orders/store.py).
+
+## Deployment
+
+```mermaid
+flowchart LR
+    browser["Browser"] -->|HTTPS| site["Render static site · React build"]
+    site -->|API and chat rewrites| api["Render Docker web service · FastAPI"]
+    browser -.->|Live event stream| api
+    messaging["Meta Cloud API or Twilio Sandbox"] <-->|Webhooks and replies| api
+    api <--> db[("Render PostgreSQL")]
+    api <--> models["SIE Serverless and Sarvam AI"]
+```
+
+The public domain serves the static frontend and rewrites backend requests. The frontend connects directly to the API service for server-sent events. See [Render deployment](setup.md#4-deploy) and the [web package deployment notes](../web/README.md#build-and-deploy).
+
+Sources include the [Render Blueprint](../render.yaml), [Dockerfile](../Dockerfile) and [frontend API client](../web/src/lib/api.ts).
+
 ## Known limitations
 
 - The webhook keeps each message in a durable inbox (`orders.Store.enqueue_inbound`) before it acknowledges the WhatsApp provider, and a restarted process replays what it did not finish. Delivery is at least once: a message that crashed half-way through the pipeline runs again, and the duplicate-order fingerprint catches a repeated order. A message that fails three times is parked as `failed` and shown in `/ops/metrics`.
 - One dashboard password; no per-user accounts.
 - WhatsApp approval cards require an owner message in the past 24 hours. A configured [approval notification template](setup.md#owner-approval-notification-template) alerts the owner to review the order in the dashboard when that window is closed.
 - Intent detection is keyword-based. The LLM proposes text spans but can't override CANCEL, PAYMENT_CLAIM or PRICE_ASK found by the rules.
+
+## Where SIE does the work
+
+| Step | Model (SIE Serverless unless noted) |
+|---|---|
+| Voice-note cross-check transcript | `openai/whisper-large-v3-turbo` |
+| Chit / bill photo → text | `lightonai/LightOnOCR-2-1B` |
+| PDF purchase order → text | `docling` |
+| Intent and order-line spans | `Qwen/Qwen3.8-27B-FP8` (JSON schema) |
+| Catalogue retrieval | `BAAI/bge-m3` (dense, both scripts) |
+| Candidate scoring | `Qwen/Qwen3-Reranker-4B` |
+| Outbound safety | `Qwen/Qwen3Guard-Gen-4B` |
+| Primary speech-to-text, optional reply polish, voice replies | Sarvam AI (Saaras v4, sarvam-105b, Bulbul), not SIE |

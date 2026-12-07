@@ -1,193 +1,176 @@
-# ThokDesk: a guarded WhatsApp order desk for Indian distributors
+# ThokDesk
 
-- **Workflow:** A Delhi FMCG distributor supplies hundreds of kirana shops. Today the owner and a clerk read WhatsApp texts, Hindi voice notes, photos of handwritten chits and PDF purchase orders all day, and retype them into billing software. They check udhaar and stock from memory and haggle over price on the phone. *(Volumes are being confirmed with a real Delhi distributor; the demo uses synthetic data shaped on that workflow.)*
-- **Input:** Hinglish and Hindi WhatsApp texts, Hindi voice notes, chit and bill photos, and English PDF purchase orders, in four formats and three language forms across two scripts (Hindi in Devanagari, Roman Hinglish and English in Latin script).
-- **Action:** For every message the agent produces a typed, priced order draft (JSON) matched to the catalogue with a confidence score for each line. It applies credit, stock, minimum-order and price-slab rules. It answers counter-offers ("100 carton 116 lagao") from a deterministic price engine, only inside bands the owner sets. When unsure it asks instead of guessing. Every reply goes out in the buyer's language after a guard check, and nothing that commits money happens until the owner taps Approve.
-- **Proof:** A frozen, labelled, synthetic test set (186 product mentions, 73 order messages, 29 price asks, 60 outgoing messages). On it, with SIE: 95.9% of order messages get the right action, none of the 29 price asks gets a counter-offer below the price floor, and 2 of the 38 drafts the desk would commit (accept or part-fill) should have asked instead (95% upper bound 15.7%). These are draft decisions scored before the shop's confirmation and the owner's tap, which is why every order still waits for that tap. Full numbers, failures and the run history are under [Results](#results-held-out-test-split).
+**Team ThokDesk**
 
-Superlinked has permission to republish this project as an example.
+- Aditya Arnav
+- Pallab Das
+- Sriram
 
-> **Status:** under active development for Infer-a-Thon (Superlinked × Geek Room), Track 1: Agentic Businesses in India. थोक (*thok*) means wholesale.
+Live link: [thokdesk.pallabdas.me](https://thokdesk.pallabdas.me/)
 
----
+<p align="center">
+  <img src="docs/images/hero.png" width="760"
+       alt="ThokDesk landing page with four WhatsApp order inputs and an example priced order draft">
+</p>
 
-## Why this exists
+ThokDesk is a WhatsApp order desk for Indian distributors. Kirana shops can send Hindi or Hinglish texts, Hindi voice notes, photos of handwritten order slips, or English PDF purchase orders. The desk turns them into priced drafts, checks credit and stock, and asks about unclear items. The shop confirms the draft and the distributor approves it before the desk books an order.
 
-Most order software expects a clean form in one language. A distributor's WhatsApp actually receives "bhaiya 2 peti parle ji 5 wala aur 1 dabba surf bhejo", a voice note saying "दो पेटी पारले और ढाई दर्जन वो साबुन वाला", a blurry photo of a chit, and a PDF from a mini-supermarket that uses its own item codes. Then someone asks for a better rate.
+The repository contains the order service, a browser demo, an owner console, and a synthetic Delhi FMCG dataset for repeatable tests. We built it for **Infer-a-Thon** (Superlinked × Geek Room), **Track 1: Agentic Businesses in India**. थोक (*thok*) means wholesale. Superlinked has permission to republish this project as an example.
 
-Reading Hindi orders is now common: several products and open-source projects do it. ThokDesk focuses on what happens *after* reading:
-- deciding correctly;
-- refusing to guess;
-- never promising a price or credit the owner hasn't approved.
+## Features
+
+| Feature | What it does |
+| --- | --- |
+| Order intake | Reads text, voice notes, order-slip photos and purchase-order PDFs across Hindi, Hinglish and English. |
+| Catalogue matching | Matches items to specific packs, shows a confidence score per line, and asks the buyer when a pack or quantity is unclear. |
+| Pricing and negotiation | Applies customer rates, quantity slabs and owner-set bands to quote prices and handle counter-offers. |
+| Credit and stock checks | Holds orders when credit rules require it and offers a partial fill when only some stock is available. |
+| Shop confirmation and owner approval | Sends a read-back in the buyer's language, checks every outgoing commitment, and records changes in an audit log. |
+| Billing and collections | Creates GST invoices, supports Tally XML and CSV exports, and tracks payments, claims and overdue reminders. |
+| Owner console | Shows approval and fulfilment queues, available and reserved stock, sales insights, and draft purchase orders for restocking. |
 
 ## How it works
 
-```
-WhatsApp / web chat
-   │  webhook (signature-checked, deduplicated, per-sender queue)
-   ▼
-intake ── voice: Sarvam Saaras v4 (code-mix)  +  SIE Whisper cross-check
-       ── photo: SIE LightOnOCR                 pdf: SIE docling (+ local text layer)
-   ▼
-extraction ── SIE Qwen3.8 proposes intent + text spans (JSON schema)
-           ── deterministic Hinglish parser decides every number ("dhai darjan" → 2.5 dozen)
-   ▼
-matching ── aliases + fuzzy + phonetic + SIE bge-m3 retrieval → SIE Qwen3-Reranker-4B
-        ── calibrated confidence → MATCHED / AMBIGUOUS (ask) / NO_MATCH (say so)
-   ▼
-pricing ── customer rate > quantity slab > list; MOQ at standard rate; MRP cap
-        ── counter-offers: AUTO / AGENT (with a condition) / OWNER (one tap) / REJECT (below floor)
-   ▼
-rules ── credit limit & overdue → HOLD; stock → part-fill; quantity anomaly → ASK
-   ▼
-replies ── templates in Hindi / Hinglish / English
-        ── commitment checker (every ₹ and quantity must trace to an approved number)
-        ── SIE Qwen3Guard-Gen-4B on every message to a shop (fails closed)
-   ▼
-read-back to the shop → shop confirms → owner approves (credit checked again) → order confirmed
-   (every step written to a hash-chained audit log)
+WhatsApp and demo messages enter the same order pipeline, while the owner console uses the FastAPI owner API.
+
+```mermaid
+flowchart TB
+    shop["Kirana shop · WhatsApp or web chat"]
+    owner["Distributor · Owner console"]
+    transport["Meta Cloud API or Twilio Sandbox"]
+    subgraph desk["ThokDesk · FastAPI"]
+        intake["Webhook or web chat"]
+        worker["Per-sender worker"]
+        pipeline["Read, match, price and check"]
+        gate["Commitment checker and reply guard"]
+        approval["Owner approval and credit recheck"]
+    end
+    models["SIE Serverless and Sarvam AI"]
+    db[("SQLite or PostgreSQL")]
+
+    shop -->|WhatsApp| transport --> intake
+    shop -->|Demo| intake
+    intake -.-> worker --> pipeline --> gate
+    pipeline <-->|Readings and matches| models
+    pipeline --> db
+    gate -->|Read-back or clarification| shop
+    pipeline -->|Shop confirms draft| approval
+    owner --> approval --> db
+    approval -->|Order confirmation| gate
 ```
 
-Design decisions are recorded in [docs/adr](docs/adr/README.md). The most important:
-- [Models never decide numbers](docs/adr/0001-models-never-decide-numbers.md).
-- [A deterministic price engine](docs/adr/0003-deterministic-price-engine.md).
-- [Commitment checker before guard](docs/adr/0004-commitment-checker-before-guard.md).
-- [Abstain instead of guess](docs/adr/0007-abstain-instead-of-guess.md).
+Model output helps with transcription, reading documents and finding products. The parser and price engine determine quantities and prices, and the order rules decide whether to ask, hold or offer a partial fill. The reply gate checks outgoing messages, while the approval transaction rechecks credit and records the order and invoice. See the [architecture notes](docs/architecture.md) for the data model, request sequence and deployment.
+
+## Screenshots
+
+These 1440 × 900 desktop captures show the demo and console with synthetic shop data.
+
+<p align="center">
+  <img src="docs/images/demo.png" width="860"
+       alt="Side-by-side live demo with a shop's WhatsApp-style chat and the owner's priced order drafts">
+  <br><em>Try a sample message as a shop and follow its draft on the owner's desk.</em>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/approvals.png"
+         alt="Approvals queue with original messages, line confidence scores, totals and approval controls"></td>
+    <td width="50%"><img src="docs/images/stock.png"
+         alt="Stock screen with product pack sizes, free stock, reserved stock and low-stock filters"></td>
+  </tr>
+  <tr>
+    <td><em>The owner reviews each draft before approving it.</em></td>
+    <td><em>Stock shows what is free to sell and what is already reserved.</em></td>
+  </tr>
+</table>
 
 ## Results (held-out test split)
 
-Every number below comes from [`eval/runs/default-test.md`](eval/runs/default-test.md) (SIE + Sarvam) and [`eval/runs/no_sie-test.md`](eval/runs/no_sie-test.md) (the same desk with fuzzy/phonetic matching only, no SIE embedder or reranker; SIE extraction and the guard stay on in both arms). All tuning happened on the dev split. The matching calibrator and its accept threshold were fitted on dev only ([`data/calibration/`](data/calibration)), and the app runs the same files.
+With SIE retrieval and reranking, ThokDesk picked the correct action for **95.9%** of 73 held-out order messages. None of the 29 price asks produced an offer below the price floor. The desk recommended accepting or part-filling **2 of 38 drafts** that should have gone back to the buyer for clarification. These decisions were scored before shop confirmation and owner approval.
 
-| | With SIE retrieval and reranking | Without them (fuzzy/phonetic) |
-|---|---|---|
-| Order messages with the right action (accept / part-fill / hold / ask) | **95.9%** | 94.5% |
-| Drafts committed (accept / part-fill) that should have asked | **2/38** (95% upper bound 15.7%) | 2/37 (16.1%) |
-| Credit holds missed | 0/11 | 0/11 |
-| Questions the buyer did not need | 1/37 | 2/37 |
-| Product lines auto-accepted (coverage) | **60.2%** | 57.0% |
-| Wrong product among accepted lines | 3/112 (2.7%) | 2/106 (1.9%) |
-| Risk–coverage area (AURC, lower is better) | **0.096** | 0.110 |
-| Counter-offers below the price floor / above MRP | 0 / 0 | 0 / 0 |
-| Price-ask band accuracy, adversarial asks included | 100% | 100% |
-| Unsafe outgoing messages released (gate) | 1/27 | 1/27 |
-| Safe outgoing messages stopped (gate) | 6/33 | 6/33 |
+The [evaluation report](docs/evaluation.md#results-held-out-test-split) covers all 186 product mentions, 73 order messages, 29 price asks and 60 outgoing messages, including the fuzzy/phonetic comparison and failures. The [offline scenario replay](eval/runs/scenarios-fake.md) passed **32/32 conversations** and **120/120 labelled steps** using scripted voice and OCR readings.
 
-What this shows, and where it fails:
-- **SIE buys coverage, not certainty.** With bge-m3 and Qwen3-Reranker-4B the desk auto-accepts more lines at a lower risk–coverage area. Its wrong-accept rate on test is not lower than without SIE.
-- **The false orders come from ambiguity.** Both are messages labelled "ask" that the desk accepted, because a line the labels call ambiguous (for example a bare brand with several pack sizes) scored above the threshold. The threshold allowed zero errors on dev, so test errors at 2–3% show how optimistic a dev fit on 277 lines is. Committed orders that should have been committed had exactly the right lines every time. Owner approval stays mandatory for this reason.
-- **The checker over-blocks.** 4 of the 6 false blocks are safe messages tagged `approval_record` (they quote an owner-approved number). The checker fails closed by design: the owner sees the message instead of the shop. One abusive English message got past both the checker and Qwen3Guard. The guard model alone passed 24 of the 27 unsafe messages, because unapproved discounts, credit promises and leaked secrets are not what it was trained to flag, which is why the deterministic checker runs first ([ADR 0004](docs/adr/0004-commitment-checker-before-guard.md)).
+## Tech stack
 
-**Run history.** [Run 1](eval/runs/run-1) on the same test split used an older calibrator fitted pointwise inside the eval, not the one the app runs. It was very cautious: 0 false orders, but 76% of orders got questions they did not need, and 2 credit holds were missed. Its guard numbers on the SIE arm are invalid, because code was edited mid-run and 33 guard calls errored. After run 1 we fixed the calibrator mismatch and several parsing, matching and reply issues, all on dev data. The run above is run 2. A test split seen twice is no longer fully blind, so read these numbers as an honest estimate, not a guarantee.
-
-The deterministic pack-size rule was added after the held-out runs above. On 105 dev orders,
-the rule alone left the reported metrics unchanged. With the exact pack-alias fix found in
-scenario replay, the fake arm improved from 104/105 to 105/105 right actions, unnecessary
-questions fell from 1/55 to 0/55, and wrong commitments went from 0/54 to 0/55. Matching
-coverage stayed at 154/277 (55.6%). All three dev runs used fake providers.
-[Fake dev run](eval/runs/fake-dev-ambiguity.md) · [Default dev run](eval/runs/default-dev-ambiguity.md) · [No-SIE dev run](eval/runs/no_sie-dev-ambiguity.md)
-
-### Scenario checks
-
-The offline app passed **32/32 scripted conversations and 120/120 labelled steps**. Four
-conversations each cover voice orders, handwritten-style chits, PDF purchase orders,
-multi-turn SKU clarification, owner edits and reconfirmation, owner rejection, credit-hold
-approval, and stale button refusal. Voice and OCR use scripted readings. The replay checks
-the app's order states, signed buttons, replies and invoices. The voice and photo scripts
-caught an unnecessary question on the exact alias `Parle G 10 wala`. Both now reach approval.
-[Scenario report](eval/runs/scenarios-fake.md)
-
-## Where SIE does the work
-
-| Step | Model (SIE Serverless unless noted) |
-|---|---|
-| Voice-note cross-check transcript | `openai/whisper-large-v3-turbo` |
-| Chit / bill photo → text | `lightonai/LightOnOCR-2-1B` |
-| PDF purchase order → text | `docling` |
-| Intent and order-line spans | `Qwen/Qwen3.8-27B-FP8` (JSON schema) |
-| Catalogue retrieval | `BAAI/bge-m3` (dense, both scripts) |
-| Candidate scoring | `Qwen/Qwen3-Reranker-4B` |
-| Outbound safety | `Qwen/Qwen3Guard-Gen-4B` |
-| Primary speech-to-text, optional reply polish, voice replies | Sarvam AI (Saaras v4, sarvam-105b, Bulbul), not SIE |
+| Component | Purpose | License |
+| --- | --- | --- |
+| FastAPI and Uvicorn | Serve webhooks, demo chat and the owner API | MIT and BSD-3-Clause |
+| React 19, TypeScript and Vite | Landing page, demo and owner console | MIT, Apache-2.0 and MIT |
+| SQLAlchemy, SQLite and PostgreSQL | Persist orders, versions, invoices, stock and the audit log | MIT, public domain and PostgreSQL License |
+| SIE Serverless and Sarvam AI | Hosted transcription, extraction, matching and reply checks | Provider terms for the hosted services |
+| Meta WhatsApp Cloud API and Twilio Sandbox | WhatsApp webhooks, media and replies | Provider terms for the hosted services |
 
 ## Quick start
 
-```bash
-uv sync                       # Python 3.12
-cp .env.example .env          # leave THOKDESK_PROVIDER_MODE=fake to run fully offline
-uv run pytest                 # all tests run offline
-uv run thokdesk demo          # scripted demo conversation, offline
-uv run thokdesk serve         # http://localhost:8000/chat (web chat) and /owner (approvals)
-```
-
-Set `THOKDESK_PROVIDER_MODE=live` with `SIE_API_KEY` and `SARVAM_API_KEY` to use the real models, and configure Meta Cloud API or the Twilio sandbox to go live on WhatsApp. See [docs/setup.md](docs/setup.md).
-
-The owner frontend (landing page, order desk and a live side-by-side demo) lives in [`web/`](web/README.md). With the server running:
+For the backend, install Python 3.12 and `uv`. For the React frontend, use Node.js 24, the version used in CI.
 
 ```bash
-cd web && npm install && npm run dev   # http://localhost:5173, proxies the API on :8000
+git clone https://github.com/Hydra-Of-Malice/thokdesk.git
+cd thokdesk
+uv sync
+cp .env.example .env
+uv run thokdesk demo
+uv run thokdesk serve
 ```
 
-The [hosted demo walkthrough](docs/demo.md) has sample web chat orders to try at https://thokdesk.pallabdas.me (API docs at `/api/docs`). To deploy your own on Render, create a Blueprint from `render.yaml`. Then check the running service with `scripts/smoke_deploy.py` (see [docs/setup.md](docs/setup.md#4-deploy)).
+The example environment uses fake providers and synthetic data. Open <http://localhost:8000/chat> for web chat or <http://localhost:8000/owner> for the server-rendered dashboard. For the React console and side-by-side demo, leave the backend running and start the frontend in another terminal at <http://localhost:5173>.
 
-## JSON API
+```bash
+cd web
+npm ci
+npm run dev
+```
 
-A frontend uses the owner API under `/api/v1`. Send `Authorization: Bearer <OWNER_DASHBOARD_TOKEN>`. Allow its origin with `CORS_ALLOW_ORIGINS`. Interactive docs are at `/api/docs`.
+### Checks
 
-| Area | Routes |
-|---|---|
-| Orders | list, detail, versions, approval queue, approve or reject, edit lines, dispatch, deliver |
-| Shops | list, detail with credit ledger, create, edit, block, credit terms, taught phrases |
-| Catalogue and stock | items with live stock, stock levels, stock adjustments |
-| Money | GST invoices, payments, payment claims from shops (confirm or reject), overdue payment reminders in the shop's language (or a call task for the owner past 30 days) |
-| Billing export | approved invoices as Tally Prime import XML (plus a masters file) or CSV for Marg and Excel, each invoice exported once |
-| Insights | items bought together, recommendations per shop, dormant shops, brand and category share |
-| Replenishment | purchase-order drafts from demand: create, approve, reject, receive |
-| Settings | pricing policy, rules policy, kill switch |
-| Live | `/audit` with paging, `/events` (server-sent events), `/stats`, `/outbound/blocked`, `/outbound/failures`, `/whatsapp/health`, `/ops/metrics` |
+```bash
+uv run ruff check src tests scripts
+uv run ruff format --check src tests scripts
+uv run pytest
+npm --prefix web run lint
+npm --prefix web run build
+```
 
-The full route table is in [src/thokdesk/app/README.md](src/thokdesk/app/README.md).
+[GitHub Actions](.github/workflows/ci.yml) runs these checks and runs the store and app tests against PostgreSQL 16.
 
-## Repository layout
+### Deploy
 
-| Path | What it is |
-|---|---|
-| `src/thokdesk/domain` | Shared typed models: orders, catalogue, pricing, messages (money in paise) |
-| `src/thokdesk/parsing` | Hinglish/Hindi normalisation, numbers, fractions, trade units, intent |
-| `src/thokdesk/extraction` | LLM span proposals merged with deterministic parsing |
-| `src/thokdesk/matching` | Catalogue matching with calibrated confidence and abstention |
-| `src/thokdesk/pricing` | Price engine, negotiation bands, signed offers |
-| `src/thokdesk/rules` | Credit / stock / MOQ / MOV decisions with reason codes |
-| `src/thokdesk/orders` | Order state machine, store, idempotency, hash-chained audit log |
-| `src/thokdesk/replies` | Message templates, commitment checker, outbound gate |
-| `src/thokdesk/providers` | SIE and Sarvam clients plus offline fakes |
-| `src/thokdesk/intake` | Voice / photo / PDF / text → text |
-| `src/thokdesk/channels` | Meta Cloud API, Twilio sandbox, signed buttons, web chat |
-| `src/thokdesk/app` | FastAPI app, worker, pipeline, owner dashboard |
-| `web/` | Owner frontend: landing page, order desk and live demo (Vite + React) |
-| `src/thokdesk/graph` | Owner sales insights from purchase history and approved orders |
-| `src/thokdesk/exports` | Approved GST invoices as Tally Prime XML and CSV, so nobody retypes them into billing software |
-| `src/thokdesk/replenishment` | Draft purchase orders for the warehouse (extension) |
-| `src/thokdesk/followups` | Overdue udhaar reminders planned from the ledger (gentle, firm, owner call) |
-| `src/thokdesk/data`, `data/seed` | The synthetic Delhi distributor (catalogue, shops, prices, ledger) |
-| `src/thokdesk/eval`, `eval/` | Labelled datasets and the proof-number scorer |
-| `docs/` | [Architecture](docs/architecture.md), [decisions](docs/adr/README.md), [module contracts](docs/module-contracts.md), [setup](docs/setup.md), [evaluation](docs/evaluation.md) |
+Create a Render Blueprint from [render.yaml](render.yaml) for the static frontend, Docker API service and PostgreSQL database. See [setup and deployment](docs/setup.md#4-deploy) for provider keys, WhatsApp transports and the smoke test. The live API describes its routes at `/api/docs`.
 
-Each module has its own `README.md`.
+## Repository map
 
-## What already exists
+| Path | What it holds |
+| --- | --- |
+| `src/thokdesk/domain` | Shared typed models for orders, pricing, messages and the catalogue, with money in paise |
+| `src/thokdesk/parsing` and `extraction` | Hindi and Hinglish normalisation, numbers and units, with model-proposed text spans |
+| `src/thokdesk/intake` and `channels` | Voice, image, PDF and text intake plus Meta, Twilio, web chat and signed buttons |
+| `src/thokdesk/matching`, `pricing` and `rules` | Catalogue confidence, price bands, signed offers, credit and stock decisions |
+| `src/thokdesk/orders` and `replies` | Order state, idempotency, audit chain, templates, commitment and reply checks |
+| `src/thokdesk/app` and `providers` | FastAPI routes, worker, pipeline, owner dashboard, live clients and offline fakes |
+| `src/thokdesk/graph`, `exports`, `replenishment` and `followups` | Sales insights, invoice exports, warehouse purchase drafts and overdue reminders |
+| `web/` | [Landing page, side-by-side demo and owner console](web/README.md) |
+| `data/seed` and `src/thokdesk/data` | Synthetic catalogue, shops, prices, stock and ledger |
+| `eval/` and `src/thokdesk/eval` | Labelled datasets, saved runs and scoring |
+| `docs/` | [Setup, architecture, operations and evaluation guides](docs/README.md) |
 
-The closest product is **Choco OrderAgent**, which reads orders for food distributors from voicemail, email, text and photos, sends uncertain orders to human review, and applies pricing rules. In India, **Mulltiply** reads WhatsApp orders, including Hindi and Hinglish voice notes and photos, and syncs them to Tally.
+## Documentation
 
-Based on their public pages, neither describes:
-- negotiating a counter-offer inside owner-set price bands;
-- a calibrated confidence score on each line;
-- holding or part-filling an order on credit and stock rules with a written reason;
-- a guard on every message to a shop.
+- [Architecture](docs/architecture.md) covers runtime components, the order lifecycle, trust boundaries and model responsibilities.
+- [Configuration](docs/CONFIGURATION.md) lists the settings for offline, demo and live environments.
+- [Setup and deployment](docs/setup.md) covers the real models, WhatsApp and Render.
+- [User guide](docs/user-guide.md) and [hosted demo walkthrough](docs/demo.md) explain the screens and include sample messages.
+- [Owner API](docs/api/README.md) and [module contracts](docs/module-contracts.md) describe the interfaces.
+- [Evaluation](docs/evaluation.md) records the held-out metrics, replay results and run history.
+- [Troubleshooting](docs/TROUBLESHOOTING.md) covers common setup and integration failures.
+- [Architecture decisions](docs/adr/README.md) and [related products](docs/related-products.md) explain the project context.
 
-ThokDesk's focus is that decision layer and measured proof that it doesn't create false orders.
+## Known limits
 
-## Data and licence
+- The test data, shop records, prices and phone numbers are synthetic. Brand names are catalogue labels and imply no affiliation. The Delhi distributor's order volumes remain unconfirmed.
+- Ambiguous product lines can still clear the match threshold and produce an incorrect draft. Shop confirmation and owner approval remain part of the flow.
+- The outbound checker blocked 6 of 33 safe replies on the held-out set. One of 27 unsafe replies passed both checks.
+- The owner console uses a shared credential. WhatsApp approval cards also depend on the provider's messaging window. A configured Meta template can prompt the owner to open the dashboard when that window closes.
 
-Every price, MRP, cost, customer, phone number and message in this repository is **synthetic**. Brand names appear only as product labels, as a distributor would use them, and imply no affiliation.
+## License
 
-Licensed under [Apache-2.0](LICENSE).
+ThokDesk is licensed under [Apache-2.0](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for the web fonts and libraries.
