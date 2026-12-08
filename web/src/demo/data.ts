@@ -80,6 +80,13 @@ export const SAMPLES: Scenario[] = [
     shows: 'Ten times the usual, so it checks first',
   },
   {
+    key: 'repeat',
+    label: 'Repeat last order',
+    shop: '919999900024',
+    text: 'pichhla order dobara bhej do',
+    shows: 'Repeats this shop’s last approved order, priced again today. With none on file, it asks for the items',
+  },
+  {
     key: 'unknown',
     label: 'Unknown number',
     shop: UNKNOWN,

@@ -30,6 +30,7 @@ The repository contains the order service, a browser demo, an owner console, and
 | Catalogue matching | Matches items to specific packs, shows a confidence score per line, and asks the buyer when a pack or quantity is unclear. |
 | Pricing and negotiation | Applies customer rates, quantity slabs and owner-set bands to quote prices and handle counter-offers. |
 | Credit and stock checks | Holds orders when credit rules require it and offers a partial fill when only some stock is available. |
+| Repeat order and order status | Repeats a shop's last approved order at today's prices after fresh stock and credit checks, and answers "mera order kahan hai" from the stored order status. |
 | Shop confirmation and owner approval | Sends a read-back in the buyer's language, checks every outgoing commitment, and records changes in an audit log. |
 | Billing and collections | Creates GST invoices, supports Tally XML and CSV exports, and tracks payments, claims and overdue reminders. |
 | Owner console | Shows approval and fulfilment queues, available and reserved stock, sales insights, and draft purchase orders for restocking. |

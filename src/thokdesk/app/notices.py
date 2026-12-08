@@ -52,6 +52,13 @@ _TEXTS: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Order cancel kar diya gaya hai.",
         Language.ENGLISH: "The order has been cancelled.",
     },
+    "repeat_none": {
+        Language.HINDI: "आपका कोई पिछला मंज़ूर ऑर्डर नहीं मिला। सामान और मात्रा लिखकर भेजिए।",
+        Language.HINGLISH: "Aapka koi pichhla approved order nahi mila. Saaman aur quantity likh "
+        "kar bhejiye.",
+        Language.ENGLISH: "We could not find an earlier approved order from you. Please send the "
+        "items and quantities.",
+    },
     "guest_full": {
         Language.HINDI: "ThokDesk डेमो अभी भरा हुआ है। ThokDesk की वेबसाइट पर वेब डेमो आज़माइए।",
         Language.HINGLISH: "ThokDesk demo abhi bhara hua hai. ThokDesk ki website par web demo "
