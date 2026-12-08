@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # Answer a voice note with a voice note too: the reply text that passed the gate is spoken
     # by the TTS provider (Sarvam Bulbul) and sent after the text. Meta WhatsApp only.
     voice_replies: bool = False
+    # Enables POST /api/v1/demo/reset (Bearer this token): seed stock back, open orders closed.
+    demo_reset_token: str = ""
 
     # SIE (Superlinked Inference Engine)
     sie_api_key: str = ""

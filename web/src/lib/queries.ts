@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { api, qs } from './api'
 import type {
   CustomerDetail,
@@ -140,4 +141,26 @@ export function useSkuNames() {
     },
     staleTime: 5 * 60_000,
   })
+}
+
+const GUESTS_KEY = 'thokdesk.console.showGuests'
+
+/** Whether the console lists guest WhatsApp demo orders (hidden by default, remembered). */
+export function useShowGuests(): [boolean, (show: boolean) => void] {
+  const [show, setShow] = useState(() => {
+    try {
+      return localStorage.getItem(GUESTS_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  function set(next: boolean) {
+    setShow(next)
+    try {
+      localStorage.setItem(GUESTS_KEY, next ? '1' : '0')
+    } catch {
+      /* remembered for this visit only */
+    }
+  }
+  return [show, set]
 }

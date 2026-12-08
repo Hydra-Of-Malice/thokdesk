@@ -4,7 +4,7 @@ import { OrderSlip } from '../../components/OrderSlip'
 import { Bars, Empty, ErrorNote, Loading, Panel } from '../../components/ui'
 import { compactRupees, day, LANGUAGE_LABEL, INPUT_LABEL, n, pct, time } from '../../lib/format'
 import { describe, useLive } from '../../lib/live'
-import { useMeta, useQueue, useStats } from '../../lib/queries'
+import { useMeta, useQueue, useShowGuests, useStats } from '../../lib/queries'
 import './today.css'
 
 function greeting() {
@@ -21,8 +21,11 @@ export default function Today() {
   const live = useLive()
 
   const s = stats.data
-  const first = queue.data?.items[0]
-  const waiting = queue.data?.total ?? 0
+  const [guestsShown] = useShowGuests()
+  // Guest WhatsApp demo orders stay in Approvals, behind a toggle; Today shows the real desk.
+  const owned = (queue.data?.items ?? []).filter((o) => guestsShown || !o.guest)
+  const first = owned[0]
+  const waiting = owned.length
 
   return (
     <div className="today">

@@ -5,7 +5,7 @@ import { ArrowUpRight, FileText, Image, Mic, MessageSquareText } from 'lucide-re
 import { INPUT_LABEL, LANGUAGE_LABEL, reason, stampFor, when, type StampKind } from '../lib/format'
 import { useDecision, useInbound, useOrder } from '../lib/queries'
 import type { OrderSummary, ViewAction } from '../lib/types'
-import { Button, Confidence, Reasons, Slip, Stamp, StatusTag, useToast } from './ui'
+import { Button, Confidence, Reasons, Slip, Stamp, StatusTag, Tag, useToast } from './ui'
 import './order-slip.css'
 
 const KIND_ICON: Record<string, typeof Mic> = {
@@ -84,7 +84,15 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
       <Slip tone={tone}>
         <header className="oslip-head">
           <div>
-            <h3>{summary.shop_name ?? summary.customer_id}</h3>
+            <h3>
+              {summary.shop_name ?? summary.customer_id}
+              {summary.guest && (
+                <>
+                  {' '}
+                  <Tag title="A visitor trying the desk on WhatsApp; synthetic shop">Guest</Tag>
+                </>
+              )}
+            </h3>
             <p className="oslip-sub">
               {summary.area}, {when(summary.updated_at)}
             </p>

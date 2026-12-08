@@ -62,6 +62,8 @@ export interface OrderSummary {
   subtotal: Money
   reason_codes: string[]
   price_request_pending: boolean
+  /** Placed by a guest WhatsApp demo shop (a visitor trying the desk). */
+  guest?: boolean
   created_at: string
   updated_at: string
   actions?: QueueAction[]
