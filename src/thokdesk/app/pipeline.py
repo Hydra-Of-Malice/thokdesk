@@ -17,6 +17,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
+import time
 from collections import defaultdict
 from collections.abc import Callable
 from contextvars import ContextVar
@@ -31,6 +32,9 @@ from thokdesk.app.approvals import ButtonFlow, action_name, canonical
 from thokdesk.app.guests import OWNER_LINE, GuestDesk, GuestsFull, order_links, welcome
 from thokdesk.app.lazy import mod
 from thokdesk.app.master_data import MasterDataError
+from thokdesk.app.metering import ACTIVE as ACTIVE_CALLS
+from thokdesk.app.metering import EVENT as MODEL_CALLS_EVENT
+from thokdesk.app.metering import CallLog, meter
 from thokdesk.app.negotiation import NegotiationFlow
 from thokdesk.app.order_ops import bump_version, decision_from, dedupe, new_order_id
 from thokdesk.app.outbox import Outbox
@@ -108,7 +112,9 @@ class Pipeline:
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.store = store
-        self.providers = providers
+        self._timer: Callable[[], float] = time.perf_counter
+        # Every provider call made while a message is handled is timed (app.metering).
+        self.providers = meter(providers, timer=lambda: self._timer())
         self.settings = settings
         self.outbox = outbox
         self.on_order_approved: Callable[[Order], None] | None = None
@@ -332,8 +338,12 @@ class Pipeline:
         self.audit("inbound", inbound_payload(message))
         policy = self._active_policy.set(self._policy)
         guest_turn = self._guest_turn_var.set(False)
+        calls = CallLog()
+        metering = ACTIVE_CALLS.set(calls)
+        started = self._timer()
+        results: list[GateResult] = []
         try:
-            return self._route(message, media_bytes)
+            results = self._route(message, media_bytes)
         except Exception as exc:
             log.exception("pipeline failed for message %s", message.message_id)
             self.audit(
@@ -341,19 +351,55 @@ class Pipeline:
                 {"message_id": message.message_id, "error": f"{type(exc).__name__}: {exc}"},
             )
             if self.is_owner(message.sender_id):
-                return self.owner_note(
+                results = self.owner_note(
                     f"Could not process that ({type(exc).__name__}).",
                     order_id=None,
                     channel=message.channel,
                 )
-            if message.channel == "whatsapp" and not self.handles_sender(
+            elif message.channel == "whatsapp" and not self.handles_sender(
                 message.sender_id, message.text
             ):
-                return []
-            return self.notify("fallback", message, self.language_of(message))
+                results = []
+            else:
+                results = self.notify("fallback", message, self.language_of(message))
         finally:
+            ACTIVE_CALLS.reset(metering)
             self._guest_turn_var.reset(guest_turn)
             self._active_policy.reset(policy)
+        self._audit_model_calls(message, calls, results, self._timer() - started)
+        return results
+
+    def _audit_model_calls(
+        self,
+        message: InboundMessage,
+        calls: CallLog,
+        results: list[GateResult],
+        seconds: float,
+    ) -> None:
+        """One ``model_calls`` entry per message that used a model: each call's model, time and
+        outcome, the time the desk took, and the first reply the sender got."""
+        if not calls.calls:
+            return
+        replies = [
+            r.message
+            for r in results
+            if r.released and r.message.to == message.sender_id and r.message.kind != "info"
+        ]
+        order_id = next((r.message.order_id for r in results if r.message.order_id), None)
+        try:
+            self.audit(
+                MODEL_CALLS_EVENT,
+                {
+                    "message_id": message.message_id,
+                    "kind": message.kind,
+                    "handle_ms": round(seconds * 1000, 1),
+                    "first_reply": replies[0].kind if replies else None,
+                    "calls": [c.as_dict() for c in calls.calls],
+                },
+                order_id=order_id,
+            )
+        except Exception:
+            log.exception("could not record model calls for %s", message.message_id)
 
     def _route(self, message: InboundMessage, media_bytes: bytes | None) -> list[GateResult]:
         if self.is_owner(message.sender_id):

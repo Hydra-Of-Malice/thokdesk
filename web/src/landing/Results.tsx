@@ -1,3 +1,5 @@
+import { useMeta, useStats } from '../lib/queries'
+
 const REPO = 'https://github.com/Hydra-Of-Malice/thokdesk'
 
 const SIE = 'With SIE retrieval'
@@ -91,6 +93,40 @@ export function Results() {
           </a>
         </p>
       </div>
+      <LiveTiming />
     </section>
+  )
+}
+
+const LIVE_DAYS = 7
+
+/** Measured on the live desk (SIE and Sarvam), only when there is something measured. */
+function LiveTiming() {
+  const meta = useMeta()
+  const stats = useStats(LIVE_DAYS)
+  const models = stats.data?.models
+  if (meta.data?.mode !== 'live' || !models || models.readback_seconds.n === 0) return null
+  const rb = models.readback_seconds
+  const sie = models.sie_calls_per_order
+  return (
+    <div className="rs-replay rs-live">
+      <p className="rs-replay-figs">
+        <strong className="num">{rb.median}s</strong> median
+        <span aria-hidden> · </span>
+        <strong className="num">{rb.p95}s</strong> 95th percentile
+      </p>
+      <p>
+        Live desk, last {LIVE_DAYS} days: server time from a shop’s message to its read-back, over <span className="num">{rb.n}</span>{' '}
+        {rb.n === 1 ? 'message' : 'messages'}, with every model call timed.
+        {sie.n > 0 && (
+          <>
+            {' '}
+            A median order used <span className="num">{sie.median}</span> SIE model calls (<span className="num">{sie.n}</span>{' '}
+            {sie.n === 1 ? 'order' : 'orders'}).
+          </>
+        )}{' '}
+        WhatsApp delivery time is not included, and no cost per order is shown: no billed price is recorded.
+      </p>
+    </div>
   )
 }

@@ -7,6 +7,8 @@ from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from thokdesk.app.metering import EVENT as MODEL_CALLS_EVENT
+from thokdesk.app.metering import model_stats
 from thokdesk.app.pipeline import entry_event, entry_payload
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.views import pending_negotiation
@@ -142,6 +144,10 @@ def business_stats(
                 round(sum(confidences) / len(confidences), 4) if confidences else None
             ),
         },
+        "models": model_stats(
+            runtime.store.audit_latest(MODEL_CALLS_EVENT, limit=STATS_SCAN_LIMIT),
+            since=datetime.combine(start_day, datetime.min.time(), tzinfo=UTC),
+        ),
         "negotiation": {
             "asks": len(negotiations),
             "by_band": dict(Counter(n.band.value for n in negotiations)),
