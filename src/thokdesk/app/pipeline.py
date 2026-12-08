@@ -39,6 +39,12 @@ from thokdesk.app.metering import EVENT as MODEL_CALLS_EVENT
 from thokdesk.app.metering import CallLog, meter
 from thokdesk.app.negotiation import NegotiationFlow
 from thokdesk.app.order_ops import bump_version, decision_from, dedupe, new_order_id
+from thokdesk.app.order_status import (
+    ANSWERED,
+    is_status_question,
+    reply_language,
+    status_text,
+)
 from thokdesk.app.outbox import Outbox
 from thokdesk.app.records import decision_facts, record_readings
 from thokdesk.channels.buttons import sign_button, verify_button
@@ -480,7 +486,13 @@ class Pipeline:
     def _guest_welcome(
         self, message: InboundMessage, customer: Customer, language: Language
     ) -> list[GateResult]:
-        text, allowances = welcome(customer, self.settings, language)
+        booked = self.store.list_orders(
+            None,
+            1,
+            customer_id=customer.customer_id,
+            statuses=[OrderStatus.APPROVED, OrderStatus.DISPATCHED, OrderStatus.DELIVERED],
+        )
+        text, allowances = welcome(customer, self.settings, language, has_booked=bool(booked))
         out = OutboundMessage(to=message.sender_id, text=text, language=language, kind="info")
         return self.release(out, order=None, channel=message.channel, allowances=allowances)
 
@@ -516,6 +528,8 @@ class Pipeline:
         self, message: InboundMessage, media_bytes: bytes | None, customer: Customer
     ) -> list[GateResult]:
         results: list[GateResult] = []
+        if message.kind is InputKind.TEXT and is_status_question(message.text):
+            return self._order_status(message, customer)
         ack = notices.ack_for(message.kind)
         if ack:
             results += self.notify(ack, message, customer.preferred_language)
@@ -550,6 +564,9 @@ class Pipeline:
             if d.product_text.strip() and not is_own_letterhead(d, customer)
         ]
         language = summary.language
+        repeat = mod("parsing.rule_extract").REPEAT_NOTE in primary.notes
+        if repeat and not product_lines and primary.intent in (Intent.ORDER, Intent.CHANGE):
+            return results + self._repeat_last(message, customer, language, reasons)
         if primary.intent is Intent.PRICE_ASK and not product_lines:
             return results + self.negotiation.follow_up(message, customer, primary, language)
         if primary.intent not in (Intent.ORDER, Intent.PRICE_ASK) or not product_lines:
@@ -572,6 +589,82 @@ class Pipeline:
         self.save_decision(decision)
         results += self.negotiation.announce(order, new_asks, customer)
         return results + self.reply(decision, customer)
+
+    def _order_status(self, message: InboundMessage, customer: Customer) -> list[GateResult]:
+        """Answer "mera order kahan hai" from the shop's latest order in an answered status."""
+        latest = self.store.list_orders(
+            None, 1, customer_id=customer.customer_id, statuses=list(ANSWERED)
+        )
+        order = latest[0] if latest else None
+        try:
+            detected = mod("intake").language_of(message.text or "")
+            language = reply_language(message.text, detected)
+        except (ImportError, AttributeError):
+            language = customer.preferred_language
+        self.audit(
+            "order_status_asked",
+            {"status": order.status if order else None},
+            order_id=order.order_id if order else None,
+        )
+        out = OutboundMessage(
+            to=message.sender_id,
+            text=status_text(order, language),
+            language=language,
+            kind="info",
+            order_id=order.order_id if order else None,
+        )
+        return self.release(out, order=order, channel=message.channel)
+
+    def _repeat_last(
+        self,
+        message: InboundMessage,
+        customer: Customer,
+        language: Language,
+        reasons: list[ReasonCode],
+    ) -> list[GateResult]:
+        """ "Pichhla order dobara bhej do": a new draft with the lines of the shop's last booked
+        order, re-priced today by the price engine and checked again for stock and credit,
+        then read back for the shop to confirm like any order."""
+        booked = self.store.list_orders(
+            None,
+            1,
+            customer_id=customer.customer_id,
+            statuses=[OrderStatus.APPROVED, OrderStatus.DISPATCHED, OrderStatus.DELIVERED],
+        )
+        if not booked:
+            self.audit("repeat_without_history", {"customer_id": customer.customer_id})
+            return self.notify("repeat_none", message, language)
+        last = booked[0]
+        lines = [
+            OrderLine(
+                line_no=n,
+                draft=line.draft,
+                match=line.match,
+                sku_id=line.sku_id,
+                unit=line.unit,
+                qty_in_unit=line.qty_in_unit,
+            )
+            for n, line in enumerate((x for x in last.lines if x.sku_id and x.filled_pieces), 1)
+        ]
+        if not lines:
+            return self.notify("repeat_none", message, language)
+        now = self.now()
+        order = Order(
+            order_id=new_order_id(),
+            customer_id=customer.customer_id,
+            channel=message.channel,
+            source_message_ids=[message.message_id],
+            input_kind=message.kind,
+            language=language,
+            lines=lines,
+            reason_codes=dedupe(reasons),
+            created_at=now,
+            updated_at=now,
+        )
+        self.audit("repeat_order", {"repeat_of": last.order_id}, order_id=order.order_id)
+        decision = self.decide(order, customer)
+        self.save_decision(decision)
+        return self.reply(decision, customer)
 
     def extract(self, text: str, language: Language) -> ExtractionResult:
         """``extraction.extract``; until that module ships, the deterministic baseline

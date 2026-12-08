@@ -392,3 +392,12 @@ def test_a_guest_number_typed_into_the_web_chat_is_a_stranger(guest_rt: Runtime)
     results = guest_rt.pipeline.handle(inbound(GUEST, ORDER))  # web chat, not WhatsApp
     assert [r.message.reason_codes for r in released(results)] == [[ReasonCode.UNKNOWN_SENDER]]
     assert guest_rt.store.list_orders() == []
+
+
+def test_the_welcome_mentions_repeat_only_after_an_approved_order(guest_rt: Runtime) -> None:
+    first = send(guest_rt, "THOK demo")[0].message.text
+    assert "mera order kahan hai" in first and "pichhla order" not in first
+    _, confirmed = place_and_confirm(guest_rt)
+    tap(guest_rt, released(confirmed, "owner_card"), GUEST)
+    again = released(send(guest_rt, "THOK demo"))[0].message.text
+    assert "pichhla order dobara bhej do" in again

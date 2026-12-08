@@ -236,9 +236,30 @@ _WELCOME = {
 }
 
 
-def welcome(customer: Customer, settings: Settings, language: Language) -> tuple[str, Allowances]:
+_EXTRA = {
+    "status": {
+        Language.ENGLISH: 'Ask "mera order kahan hai" any time to see where your order is.',
+        Language.HINGLISH: 'Order kahan hai, jaanne ke liye kabhi bhi "mera order kahan hai" '
+        "likhiye.",
+        Language.HINDI: 'ऑर्डर कहाँ है, जानने के लिए कभी भी "मेरा ऑर्डर कहाँ है" लिखिए।',
+    },
+    "repeat": {
+        Language.ENGLISH: 'Send "pichhla order dobara bhej do" to repeat your last approved '
+        "order, priced again today.",
+        Language.HINGLISH: 'Pichhla approved order dobara chahiye to "pichhla order dobara bhej '
+        'do" likhiye; aaj ke rate se dobara banega.',
+        Language.HINDI: 'पिछला मंज़ूर ऑर्डर दोबारा चाहिए तो "पिछला ऑर्डर दोबारा भेज दो" लिखिए; आज के '
+        "रेट से दोबारा बनेगा।",
+    },
+}
+
+
+def welcome(
+    customer: Customer, settings: Settings, language: Language, *, has_booked: bool = False
+) -> tuple[str, Allowances]:
     """The welcome for a new guest and what it may mention (the samples it quotes, its credit
-    limit and time limit), so the commitment checker can verify it like any other reply."""
+    limit and time limit), so the commitment checker can verify it like any other reply. A
+    guest who already has an approved order also hears how to repeat it."""
     limit = settings.guest_credit_limit_paise
     text = _WELCOME.get(language, _WELCOME[Language.ENGLISH]).format(
         shop=customer.shop_name,
@@ -248,6 +269,9 @@ def welcome(customer: Customer, settings: Settings, language: Language) -> tuple
         limit=format_inr(limit),
         ttl=settings.guest_ttl_hours,
     )
+    extras = ["status", "repeat"] if has_booked else ["status"]
+    for key in extras:
+        text += "\n" + _EXTRA[key].get(language, _EXTRA[key][Language.ENGLISH])
     allowances = Allowances(
         amounts_paise=frozenset({limit}),
         numbers=frozenset({Decimal(settings.guest_ttl_hours)}),
