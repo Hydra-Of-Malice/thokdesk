@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { forwardRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, FileText, Image, Mic, MessageSquareText } from 'lucide-react'
-import { INPUT_LABEL, LANGUAGE_LABEL, reason, when } from '../lib/format'
+import { INPUT_LABEL, LANGUAGE_LABEL, reason, stampFor, when, type StampKind } from '../lib/format'
 import { useDecision, useInbound, useOrder } from '../lib/queries'
 import type { OrderSummary, ViewAction } from '../lib/types'
 import { Button, Confidence, Reasons, Slip, Stamp, StatusTag, useToast } from './ui'
@@ -17,7 +17,7 @@ const KIND_ICON: Record<string, typeof Mic> = {
 
 const UNIT_WORD: Record<string, string> = { case: 'peti', inner: 'dabba', piece: 'pc', strip: 'strip', dozen: 'darjan' }
 
-export type Decided = 'approved' | 'rejected' | null
+export type Decided = StampKind | null
 
 interface Props {
   summary: OrderSummary
@@ -48,25 +48,31 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
   const tone = held ? 'khata' : summary.price_request_pending ? 'haldi' : 'carbon'
 
   async function act(action: ViewAction) {
-    const kind: Decided = action.route === 'approve' ? 'approved' : 'rejected'
     try {
-      await decide.mutateAsync({
+      const res = await decide.mutateAsync({
         orderId: summary.order_id,
         decision: action.route,
         version: summary.version,
         target: action.target,
       })
-      if (action.target === 'order') {
-        setDecided(kind)
-        onDecided?.(summary.order_id, kind)
+      const where = summary.channel === 'whatsapp' ? 'on WhatsApp' : 'in chat'
+      if (action.target === 'price') {
+        toast(`${action.label} for ${summary.shop_name}. The shop hears back ${where}.`, 'quiet')
+        return
       }
+      // Show what the desk actually saved: an approval can still end in a credit hold.
+      const kind = stampFor(res.summary.status)
+      setDecided(kind)
+      onDecided?.(summary.order_id, kind)
       toast(
-        action.target === 'price'
-          ? `${action.label} for ${summary.shop_name}. The shop hears back on WhatsApp.`
-          : kind === 'approved'
-            ? `Order ${summary.order_id} approved. ${summary.shop_name} gets the confirmation.`
-            : `Order ${summary.order_id} rejected.`,
-        kind === 'approved' ? 'patti' : 'quiet',
+        kind === 'approved'
+          ? `Order ${summary.order_id} booked. ${summary.shop_name} gets the confirmation ${where}.`
+          : kind === 'held'
+            ? `Order ${summary.order_id} went on credit hold. It was not booked.`
+            : kind === 'rejected'
+              ? `Order ${summary.order_id} rejected.`
+              : `Order ${summary.order_id}: your tap is with the desk. Open the order to see where it landed.`,
+        kind === 'approved' ? 'patti' : kind === 'held' ? 'khata' : 'quiet',
       )
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not send your decision', 'khata')
@@ -163,7 +169,7 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
         </footer>
         {decided && (
           <div className="oslip-stamp">
-            <Stamp kind={decided} />
+            <Stamp kind={decided} channel={summary.channel} />
           </div>
         )}
       </Slip>

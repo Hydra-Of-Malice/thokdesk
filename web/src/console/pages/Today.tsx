@@ -78,7 +78,7 @@ export default function Today() {
               ) : null}
             </header>
             {first ? (
-              <OrderSlip summary={first} />
+              <OrderSlip key={first.order_id} summary={first} />
             ) : (
               <div className="panel">
                 <Empty

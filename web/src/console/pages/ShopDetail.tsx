@@ -375,7 +375,7 @@ function RecentOrders({ d }: { d: CustomerDetail }) {
       title="Recent orders"
       aside={
         d.order_count > shown.length && (
-          <Link to={`/console/orders?customer_id=${d.customer.customer_id}`} className="small">
+          <Link to={`/console/orders?q=${encodeURIComponent(d.customer.customer_id)}`} className="small">
             All {n(d.order_count)} orders
           </Link>
         )

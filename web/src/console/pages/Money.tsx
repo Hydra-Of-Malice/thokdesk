@@ -257,10 +257,10 @@ function Invoices() {
         ) : list.data.items.length === 0 ? (
           status === 'open' ? (
             <Empty title="Nothing left to collect" action={<Button variant="ghost" onClick={() => setStatus('all')}>See all invoices</Button>}>
-              Every bill{shop ? ' for this shop' : ''} is paid. New invoices appear here when you dispatch an approved order.
+              Every bill{shop ? ' for this shop' : ''} is paid. New invoices appear here when you approve an order.
             </Empty>
           ) : (
-            <Empty title="No invoices here">Invoices are raised when an approved order is dispatched.</Empty>
+            <Empty title="No invoices here">Invoices are raised when you approve an order.</Empty>
           )
         ) : (
           <div className="table-wrap">
