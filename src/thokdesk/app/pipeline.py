@@ -17,11 +17,14 @@ from __future__ import annotations
 import hashlib
 import logging
 import threading
+import time
+import uuid
 from collections import defaultdict
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from rapidfuzz import fuzz
@@ -31,6 +34,9 @@ from thokdesk.app.approvals import ButtonFlow, action_name, canonical
 from thokdesk.app.guests import OWNER_LINE, GuestDesk, GuestsFull, order_links, welcome
 from thokdesk.app.lazy import mod
 from thokdesk.app.master_data import MasterDataError
+from thokdesk.app.metering import ACTIVE as ACTIVE_CALLS
+from thokdesk.app.metering import EVENT as MODEL_CALLS_EVENT
+from thokdesk.app.metering import CallLog, meter
 from thokdesk.app.negotiation import NegotiationFlow
 from thokdesk.app.order_ops import bump_version, decision_from, dedupe, new_order_id
 from thokdesk.app.outbox import Outbox
@@ -72,6 +78,10 @@ _NOTICE_FOR_INTENT = {
     Intent.CHANGE: "use_buttons",
     Intent.PRICE_ASK: "price_which_item",
 }
+_SPOKEN_KINDS = frozenset(
+    {"readback", "clarification", "hold_notice", "confirmation", "negotiation"}
+)
+"""Replies worth a voice note; receipts and plain notices stay text only."""
 OWNER_LIST_MAX = 5
 """Orders listed by name in the owner's WhatsApp summary."""
 OWNER_CARDS_MAX = 3
@@ -108,7 +118,9 @@ class Pipeline:
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self.store = store
-        self.providers = providers
+        self._timer: Callable[[], float] = time.perf_counter
+        # Every provider call made while a message is handled is timed (app.metering).
+        self.providers = meter(providers, timer=lambda: self._timer())
         self.settings = settings
         self.outbox = outbox
         self.on_order_approved: Callable[[Order], None] | None = None
@@ -126,6 +138,8 @@ class Pipeline:
         )
         # True while a guest demo sender's message is handled: owner notes stay off WhatsApp.
         self._guest_turn_var: ContextVar[bool] = ContextVar("guest_turn", default=False)
+        # True while a voice note is handled: released replies may also be spoken (VOICE_REPLIES).
+        self._voice_turn_var: ContextVar[bool] = ContextVar("voice_turn", default=False)
         self._components: dict[str, Any] = {}
         self._components_lock = threading.RLock()
         self._stock_lock = threading.Lock()
@@ -332,8 +346,13 @@ class Pipeline:
         self.audit("inbound", inbound_payload(message))
         policy = self._active_policy.set(self._policy)
         guest_turn = self._guest_turn_var.set(False)
+        voice_turn = self._voice_turn_var.set(message.kind is InputKind.VOICE)
+        calls = CallLog()
+        metering = ACTIVE_CALLS.set(calls)
+        started = self._timer()
+        results: list[GateResult] = []
         try:
-            return self._route(message, media_bytes)
+            results = self._route(message, media_bytes)
         except Exception as exc:
             log.exception("pipeline failed for message %s", message.message_id)
             self.audit(
@@ -341,19 +360,56 @@ class Pipeline:
                 {"message_id": message.message_id, "error": f"{type(exc).__name__}: {exc}"},
             )
             if self.is_owner(message.sender_id):
-                return self.owner_note(
+                results = self.owner_note(
                     f"Could not process that ({type(exc).__name__}).",
                     order_id=None,
                     channel=message.channel,
                 )
-            if message.channel == "whatsapp" and not self.handles_sender(
+            elif message.channel == "whatsapp" and not self.handles_sender(
                 message.sender_id, message.text
             ):
-                return []
-            return self.notify("fallback", message, self.language_of(message))
+                results = []
+            else:
+                results = self.notify("fallback", message, self.language_of(message))
         finally:
+            ACTIVE_CALLS.reset(metering)
+            self._voice_turn_var.reset(voice_turn)
             self._guest_turn_var.reset(guest_turn)
             self._active_policy.reset(policy)
+        self._audit_model_calls(message, calls, results, self._timer() - started)
+        return results
+
+    def _audit_model_calls(
+        self,
+        message: InboundMessage,
+        calls: CallLog,
+        results: list[GateResult],
+        seconds: float,
+    ) -> None:
+        """One ``model_calls`` entry per message that used a model: each call's model, time and
+        outcome, the time the desk took, and the first reply the sender got."""
+        if not calls.calls:
+            return
+        replies = [
+            r.message
+            for r in results
+            if r.released and r.message.to == message.sender_id and r.message.kind != "info"
+        ]
+        order_id = next((r.message.order_id for r in results if r.message.order_id), None)
+        try:
+            self.audit(
+                MODEL_CALLS_EVENT,
+                {
+                    "message_id": message.message_id,
+                    "kind": message.kind,
+                    "handle_ms": round(seconds * 1000, 1),
+                    "first_reply": replies[0].kind if replies else None,
+                    "calls": [c.as_dict() for c in calls.calls],
+                },
+                order_id=order_id,
+            )
+        except Exception:
+            log.exception("could not record model calls for %s", message.message_id)
 
     def _route(self, message: InboundMessage, media_bytes: bytes | None) -> list[GateResult]:
         if self.is_owner(message.sender_id):
@@ -960,6 +1016,8 @@ class Pipeline:
             offers=self.verified_offers(order),
             allowances=allowances,
         )
+        if result.released and not owner:
+            result = self._with_voice(result, channel)
         self._after_gate(result, order, channel, owner=owner)
         if result.released or (self.kill_switch and not owner):
             return [result]
@@ -980,6 +1038,35 @@ class Pipeline:
             channel=channel,
         )
         return results
+
+    def _with_voice(self, result: GateResult, channel: str) -> GateResult:
+        """With ``VOICE_REPLIES``, answer a voice note with a voice note as well: the text that
+        just passed the gate (and only that text) is spoken and attached. Meta WhatsApp only;
+        any failure leaves the text reply as it is."""
+        message = result.message
+        live = self.outbox is not None and self.outbox.whatsapp_enabled
+        if (
+            not self.settings.voice_replies
+            or not self._voice_turn_var.get()
+            or channel != "whatsapp"
+            or not live
+            or self.settings.whatsapp_provider != "meta"
+            or message.kind not in _SPOKEN_KINDS
+            or self.providers.tts is None
+        ):
+            return result
+        try:
+            audio = self.providers.tts.synthesize(message.text, language=message.language)
+            folder = Path(self.settings.media_dir) / "voice-replies"
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / f"{uuid.uuid4().hex}.ogg"
+            path.write_bytes(audio)
+        except Exception as exc:
+            log.warning("voice reply skipped: %s", exc)
+            self.audit("voice_reply_failed", {"error": f"{type(exc).__name__}: {exc}"})
+            return result
+        spoken = message.model_copy(update={"audio_path": str(path)})
+        return result.model_copy(update={"message": spoken})
 
     def record_gated(self, result: GateResult, *, channel: str) -> None:
         """Audit a gate result the caller produced itself and send it if released. For

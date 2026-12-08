@@ -202,6 +202,12 @@ function ShopRow({ c }: { c: Customer }) {
         <Link to={`/console/shops/${c.customer_id}`} className="shop-name">
           {c.shop_name}
         </Link>
+        {c.guest && (
+          <>
+            {' '}
+            <Tag title="A visitor trying the desk on WhatsApp; synthetic shop">Guest</Tag>
+          </>
+        )}
         {c.sender_tier === 'blocked' && (
           <>
             {' '}

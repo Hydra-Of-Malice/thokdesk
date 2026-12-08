@@ -62,6 +62,8 @@ export interface OrderSummary {
   subtotal: Money
   reason_codes: string[]
   price_request_pending: boolean
+  /** Placed by a guest WhatsApp demo shop (a visitor trying the desk). */
+  guest?: boolean
   created_at: string
   updated_at: string
   actions?: QueueAction[]
@@ -359,6 +361,14 @@ export interface Stats {
   top_shops: { customer_id: string; shop_name?: string; orders?: number; value?: Money }[]
   per_day: { date: string; orders: number; approved: number; value_paise: number }[]
   blocked_replies: number
+  /** Measured model calls (app.metering): server time from message to read-back, SIE calls. */
+  models?: {
+    readback_seconds: { n: number; median: number | null; p95: number | null }
+    sie_calls_per_order: { n: number; median: number | null }
+    by_model: Record<string, { calls: number; median_ms: number }>
+    failed_calls: number
+    cost_per_order: null
+  }
 }
 
 export interface BlockedReply {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { OrderSlip } from '../../components/OrderSlip'
 import { Empty, ErrorNote, Loading, PageHeader, Tabs } from '../../components/ui'
 import { rupees } from '../../lib/format'
-import { useQueue } from '../../lib/queries'
+import { useQueue, useShowGuests } from '../../lib/queries'
 import './queue.css'
 
 type Filter = 'all' | 'approval' | 'held' | 'price'
@@ -16,13 +16,17 @@ export default function Queue() {
   const [focusId, setFocusId] = useState<string | null>(null)
   const refs = useRef<(HTMLDivElement | null)[]>([])
 
+  const [guestsShown, setGuestsShown] = useShowGuests()
+  const guestCount = queue.data?.items.filter((o) => o.guest).length ?? 0
+  const base = useMemo(() => (queue.data?.items ?? []).filter((o) => guestsShown || !o.guest), [queue.data, guestsShown])
+
   const items = useMemo(() => {
-    const all = queue.data?.items ?? []
+    const all = base
     if (filter === 'approval') return all.filter((o) => o.status === 'awaiting_owner_approval')
     if (filter === 'held') return all.filter((o) => o.status === 'held')
     if (filter === 'price') return all.filter((o) => o.price_request_pending)
     return all
-  }, [queue.data, filter])
+  }, [base, filter])
 
   const total = items.reduce((s, o) => s + (o.subtotal.paise ?? 0), 0)
   const found = items.findIndex((o) => o.order_id === focusId)
@@ -58,10 +62,10 @@ export default function Queue() {
   }, [focus])
 
   const counts = {
-    all: queue.data?.items.length ?? 0,
-    approval: queue.data?.items.filter((o) => o.status === 'awaiting_owner_approval').length ?? 0,
-    held: queue.data?.items.filter((o) => o.status === 'held').length ?? 0,
-    price: queue.data?.items.filter((o) => o.price_request_pending).length ?? 0,
+    all: base.length,
+    approval: base.filter((o) => o.status === 'awaiting_owner_approval').length,
+    held: base.filter((o) => o.status === 'held').length,
+    price: base.filter((o) => o.price_request_pending).length,
   }
 
   return (
@@ -87,6 +91,11 @@ export default function Queue() {
             { value: 'price', label: `Price asks ${counts.price}` },
           ]}
         />
+        {guestCount > 0 && (
+          <button type="button" className="btn btn-sm btn-ghost" aria-pressed={guestsShown} onClick={() => setGuestsShown(!guestsShown)}>
+            {guestsShown ? 'Hide guest demo orders' : `Show ${guestCount} guest demo ${guestCount === 1 ? 'order' : 'orders'}`}
+          </button>
+        )}
       </PageHeader>
 
       {queue.isLoading && <Loading />}

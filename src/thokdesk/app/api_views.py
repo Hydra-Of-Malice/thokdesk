@@ -40,6 +40,7 @@ def order_summary(order: Order, world: World) -> dict[str, Any]:
         "customer_id": order.customer_id,
         "shop_name": shop.shop_name if shop else None,
         "area": shop.area if shop else None,
+        "guest": bool(shop and shop.area == GUEST_AREA),
         "channel": order.channel,
         "input_kind": order.input_kind.value,
         "language": order.language.value,
