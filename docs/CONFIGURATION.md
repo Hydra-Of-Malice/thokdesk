@@ -24,6 +24,7 @@ Copy [`.env.example`](../.env.example) to `.env` in the repository root. The def
 | `GUEST_MAX_ACTIVE` | `300` | Most guest shops at one time; later joiners are pointed to the web demo. |
 | `GUEST_MESSAGES_PER_HOUR` | `40` | Messages one guest number may send in an hour. |
 | `WHATSAPP_DISPLAY_NUMBER` | Empty | WhatsApp number shown on the website (digits, country code first). The landing page offers the guest demo only when this and `GUEST_DEMO` are set. |
+| `VOICE_REPLIES` | `false` | Answers a WhatsApp voice note with a voice note as well: the reply text that passed the gate is spoken by the TTS provider. Meta WhatsApp only. |
 | `THOKDESK_LOG_FORMAT` | `text` | CLI log format. Use `json` for structured request logs. |
 | `PRIVACY_CONTACT_EMAIL` | Empty | Contact shown on the privacy and data deletion pages. |
 

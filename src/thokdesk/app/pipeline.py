@@ -18,11 +18,13 @@ import hashlib
 import logging
 import threading
 import time
+import uuid
 from collections import defaultdict
 from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from rapidfuzz import fuzz
@@ -76,6 +78,10 @@ _NOTICE_FOR_INTENT = {
     Intent.CHANGE: "use_buttons",
     Intent.PRICE_ASK: "price_which_item",
 }
+_SPOKEN_KINDS = frozenset(
+    {"readback", "clarification", "hold_notice", "confirmation", "negotiation"}
+)
+"""Replies worth a voice note; receipts and plain notices stay text only."""
 OWNER_LIST_MAX = 5
 """Orders listed by name in the owner's WhatsApp summary."""
 OWNER_CARDS_MAX = 3
@@ -132,6 +138,8 @@ class Pipeline:
         )
         # True while a guest demo sender's message is handled: owner notes stay off WhatsApp.
         self._guest_turn_var: ContextVar[bool] = ContextVar("guest_turn", default=False)
+        # True while a voice note is handled: released replies may also be spoken (VOICE_REPLIES).
+        self._voice_turn_var: ContextVar[bool] = ContextVar("voice_turn", default=False)
         self._components: dict[str, Any] = {}
         self._components_lock = threading.RLock()
         self._stock_lock = threading.Lock()
@@ -338,6 +346,7 @@ class Pipeline:
         self.audit("inbound", inbound_payload(message))
         policy = self._active_policy.set(self._policy)
         guest_turn = self._guest_turn_var.set(False)
+        voice_turn = self._voice_turn_var.set(message.kind is InputKind.VOICE)
         calls = CallLog()
         metering = ACTIVE_CALLS.set(calls)
         started = self._timer()
@@ -364,6 +373,7 @@ class Pipeline:
                 results = self.notify("fallback", message, self.language_of(message))
         finally:
             ACTIVE_CALLS.reset(metering)
+            self._voice_turn_var.reset(voice_turn)
             self._guest_turn_var.reset(guest_turn)
             self._active_policy.reset(policy)
         self._audit_model_calls(message, calls, results, self._timer() - started)
@@ -1006,6 +1016,8 @@ class Pipeline:
             offers=self.verified_offers(order),
             allowances=allowances,
         )
+        if result.released and not owner:
+            result = self._with_voice(result, channel)
         self._after_gate(result, order, channel, owner=owner)
         if result.released or (self.kill_switch and not owner):
             return [result]
@@ -1026,6 +1038,35 @@ class Pipeline:
             channel=channel,
         )
         return results
+
+    def _with_voice(self, result: GateResult, channel: str) -> GateResult:
+        """With ``VOICE_REPLIES``, answer a voice note with a voice note as well: the text that
+        just passed the gate (and only that text) is spoken and attached. Meta WhatsApp only;
+        any failure leaves the text reply as it is."""
+        message = result.message
+        live = self.outbox is not None and self.outbox.whatsapp_enabled
+        if (
+            not self.settings.voice_replies
+            or not self._voice_turn_var.get()
+            or channel != "whatsapp"
+            or not live
+            or self.settings.whatsapp_provider != "meta"
+            or message.kind not in _SPOKEN_KINDS
+            or self.providers.tts is None
+        ):
+            return result
+        try:
+            audio = self.providers.tts.synthesize(message.text, language=message.language)
+            folder = Path(self.settings.media_dir) / "voice-replies"
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / f"{uuid.uuid4().hex}.ogg"
+            path.write_bytes(audio)
+        except Exception as exc:
+            log.warning("voice reply skipped: %s", exc)
+            self.audit("voice_reply_failed", {"error": f"{type(exc).__name__}: {exc}"})
+            return result
+        spoken = message.model_copy(update={"audio_path": str(path)})
+        return result.model_copy(update={"message": spoken})
 
     def record_gated(self, result: GateResult, *, channel: str) -> None:
         """Audit a gate result the caller produced itself and send it if released. For

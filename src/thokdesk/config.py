@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     guest_messages_per_hour: int = 40  # per guest number, sliding window
     # The WhatsApp number shown on the website (digits, country code first, no '+')
     whatsapp_display_number: str = ""
+    # Answer a voice note with a voice note too: the reply text that passed the gate is spoken
+    # by the TTS provider (Sarvam Bulbul) and sent after the text. Meta WhatsApp only.
+    voice_replies: bool = False
 
     # SIE (Superlinked Inference Engine)
     sie_api_key: str = ""
