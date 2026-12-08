@@ -73,6 +73,22 @@ async def meta(runtime: RuntimeDep) -> dict[str, Any]:
         "order_statuses": [s.value for s in OrderStatus],
         "categories": sorted({s.category for s in runtime.world.catalogue.skus}),
         "areas": sorted({c.area for c in runtime.world.customers}),
+        "guest_demo": guest_demo_meta(runtime),
+    }
+
+
+def guest_demo_meta(runtime: Runtime) -> dict[str, Any]:
+    """Whether the website may offer the WhatsApp guest demo, and with which number. Enabled
+    only when ``GUEST_DEMO`` is on, a WhatsApp client is configured and a display number set."""
+    settings = runtime.settings
+    number = "".join(ch for ch in settings.whatsapp_display_number if ch.isdigit())
+    enabled = bool(settings.guest_demo and runtime.whatsapp is not None and number)
+    return {
+        "enabled": enabled,
+        "number": number if enabled else None,
+        "join_text": f"{settings.guest_join_word.strip().upper()} demo",
+        "ttl_hours": settings.guest_ttl_hours,
+        "credit_limit_paise": settings.guest_credit_limit_paise,
     }
 
 

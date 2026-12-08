@@ -11,8 +11,9 @@ from typing import Any
 
 import pytest
 
-from tests.app.support import button_for, inbound
+from tests.app.support import WebClient, button_for, inbound
 from thokdesk.app.guests import GUEST_AREA, OWNER_LINE, GuestDesk, GuestsFull
+from thokdesk.app.main import create_app
 from thokdesk.app.master_data import MasterDataError
 from thokdesk.app.runtime import Runtime, build_runtime
 from thokdesk.config import Settings
@@ -23,6 +24,13 @@ from thokdesk.domain.world import World
 GUEST = "919812345678"
 REAL_OWNER = "919000000999"
 ORDER = "lifebuoy 10 wala 1 peti, maggi masala 70 gram 3 peti"
+
+
+class StubWhatsApp:
+    """Stands in for a configured WhatsApp client; sends nothing."""
+
+    def close(self) -> None:
+        pass
 
 
 class Clock:
@@ -332,3 +340,34 @@ def test_audit_never_stores_the_raw_number(guest_rt: Runtime) -> None:
     events = {e["event"] for e in entries}
     assert {"guest_joined", "guest_left", "guest_number_removed"} <= events
     assert all(GUEST not in json.dumps(e["payload"], ensure_ascii=False) for e in entries)
+
+
+# ---------------------------------------------------------------------- meta and privacy
+
+
+def test_meta_reports_the_guest_demo_off_by_default(client: WebClient) -> None:
+    body = client.get("/api/v1/meta").json()["guest_demo"]
+    assert body["enabled"] is False and body["number"] is None
+    assert body["join_text"] == "THOK demo"
+
+
+def test_meta_offers_the_guest_demo_when_configured(make_runtime: Callable[..., Runtime]) -> None:
+    rt = make_runtime(whatsapp_display_number="+91 99999 00000")
+    rt.whatsapp = StubWhatsApp()  # type: ignore[assignment]
+    with WebClient(create_app(rt.settings, runtime=rt)) as web:
+        body = web.get("/api/v1/meta").json()["guest_demo"]
+        page = web.get("/privacy", auth=None).text
+    assert body == {
+        "enabled": True,
+        "number": "919999900000",
+        "join_text": "THOK demo",
+        "ttl_hours": 48,
+        "credit_limit_paise": 1_500_000,
+    }
+    assert "guest demo" in page and "48 hours" in page
+
+
+def test_meta_needs_a_whatsapp_client(make_runtime: Callable[..., Runtime]) -> None:
+    rt = make_runtime(whatsapp_display_number="919999900000")
+    with WebClient(create_app(rt.settings, runtime=rt)) as web:
+        assert web.get("/api/v1/meta").json()["guest_demo"]["enabled"] is False

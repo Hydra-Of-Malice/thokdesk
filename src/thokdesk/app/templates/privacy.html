@@ -32,6 +32,15 @@
   <p>Orders, invoices, payments and the audit record are kept as long as the distributor must keep
   trade records. Unprocessed messages are kept only until they are handled.</p>
 
+  {% if guest_demo %}
+  <h2>The WhatsApp guest demo</h2>
+  <p>If you text the join word to try the demo, your number is stored only so the desk can reply
+  to you, as the contact of a synthetic demo shop. Send STOP and it is removed at once; otherwise
+  it is removed {{ guest_ttl_hours }} hours after you joined. Your number is never shown on the
+  website, and the audit record keeps only a one-way hash of it. The messages you send are kept
+  like any demo order, with no number attached.</p>
+  {% endif %}
+
   <h2>Your choices</h2>
   <p>You can ask for a copy of your data or for it to be deleted. See
   <a href="/data-deletion">data deletion</a>.{% if contact %} You can also write to
