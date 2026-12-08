@@ -48,6 +48,8 @@ class OutboundMessage(BaseModel):
     order_version: int | None = None
     offer_signatures: list[str] = Field(default_factory=list)  # offers whose prices it may quote
     audio_path: str | None = None  # optional voice reply (OGG/Opus)
+    document_path: str | None = None  # optional document after the text (the invoice PDF)
+    document_name: str | None = None  # file name the recipient sees
     reason_codes: list[ReasonCode] = Field(default_factory=list)
 
 

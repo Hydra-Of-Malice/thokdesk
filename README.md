@@ -144,6 +144,8 @@ The closest product we found is **Choco OrderAgent**, which reads food-distribut
 | FastAPI and Uvicorn | Serve webhooks, demo chat and the owner API | MIT and BSD-3-Clause |
 | React 19, TypeScript and Vite | Landing page, demo and owner console | MIT, Apache-2.0 and MIT |
 | SQLAlchemy, SQLite and PostgreSQL | Persist orders, versions, invoices, stock and the audit log | MIT, public domain and PostgreSQL License |
+| fpdf2 | The GST invoice PDF sent after approval | LGPL-3.0-only |
+| MCP Python SDK | The read-only MCP server (`thokdesk mcp`) | MIT |
 | SIE Serverless and Sarvam AI | Hosted transcription, extraction, matching and reply checks | Provider terms for the hosted services |
 | Meta WhatsApp Cloud API and Twilio Sandbox | WhatsApp webhooks, media and replies | Provider terms for the hosted services |
 

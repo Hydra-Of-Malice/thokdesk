@@ -328,3 +328,19 @@ def test_subscribe_posts_to_waba_and_reports_graph_errors() -> None:
     with pytest.raises(WhatsAppError, match="code 100") as err:
         make_client(rejected).subscribe("waba-test")
     assert "test-token" not in str(err.value)
+
+
+def test_send_document_uploads_then_sends_with_its_file_name(tmp_path: Any) -> None:
+    def responder(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/media"):
+            return httpx.Response(200, json={"id": "DOC123"})
+        return ok_send()
+
+    rec = Recorder(responder)
+    pdf = tmp_path / "INV-TD-1.pdf"
+    pdf.write_bytes(b"%PDF-1.4 fake")
+    msg = outbound().model_copy(update={"document_path": str(pdf), "document_name": "INV-TD-1.pdf"})
+    make_client(rec).send(msg)
+    _, upload_req, doc_req = rec.requests
+    assert b"%PDF-1.4 fake" in upload_req.content
+    assert json.loads(doc_req.content)["document"] == {"id": "DOC123", "filename": "INV-TD-1.pdf"}

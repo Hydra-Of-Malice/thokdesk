@@ -108,6 +108,9 @@ class WhatsAppClient:
             message_id = self.send_text(message.to, message.text)
         if message.audio_path:
             self.send_audio(message.to, Path(message.audio_path).read_bytes())
+        if message.document_path:
+            path = Path(message.document_path)
+            self.send_document(message.to, path.read_bytes(), message.document_name or path.name)
         return message_id
 
     def send_template(
@@ -178,6 +181,15 @@ class WhatsAppClient:
         """Upload OGG/Opus mono audio and send it as a voice note (``voice: true``)."""
         media_id = self.upload_media(audio, mime_type, "reply.ogg")
         return self._post_message(to, {"type": "audio", "audio": {"id": media_id, "voice": True}})
+
+    def send_document(
+        self, to: str, data: bytes, filename: str, *, mime_type: str = "application/pdf"
+    ) -> str:
+        """Upload a document (the invoice PDF) and send it with its file name."""
+        media_id = self.upload_media(data, mime_type, filename)
+        return self._post_message(
+            to, {"type": "document", "document": {"id": media_id, "filename": filename}}
+        )
 
     def download_media(self, media_id: str) -> tuple[bytes, str]:
         """Download inbound media now. Returns ``(bytes, mime_type)``.
