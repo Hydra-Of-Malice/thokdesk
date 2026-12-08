@@ -371,3 +371,24 @@ def test_meta_needs_a_whatsapp_client(make_runtime: Callable[..., Runtime]) -> N
     rt = make_runtime(whatsapp_display_number="919999900000")
     with WebClient(create_app(rt.settings, runtime=rt)) as web:
         assert web.get("/api/v1/meta").json()["guest_demo"]["enabled"] is False
+
+
+def test_the_api_never_shows_a_guest_number(make_runtime: Callable[..., Runtime]) -> None:
+    rt = make_runtime()
+    guest = rt.guests.join(GUEST)
+    with WebClient(create_app(rt.settings, runtime=rt)) as web:
+        listing = web.get("/api/v1/customers").text
+        found = web.get("/api/v1/customers", params={"q": GUEST}).json()
+        detail = web.get(f"/api/v1/customers/{guest.customer_id}").json()
+        chat = web.get("/chat").text
+    assert GUEST not in listing and GUEST not in json.dumps(detail) and GUEST not in chat
+    assert found["total"] == 0
+    row = next(c for c in json.loads(listing)["items"] if c["customer_id"] == guest.customer_id)
+    assert row["guest"] is True and row["wa_id"] == ""
+
+
+def test_a_guest_number_typed_into_the_web_chat_is_a_stranger(guest_rt: Runtime) -> None:
+    send(guest_rt, "THOK demo")
+    results = guest_rt.pipeline.handle(inbound(GUEST, ORDER))  # web chat, not WhatsApp
+    assert [r.message.reason_codes for r in released(results)] == [[ReasonCode.UNKNOWN_SENDER]]
+    assert guest_rt.store.list_orders() == []

@@ -201,7 +201,9 @@ export interface Customer {
   customer_id: string
   shop_name: string
   contact_name: string | null
+  /** Empty for a guest demo shop: its number is a visitor's real phone and is never sent. */
   wa_id: string
+  guest?: boolean
   area: string
   tier: string
   preferred_language: string

@@ -388,6 +388,11 @@ class Pipeline:
             )
             return self.reason_notice(ReasonCode.UNKNOWN_SENDER, message, self.language_of(message))
         if self.guests is not None and self.guests.is_guest(customer):
+            if message.channel != "whatsapp":
+                # A guest number exists only on WhatsApp: typed into the web chat it is a stranger.
+                return self.reason_notice(
+                    ReasonCode.UNKNOWN_SENDER, message, self.language_of(message)
+                )
             self._guest_turn_var.set(True)
             held = self._guest_turn(message, customer)
             if held is not None:

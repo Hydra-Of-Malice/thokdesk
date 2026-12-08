@@ -24,6 +24,7 @@ from thokdesk.app.api_views import (
     sku_view,
     stock_view,
 )
+from thokdesk.app.guests import GUEST_AREA
 from thokdesk.app.pipeline import entry_event, entry_payload
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.security import require_owner
@@ -162,7 +163,7 @@ async def list_customers(
                 customer.customer_id,
                 customer.shop_name,
                 customer.contact_name or "",
-                customer.wa_id,
+                "" if customer.area == GUEST_AREA else customer.wa_id,
             ]
             if needle and not any(needle in f.casefold() for f in fields):
                 continue
