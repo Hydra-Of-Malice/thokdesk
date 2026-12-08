@@ -5,6 +5,7 @@
   demo; prints the latency of each step.
 * ``thokdesk demo``: a scripted offline conversation through the real pipeline, printed.
 * ``thokdesk whatsapp health|subscribe``: check the connection or subscribe the WABA.
+* ``thokdesk mcp``: a read-only MCP server over the owner API (stdio), for Kiro and other clients.
 """
 
 from __future__ import annotations
@@ -57,6 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("health", help="print Meta account, phone and subscription health")
     actions.add_parser("subscribe", help="subscribe this app to the WABA's webhooks")
     whatsapp.set_defaults(handler=_whatsapp)
+
+    mcp = sub.add_parser(
+        "mcp", help="serve a read-only MCP server over the owner API (THOKDESK_API_URL)"
+    )
+    mcp.set_defaults(handler=_mcp)
     return parser
 
 
@@ -117,6 +123,17 @@ def _demo(_: argparse.Namespace) -> int:
     for line in run_demo():
         print(line)
     return 0
+
+
+def _mcp(_: argparse.Namespace) -> int:
+    try:
+        import mcp.server  # noqa: F401  (the optional "mcp" extra)
+    except ImportError:  # pragma: no cover - only without the extra
+        print("Install the MCP extra first: uv sync --extra mcp", file=sys.stderr)
+        return 2
+    from thokdesk.mcp_server import main as serve_mcp
+
+    return serve_mcp()
 
 
 def _whatsapp(args: argparse.Namespace) -> int:

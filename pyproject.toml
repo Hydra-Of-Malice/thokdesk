@@ -28,9 +28,13 @@ dependencies = [
 [project.optional-dependencies]
 graph = ["neo4j>=5.20"]
 postgres = ["psycopg[binary]>=3.2"]
+mcp = [
+    "mcp>=2.3.0",
+]
 
 [dependency-groups]
 dev = [
+    "mcp>=2.3.0",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
     "ruff>=0.6",
