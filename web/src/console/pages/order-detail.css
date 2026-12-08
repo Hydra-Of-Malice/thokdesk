@@ -325,3 +325,11 @@
   .od-decide .od-actions { grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 0; }
   .od-decide .od-actions .btn { height: 48px; }
 }
+
+.od-json {
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--sheet);
+  padding: 12px 16px;
+}
+.od-json summary { cursor: pointer; font-size: var(--t-sm); font-weight: 500; }

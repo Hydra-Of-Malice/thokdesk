@@ -416,12 +416,22 @@ class FailingProvider(_Recorder):
         return self._fail("synthesize")
 
 
+DEMO_SAMPLE_READINGS: dict[str, str] = {
+    # web/public/samples/chit.png, the same file as scenario photo-04's chit-04.png
+    "86f7311f2f6bc50865997e926c4cfec74d4d610f85b034bca12da9b7d7520d59": (
+        "2 pcs Kurkure Masala 5 wala\n3 pcs Parle G 10 wala"
+    ),
+}
+"""Scripted OCR for the web demo's sample photo, keyed by SHA-256, so the one-click sample
+works offline. In live mode the real OCR model reads the same image."""
+
+
 def fake_provider_set(**overrides: Any) -> ProviderSet:
     """A ``ProviderSet`` with a fresh fake in every slot; keyword arguments replace slots."""
     slots: dict[str, Any] = {
         "stt_primary": FakeSpeechToText(name="fake-stt-primary"),
         "stt_crosscheck": FakeSpeechToText(name="fake-stt-crosscheck"),
-        "image_reader": FakeImageReader(),
+        "image_reader": FakeImageReader(DEMO_SAMPLE_READINGS),
         "pdf_reader": FakePdfReader(),
         "extractor_llm": FakeStructuredLLM(),
         "embedder": FakeEmbedder(),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -143,3 +144,52 @@ def test_demo_cancel_requires_the_button(client: WebClient, runtime: Runtime) ->
     assert "Order cancel kar diya gaya hai" in confirmation["text"]
     cancelled = latest_order(runtime, shop)
     assert cancelled is not None and cancelled.status is OrderStatus.CANCELLED
+
+
+SAMPLES_DIR = Path(__file__).resolve().parents[2] / "web" / "public" / "samples"
+
+
+@pytest.mark.parametrize(
+    ("customer_id", "filename", "mime", "caption", "fragments"),
+    [
+        (
+            "C026",
+            "chit.png",
+            "image/png",
+            "yeh bhejna",
+            ("Kurkure Masala Munch 26 g (₹5 pack): 2 pcs", "Parle-G Glucose Biscuits 130 g"),
+        ),
+        (
+            "C027",
+            "po-4471.pdf",
+            "application/pdf",
+            "",
+            (
+                "Parle-G Glucose Biscuits 65 g (₹5 pack): 2 cases",
+                "Maggi 2-Minute Masala Noodles 280 g: 1 case",
+                "Surf Excel Easy Wash Detergent Powder 1 kg: 1 case",
+            ),
+        ),
+    ],
+)
+def test_demo_media_samples_are_read_back(
+    client: WebClient,
+    runtime: Runtime,
+    customer_id: str,
+    filename: str,
+    mime: str,
+    caption: str,
+    fragments: tuple[str, ...],
+) -> None:
+    """The web demo's one-click photo and PDF samples (web/public/samples) offline."""
+    shop = runtime.world.customer(customer_id)
+    data = (SAMPLES_DIR / filename).read_bytes()
+    response = client.post(
+        f"/chat/{shop.wa_id}", data={"text": caption}, files={"file": (filename, data, mime)}
+    )
+    assert response.status_code == 200 and runtime.worker.wait_idle(10)
+    replies = _replies(client, shop.wa_id)
+    assert [r["kind"] for r in replies] == ["info", "readback"]
+    assert all(fragment in replies[-1]["text"] for fragment in fragments), replies[-1]["text"]
+    order = latest_order(runtime, shop)
+    assert order is not None and order.status is OrderStatus.AWAITING_CUSTOMER_CONFIRMATION

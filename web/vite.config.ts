@@ -15,6 +15,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': backend,
         '/chat/': backend,
+        '/orders/': backend,
         '/health': backend,
         '/ops': backend,
         '/privacy': backend,

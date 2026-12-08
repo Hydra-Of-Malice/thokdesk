@@ -21,6 +21,7 @@ import {
   StatusTag,
   useToast,
 } from '../../components/ui'
+import { OrderJson } from '../../demo/OrderJson'
 import './order-detail.css'
 
 const UNITS = ['case', 'inner', 'piece', 'strip', 'dozen', 'gross', 'bag', 'kg']
@@ -45,6 +46,7 @@ export default function OrderDetail() {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [open, setOpen] = useState<number | null>(null)
+  const [showJson, setShowJson] = useState(false)
 
   const d = order.data
   const customer = useCustomer(d?.order.customer_id)
@@ -288,6 +290,11 @@ export default function OrderDetail() {
               </div>
             )}
           </Slip>
+
+          <details className="od-json" onToggle={(e) => setShowJson(e.currentTarget.open)}>
+            <summary>Order record as JSON</summary>
+            {showJson && <OrderJson orderId={summary.order_id} />}
+          </details>
 
           {view.negotiation && (
             <Panel title="Price ask">

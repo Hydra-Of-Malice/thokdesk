@@ -15,6 +15,8 @@ export interface Scenario {
   shop: string
   text: string
   shows: string
+  /** A synthetic media sample under web/public/samples, attached when the sample is picked. */
+  file?: { url: string; name: string; type: string }
 }
 
 /** Sample messages. `key` is the `?scenario=` value other pages link to. */
@@ -32,6 +34,22 @@ export const SAMPLES: Scenario[] = [
     shop: '919999900022',
     text: 'भैया ये माल भेज दो:\n1. हल्दीराम मूंग दाल - तीन कार्टन\n2. 1 पेटी लेज़ क्रीम ओनियन',
     shows: 'Devanagari numbers and trade words',
+  },
+  {
+    key: 'chit',
+    label: 'Photo of a chit',
+    shop: '919999900026',
+    text: 'yeh bhejna',
+    shows: 'Synthetic handwritten chit: 2 pcs Kurkure Masala 5 wala, 3 pcs Parle G 10 wala',
+    file: { url: '/samples/chit.png', name: 'chit.png', type: 'image/png' },
+  },
+  {
+    key: 'pdf',
+    label: 'PDF purchase order',
+    shop: '919999900027',
+    text: '',
+    shows: 'Synthetic PO-4471 that names items by the shop’s own codes (FB-10101…) and short descriptions',
+    file: { url: '/samples/po-4471.pdf', name: 'po-4471.pdf', type: 'application/pdf' },
   },
   {
     key: 'unsure',
@@ -402,4 +420,12 @@ export function fileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+/** Fetch a sample's media file (synthetic, served from web/public/samples) as an upload. */
+export async function sampleFile(s: Scenario): Promise<File | null> {
+  if (!s.file) return null
+  const res = await fetch(s.file.url)
+  if (!res.ok) throw new Error(`Could not load the sample ${s.file.name}`)
+  return new File([await res.blob()], s.file.name, { type: s.file.type })
 }
