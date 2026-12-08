@@ -21,6 +21,18 @@ class Settings(BaseSettings):
     # stay silent for senders who are not the owner or a registered customer, and do not mark
     # their messages read, so the other system keeps handling them.
     thokdesk_shared_number: bool = False
+    # Guest WhatsApp demo: a stranger who sends the join word becomes a temporary synthetic shop,
+    # orders through the normal pipeline and approves their own orders (they also play the
+    # owner). Off by default. Senders without the join word are unaffected, so a shared number
+    # still leaves them to the other inbox.
+    guest_demo: bool = False
+    guest_join_word: str = "thok"  # matched case-insensitively as a whole word
+    guest_credit_limit_paise: int = 1_500_000  # ₹15,000, so a large order shows a credit hold
+    guest_ttl_hours: int = 48  # guest shops are removed this long after joining
+    guest_max_active: int = 300
+    guest_messages_per_hour: int = 40  # per guest number, sliding window
+    # The WhatsApp number shown on the website (digits, country code first, no '+')
+    whatsapp_display_number: str = ""
 
     # SIE (Superlinked Inference Engine)
     sie_api_key: str = ""

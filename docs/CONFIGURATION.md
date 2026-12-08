@@ -17,6 +17,13 @@ Copy [`.env.example`](../.env.example) to `.env` in the repository root. The def
 | `BUTTON_HMAC_SECRET`, `OFFER_HMAC_SECRET` | Local example values | Separate signing keys for interactive buttons and price offers. Replace both before deploying. |
 | `THOKDESK_KILL_SWITCH` | `false` | Blocks outgoing replies to customers when enabled. |
 | `THOKDESK_SHARED_NUMBER` | `false` | When enabled, the desk leaves unknown senders to the other inbox sharing the WhatsApp number. |
+| `GUEST_DEMO` | `false` | Lets a WhatsApp sender who texts the join word try the desk as a temporary synthetic shop and approve their own orders. Senders without the join word are unaffected. |
+| `GUEST_JOIN_WORD` | `thok` | Word that starts a guest demo, matched case-insensitively as a whole word. |
+| `GUEST_CREDIT_LIMIT_PAISE` | `1500000` | Credit limit of each guest shop (₹15,000), so a large order shows a credit hold. |
+| `GUEST_TTL_HOURS` | `48` | Hours after joining when a guest shop's number is removed. `STOP` removes it at once. |
+| `GUEST_MAX_ACTIVE` | `300` | Most guest shops at one time; later joiners are pointed to the web demo. |
+| `GUEST_MESSAGES_PER_HOUR` | `40` | Messages one guest number may send in an hour. |
+| `WHATSAPP_DISPLAY_NUMBER` | Empty | WhatsApp number shown on the website (digits, country code first). The landing page offers the guest demo only when this and `GUEST_DEMO` are set. |
 | `THOKDESK_LOG_FORMAT` | `text` | CLI log format. Use `json` for structured request logs. |
 | `PRIVACY_CONTACT_EMAIL` | Empty | Contact shown on the privacy and data deletion pages. |
 
