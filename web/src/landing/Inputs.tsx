@@ -16,7 +16,7 @@ export function Inputs() {
               bhaiya 2 peti parle ji 5 wala aur 1 dabba surf bhejo
               <time>9:41</time>
             </div>
-            <div className="in-bubble is-deva">
+            <div className="in-bubble is-deva" lang="hi">
               पिछला वाला ही भेज दो, बस मैगी दो पेटी ज़्यादा
               <time>9:44</time>
             </div>
@@ -41,11 +41,11 @@ export function Inputs() {
             <dl className="in-readings">
               <div>
                 <dt>Reading 1</dt>
-                <dd>दो पेटी पारले और ढाई दर्जन वो साबुन वाला</dd>
+                <dd lang="hi">दो पेटी पारले और ढाई दर्जन वो साबुन वाला</dd>
               </div>
               <div>
                 <dt>Reading 2</dt>
-                <dd>दो पेटी पारले और ढाई दर्जन वो साबुन वाला</dd>
+                <dd lang="hi">दो पेटी पारले और ढाई दर्जन वो साबुन वाला</dd>
               </div>
             </dl>
           </div>
@@ -57,13 +57,19 @@ export function Inputs() {
 
         <article className="in-cell">
           <div className="in-art in-art-chit">
-            <div className="in-chit" lang="hi">
-              <span className="in-chit-head">गुप्ता किराना</span>
-              <span>आशीर्वाद आटा 5 kg</span>
-              <span>tata namak 1 peti</span>
-              <span className="is-faint">clinic plus ?</span>
-              <span>मैगी 2 डब्बा</span>
-            </div>
+            <figure className="in-photo">
+              <span className="in-photo-head">
+                <Image aria-hidden /> chit.jpg
+              </span>
+              <div className="in-photo-body" lang="hi">
+                <span className="in-chit-head">गुप्ता किराना</span>
+                <span>आशीर्वाद आटा 5 kg</span>
+                <span>tata namak 1 peti</span>
+                <span className="is-faint">clinic plus ?</span>
+                <span>मैगी 2 डब्बा</span>
+              </div>
+              <figcaption className="sr-only">Synthetic photo of a handwritten order chit, as the desk reads it</figcaption>
+            </figure>
             <span className="in-flag">Line 3 unclear, asked the shop</span>
           </div>
           <h3>

@@ -1,8 +1,10 @@
 import clsx from 'clsx'
 import { useId, useState } from 'react'
 
-// One worked example on Monaco, 100 cases. Floor stays secret in the product; here it
-// is drawn as a hatched zone without a figure, as the owner would see it.
+// One worked example on Monaco, 100 cases, with synthetic rates. Floor stays secret in the
+// product; here it is drawn as a hatched zone without a figure, as the owner would see it.
+// Replies follow the backend's Hinglish templates (replies/render.py render_negotiation): the
+// shop's own ask is never echoed, and an agreed rate still waits for the owner's approval.
 const LIST = 130
 const AGENT_EDGE = 128.7 // 1% below list, the default agent band
 const FLOOR = 121
@@ -20,26 +22,32 @@ function band(ask: number): Band {
   return 'reject'
 }
 
-const COPY: Record<Band, { name: string; what: string; reply: (ask: string) => string }> = {
+const APPROVAL = 'Order malik ji ki manzoori ke baad hi aage badhega.'
+
+const COPY: Record<Band, { name: string; what: string; reply: (ask: number) => string }> = {
   auto: {
-    name: 'Accepted',
-    what: 'At or above your rate. The desk confirms on its own.',
-    reply: (a) => `Ji bilkul, ₹${a} per peti pe 100 peti book kar dete hain.`,
+    name: 'Rate agreed',
+    what: 'At or above your rate. The desk agrees your list rate on its own; the order still waits for your approval.',
+    reply: () => `Ji bhaiya, 100 peti Monaco ₹${LIST} per peti pe chalega. ${APPROVAL}`,
   },
   agent: {
     name: 'Desk counters',
     what: 'Inside the small band you allow. The desk meets them at the edge, tied to a condition.',
-    reply: () => `₹${AGENT_EDGE.toFixed(2)} ho jayega ji, agar payment UPI pe delivery ke time kar dein.`,
+    reply: () =>
+      `Bhaiya, 100 peti Monaco pe hamara rate ₹${LIST} per peti hai. Delivery pe UPI se payment karenge to ₹${AGENT_EDGE.toFixed(2)} kar denge. ${APPROVAL}`,
   },
   owner: {
     name: 'Your call',
     what: 'Between your floor and the band. You get a one-tap card with the desk’s suggestion.',
-    reply: () => 'Is rate ke liye malik ji se pooch ke batate hain, thodi der mein.',
+    reply: () => 'Yeh rate mere haath mein nahi hai, main sahab se pooch ke batata hoon.',
   },
   reject: {
     name: 'Politely declined',
     what: 'Below your floor or above MRP. The desk declines and offers the slab price.',
-    reply: () => `Is rate pe nahi ho payega ji. 100 peti pe ₹${LIST} best rate hai.`,
+    reply: (a) =>
+      a > MRP
+        ? `Bhaiya, is quantity pe hamara rate ₹${LIST} per peti hai.`
+        : `Bhaiya, 100 peti Monaco pe itna kam rate nahi ho payega. Is quantity pe hamara rate ₹${LIST} per peti hai.`,
   },
 }
 
@@ -69,6 +77,7 @@ export function Haggle() {
           </label>
           <span className="hg-band">{c.name}</span>
         </div>
+        <p className="hg-note">Synthetic rates, for illustration.</p>
         <div className="ruler">
           <div className="ruler-zone z-reject" style={{ left: 0, width: pos(FLOOR) }} />
           <div className="ruler-zone z-owner" style={{ left: pos(FLOOR), width: `calc(${pos(AGENT_EDGE)} - ${pos(FLOOR)})` }} />
@@ -100,7 +109,7 @@ export function Haggle() {
           <p>{c.what}</p>
           <div className="hg-reply">
             <span>Reply to the shop</span>
-            <p>{c.reply(shown)}</p>
+            <p>{c.reply(ask)}</p>
           </div>
         </div>
       </div>

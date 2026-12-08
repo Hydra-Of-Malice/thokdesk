@@ -27,15 +27,20 @@ export default function Today() {
   return (
     <div className="today">
       <section className="today-hero">
-        <p className="today-hello">{greeting()}, malik ji.</p>
         <h1>
-          {waiting === 0 ? (
-            <>Nothing waits for you right now.</>
+          {queue.data ? (
+            waiting === 0 ? (
+              <>{greeting()}. Nothing waits for you right now.</>
+            ) : (
+              <>
+                {greeting()}. <span className="today-big">{waiting}</span> {waiting === 1 ? 'order needs' : 'orders need'} your tap
+                {s && s.value.awaiting_approval.paise ? <>, worth {compactRupees(s.value.awaiting_approval.paise)}</> : null}.
+              </>
+            )
+          ) : queue.error ? (
+            <>{greeting()}. The approval queue did not load.</>
           ) : (
-            <>
-              <span className="today-big">{waiting}</span> {waiting === 1 ? 'order needs' : 'orders need'} your tap
-              {s && s.value.awaiting_approval.paise ? <>, worth {compactRupees(s.value.awaiting_approval.paise)}</> : null}.
-            </>
+            <>{greeting()}. Checking what waits for you.</>
           )}
         </h1>
         {waiting > 0 && (
@@ -77,7 +82,13 @@ export default function Today() {
                 </Link>
               ) : null}
             </header>
-            {first ? (
+            {queue.isLoading ? (
+              <div className="panel">
+                <Loading label="Loading the approval queue" />
+              </div>
+            ) : queue.error && !queue.data ? (
+              <ErrorNote error={queue.error} retry={() => queue.refetch()} />
+            ) : first ? (
               <OrderSlip key={first.order_id} summary={first} />
             ) : (
               <div className="panel">

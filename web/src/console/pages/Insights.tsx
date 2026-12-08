@@ -9,6 +9,7 @@ import { compactRupees, day, humanize, n, pct } from '../../lib/format'
 import { useMeta } from '../../lib/queries'
 import type { Customer, Money, Paged, Sku } from '../../lib/types'
 import { SkuSearch } from './Stock'
+import { Trend } from './Trend'
 import './insights.css'
 
 interface ShareRow {
@@ -76,6 +77,7 @@ export default function Insights() {
       </PageHeader>
 
       <div className="stack">
+        <Trend />
         <ShareOfSales />
         <div className="grid-2">
           <DormantShops />

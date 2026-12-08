@@ -155,6 +155,7 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
                 key={a.token}
                 size="md"
                 variant={a.route === 'approve' ? 'approve' : 'quiet'}
+                data-action={`${a.route}:${a.target}`}
                 onClick={() => act(a)}
                 busy={decide.isPending && decide.variables?.decision === a.route && decide.variables?.target === a.target}
                 disabled={!!decided}

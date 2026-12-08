@@ -31,8 +31,10 @@
   align-items: start;
 }
 @media (max-width: 1100px) {
-  .od-grid { grid-template-columns: 1fr; }
+  .od-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* Grid tracks default to min-content: keep wide tables inside their own scroll. */
+.od-grid > .stack { grid-template-columns: minmax(0, 1fr); }
 
 /* What the shop sent: chat bubbles on a plain light panel. */
 .od-said {
@@ -302,3 +304,24 @@
 .versions .num { font-family: var(--font-mono); font-size: var(--t-xs); }
 .versions li > span:first-child { color: var(--ink-3); }
 .od-shop .meter.tone-carbon span { background: var(--ink); }
+
+/* Phones: the decision sits in a bar at the bottom of the screen, within thumb reach. */
+@media (max-width: 720px) {
+  .od:has(.od-decide) { padding-bottom: 120px; }
+  .od-decide {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    margin: 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    border-radius: 14px 14px 0 0;
+    border-bottom: 0;
+    box-shadow: var(--shadow-3);
+  }
+  .od-decide .panel-head,
+  .od-decide > p { display: none; }
+  .od-decide .od-actions { grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 0; }
+  .od-decide .od-actions .btn { height: 48px; }
+}
