@@ -15,6 +15,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse
 
+from thokdesk.app.guests import GUEST_AREA
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.security import require_owner
 from thokdesk.app.web import get_runtime, templates
@@ -43,7 +44,11 @@ def kind_for_upload(mime_type: str, filename: str) -> InputKind | None:
 
 def personas(runtime: Runtime) -> list[dict[str, str]]:
     """Who the demo user can type as: synthetic shops, an unknown number, and the owner."""
-    shops = [c for c in runtime.world.customers if c.sender_tier is SenderTier.KNOWN]
+    shops = [
+        c
+        for c in runtime.world.customers
+        if c.sender_tier is SenderTier.KNOWN and c.area != GUEST_AREA
+    ]
     people = [
         {"id": c.wa_id, "name": c.shop_name, "note": f"{c.area} · {c.tier.value}"}
         for c in shops[:_MAX_PERSONAS]

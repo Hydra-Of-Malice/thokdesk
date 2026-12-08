@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from thokdesk.app.followups import PaymentFollowups
+from thokdesk.app.guests import GuestDesk
 from thokdesk.app.lazy import mod
 from thokdesk.app.master_data import MasterData
 from thokdesk.app.observability import safe_for_log
@@ -69,6 +70,8 @@ class Runtime:
         self.whatsapp = whatsapp
         self.worker = SenderSerialWorker(self.process, max_workers=max_workers)
         self.master = MasterData(pipeline, store, owner_wa_id=settings.owner_wa_id)
+        self.guests = GuestDesk(self.master, store, settings, now=pipeline.now)
+        pipeline.guests = self.guests
         self.followups = PaymentFollowups(pipeline, store, settings)
         self.failures: deque[DeliveryFailure] = deque(maxlen=20)
         self.delivery_statuses = dict.fromkeys(COUNTED_DELIVERY_STATUSES, 0)
@@ -174,8 +177,20 @@ class Runtime:
             self._sweep_lock.release()
         if expired:
             log.info("expired %d unanswered order(s): %s", len(expired), ", ".join(expired))
+        self._purge_guests()
         self._daily_followups()
         return expired
+
+    def _purge_guests(self) -> None:
+        """Remove guest demo numbers past ``GUEST_TTL_HOURS``. A failure is logged and retried
+        on the next sweep."""
+        try:
+            removed = self.guests.purge_expired()
+        except Exception:
+            log.exception("guest purge failed")
+            return
+        if removed:
+            log.info("removed %d expired guest demo number(s)", removed)
 
     def _daily_followups(self) -> None:
         """With ``PAYMENT_REMINDERS_AUTO``, send the day's payment follow-ups once (India time).
@@ -228,7 +243,9 @@ class Runtime:
         """Expire stale orders on a cadence, download WhatsApp media, then run the pipeline."""
         self.sweep()
         message, media = job.message, job.media_bytes
-        if message.channel == "whatsapp" and not self.pipeline.handles_sender(message.sender_id):
+        if message.channel == "whatsapp" and not self.pipeline.handles_sender(
+            message.sender_id, message.text
+        ):
             # Shared number: leave the message unread and unanswered for the other inbox.
             self.pipeline.handle(message, None, already_claimed=job.already_claimed)
             return
@@ -344,4 +361,5 @@ def build_runtime(
     applied = runtime.master.apply_overlay()
     if applied:
         log.info("applied %d owner master-data record(s) over the seed", applied)
+    runtime._purge_guests()
     return runtime

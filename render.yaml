@@ -100,6 +100,13 @@ services:
       # The Gen-Z IITian number is shared with the CRM: answer only the owner and registered shops.
       - key: THOKDESK_SHARED_NUMBER
         value: "true"
+      # Guest WhatsApp demo: "true" lets a sender who texts "THOK demo" try the desk as a
+      # temporary synthetic shop. Senders without the join word still get silence.
+      - key: GUEST_DEMO
+        sync: false
+      # The number the landing page shows for the guest demo (digits, country code first).
+      - key: WHATSAPP_DISPLAY_NUMBER
+        sync: false
       # Password for /owner and /chat (HTTP Basic, any user name). Required on a public server.
       - key: OWNER_DASHBOARD_TOKEN
         generateValue: true

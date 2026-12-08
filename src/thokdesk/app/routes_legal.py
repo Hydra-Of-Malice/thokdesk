@@ -20,7 +20,9 @@ def _context(request: Request) -> dict[str, object]:
     return {
         "distributor": runtime.world.distributor_name if runtime else "ThokDesk",
         "contact": settings.privacy_contact_email,
-        "updated": "7 December 2026",
+        "updated": "9 December 2026" if settings.guest_demo else "7 December 2026",
+        "guest_demo": settings.guest_demo,
+        "guest_ttl_hours": settings.guest_ttl_hours,
     }
 
 

@@ -89,7 +89,7 @@ function DemoInner() {
     queryKey: ['customers', 'demo'],
     queryFn: () => api.get<Paged<Customer>>('/api/v1/customers'),
   })
-  const shops = useMemo(() => (customers.data?.items ?? []).filter((c) => c.sender_tier === 'known'), [customers.data])
+  const shops = useMemo(() => (customers.data?.items ?? []).filter((c) => c.sender_tier === 'known' && !c.guest && c.wa_id), [customers.data])
   const toast = useToast()
 
   // ?scenario=<key> picks the shop and fills the message box. It never sends by itself.

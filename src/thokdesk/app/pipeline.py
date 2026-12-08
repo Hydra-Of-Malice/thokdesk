@@ -28,7 +28,9 @@ from rapidfuzz import fuzz
 
 from thokdesk.app import notices
 from thokdesk.app.approvals import ButtonFlow, action_name, canonical
+from thokdesk.app.guests import OWNER_LINE, GuestDesk, GuestsFull, order_links, welcome
 from thokdesk.app.lazy import mod
+from thokdesk.app.master_data import MasterDataError
 from thokdesk.app.negotiation import NegotiationFlow
 from thokdesk.app.order_ops import bump_version, decision_from, dedupe, new_order_id
 from thokdesk.app.outbox import Outbox
@@ -122,11 +124,14 @@ class Pipeline:
         self._active_policy: ContextVar[_PolicyState | None] = ContextVar(
             "active_policy", default=None
         )
+        # True while a guest demo sender's message is handled: owner notes stay off WhatsApp.
+        self._guest_turn_var: ContextVar[bool] = ContextVar("guest_turn", default=False)
         self._components: dict[str, Any] = {}
         self._components_lock = threading.RLock()
         self._stock_lock = threading.Lock()
         self._order_locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._order_locks_lock = threading.Lock()
+        self.guests: GuestDesk | None = None  # set by the runtime (guest WhatsApp demo)
         self.buttons = ButtonFlow(self)
         self.negotiation = NegotiationFlow(self)
 
@@ -268,16 +273,28 @@ class Pipeline:
         """True if ``sender_id`` is the distributor owner."""
         return sender_id == self.owner_id
 
-    def handles_sender(self, sender_id: str) -> bool:
+    def handles_sender(self, sender_id: str, text: str | None = None) -> bool:
         """False when the number is shared (``THOKDESK_SHARED_NUMBER``) and the sender is neither
-        the owner nor a registered, unblocked customer: another inbox owns that conversation."""
+        the owner nor a registered, unblocked customer, and ``text`` is not the guest demo's
+        join word: another inbox owns that conversation."""
         if not self.settings.thokdesk_shared_number or self.is_owner(sender_id):
             return True
         customer = self.world.customer_by_wa_id(sender_id)
-        return customer is not None and customer.sender_tier not in (
+        if customer is not None and customer.sender_tier not in (
             SenderTier.UNKNOWN,
             SenderTier.BLOCKED,
+        ):
+            return True
+        return self.guests is not None and self.guests.is_join(text)
+
+    def is_guest_order(self, order: Order) -> bool:
+        """True for an order placed by a guest demo shop (see ``app.guests``)."""
+        if self.guests is None:
+            return False
+        customer = next(
+            (c for c in self.world.customers if c.customer_id == order.customer_id), None
         )
+        return self.guests.is_guest(customer)
 
     def owner_channel(self, origin: str) -> str:
         """Owner messages go to WhatsApp only when the conversation is on WhatsApp and both the
@@ -314,6 +331,7 @@ class Pipeline:
             return []
         self.audit("inbound", inbound_payload(message))
         policy = self._active_policy.set(self._policy)
+        guest_turn = self._guest_turn_var.set(False)
         try:
             return self._route(message, media_bytes)
         except Exception as exc:
@@ -328,10 +346,13 @@ class Pipeline:
                     order_id=None,
                     channel=message.channel,
                 )
-            if message.channel == "whatsapp" and not self.handles_sender(message.sender_id):
+            if message.channel == "whatsapp" and not self.handles_sender(
+                message.sender_id, message.text
+            ):
                 return []
             return self.notify("fallback", message, self.language_of(message))
         finally:
+            self._guest_turn_var.reset(guest_turn)
             self._active_policy.reset(policy)
 
     def _route(self, message: InboundMessage, media_bytes: bytes | None) -> list[GateResult]:
@@ -339,7 +360,9 @@ class Pipeline:
             if message.kind is InputKind.BUTTON:
                 return self.buttons.handle(message, None)
             return self._owner_text(message)
-        if message.channel == "whatsapp" and not self.handles_sender(message.sender_id):
+        if message.channel == "whatsapp" and not self.handles_sender(
+            message.sender_id, message.text
+        ):
             self.audit("shared_number_skip", {"sender": hash_id(message.sender_id)})
             return []
         customer = self.world.customer_by_wa_id(message.sender_id)
@@ -350,16 +373,86 @@ class Pipeline:
             )
             return []
         if customer is None or customer.sender_tier is SenderTier.UNKNOWN:
+            if (
+                message.channel == "whatsapp"
+                and self.guests is not None
+                and self.guests.is_join(message.text)
+            ):
+                self._guest_turn_var.set(True)
+                joined = self._guest_join(message)
+                if joined is not None:
+                    return joined
             self.audit(
                 "unknown_sender",
                 {"sender": hash_id(message.sender_id), "reason": ReasonCode.UNKNOWN_SENDER},
             )
             return self.reason_notice(ReasonCode.UNKNOWN_SENDER, message, self.language_of(message))
+        if self.guests is not None and self.guests.is_guest(customer):
+            if message.channel != "whatsapp":
+                # A guest number exists only on WhatsApp: typed into the web chat it is a stranger.
+                return self.reason_notice(
+                    ReasonCode.UNKNOWN_SENDER, message, self.language_of(message)
+                )
+            self._guest_turn_var.set(True)
+            held = self._guest_turn(message, customer)
+            if held is not None:
+                return held
         if message.kind is InputKind.BUTTON:
             return self.buttons.handle(message, customer)
         if message.kind is InputKind.TEXT and not (message.text or "").strip():
             return self.notify("unsupported", message, customer.preferred_language)
         return self._order_flow(message, media_bytes, customer)
+
+    # ------------------------------------------------------------------ guest demo
+
+    def _guest_join(self, message: InboundMessage) -> list[GateResult] | None:
+        """Register a stranger who sent the join word and send the welcome. ``None`` when the
+        number cannot be a guest (it belongs to a registered or unknown-tier shop)."""
+        assert self.guests is not None
+        language = self.language_of(message)
+        sender = hash_id(message.sender_id)
+        try:
+            customer = self.guests.join(message.sender_id, language=language)
+        except GuestsFull:
+            self.audit("guest_full", {"sender": sender})
+            return self.notify("guest_full", message, language)
+        except MasterDataError:
+            return None
+        self.audit("guest_joined", {"sender": sender, "customer_id": customer.customer_id})
+        return self._guest_welcome(message, customer, language)
+
+    def _guest_welcome(
+        self, message: InboundMessage, customer: Customer, language: Language
+    ) -> list[GateResult]:
+        text, allowances = welcome(customer, self.settings, language)
+        out = OutboundMessage(to=message.sender_id, text=text, language=language, kind="info")
+        return self.release(out, order=None, channel=message.channel, allowances=allowances)
+
+    def _guest_turn(self, message: InboundMessage, customer: Customer) -> list[GateResult] | None:
+        """STOP, the join word again, and the hourly limit for a guest shop. ``None`` lets the
+        message through to the normal flow."""
+        assert self.guests is not None
+        if message.kind is InputKind.BUTTON:
+            return None
+        language = customer.preferred_language
+        if message.kind is InputKind.TEXT and self.guests.is_stop(message.text):
+            self.guests.leave(message.sender_id)
+            self.audit(
+                "guest_left",
+                {"sender": hash_id(message.sender_id), "customer_id": customer.customer_id},
+            )
+            return self.notify("guest_left", message, language)
+        if message.kind is InputKind.TEXT and self.guests.is_join(message.text):
+            return self._guest_welcome(message, customer, language)
+        if not self.guests.allow(message.sender_id):
+            self.audit(
+                "guest_rate_limited",
+                {"sender": hash_id(message.sender_id), "customer_id": customer.customer_id},
+            )
+            if self.guests.first_refusal(message.sender_id):
+                return self.notify("guest_rate_limited", message, language)
+            return []
+        return None
 
     # ------------------------------------------------------------------ order flow
 
@@ -608,6 +701,10 @@ class Pipeline:
         message = mod("replies").render_confirmation(
             order, language=order.language, catalogue=self.world.catalogue, to=customer.wa_id
         )
+        base = self.settings.public_base_url.rstrip("/")
+        if base and self.guests is not None and self.guests.is_guest(customer):
+            links = order_links(base, order.order_id)
+            message = message.model_copy(update={"text": f"{message.text}\n\n{links}"})
         return self.release(message, order=order, channel=order.channel)
 
     def dispatch(self, order_id: str, *, expected_version: int | None = None) -> Order:
@@ -641,16 +738,24 @@ class Pipeline:
         replies = mod("replies")
         order = decision.order
         customer = self.world.customer(order.customer_id)
+        guest = self.guests is not None and self.guests.is_guest(customer)
+        if guest and customer.sender_tier is not SenderTier.KNOWN:
+            return []  # the guest left the demo; the real owner never gets guest cards
         ledger = self.ledger(customer)
         card = replies.render_owner_card(
             decision,
             catalogue=self.world.catalogue,
-            to=self.owner_id,
+            to=customer.wa_id if guest else self.owner_id,
             customer=customer,
             ledger=ledger,
             button_signer=self.signer(remap),
         )
         allowances = replies.Allowances.for_owner_card(decision, customer=customer, ledger=ledger)
+        if guest:
+            # The guest also plays the owner: the card goes back to their own number, through
+            # the customer gate (so the kill switch applies), never to the real owner.
+            card = card.model_copy(update={"text": f"{OWNER_LINE}\n\n{card.text}"})
+            return self.release(card, order=order, channel=order.channel, allowances=allowances)
         return self.release(
             card,
             order=order,
@@ -698,6 +803,8 @@ class Pipeline:
         """What waits for the owner, by name, then the newest approval cards to tap in chat."""
         waiting = self.store.list_orders(OrderStatus.AWAITING_OWNER_APPROVAL, limit=None)
         held = self.store.list_orders(OrderStatus.HELD, limit=None)
+        waiting = [o for o in waiting if not self.is_guest_order(o)]
+        held = [o for o in held if not self.is_guest_order(o)]
         queue = waiting + held
         if not queue:
             lines = ["Nothing waits for you right now. New orders will come here to approve."]
@@ -880,9 +987,16 @@ class Pipeline:
         self._after_gate(result, None, channel)
 
     def owner_note(self, text: str, *, order_id: str | None, channel: str) -> list[GateResult]:
-        """Send the owner a short internal English note (no gate, no kill switch)."""
+        """Send the owner a short internal English note (no gate, no kill switch). Notes about a
+        guest demo order go to the web chat log only, never to the owner's WhatsApp."""
         note = notices.owner_note(text, to=self.owner_id, order_id=order_id)
         result = GateResult(released=True, message=note)
+        if self._guest_turn_var.get():
+            channel = "webchat"
+        elif order_id is not None:
+            order = self.store.get_order(order_id)
+            if order is not None and self.is_guest_order(order):
+                channel = "webchat"
         self._after_gate(result, None, self.owner_channel(channel), owner=True)
         return [result]
 

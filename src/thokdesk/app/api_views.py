@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from thokdesk.app.guests import GUEST_AREA
 from thokdesk.app.views import order_card, pending_negotiation
 from thokdesk.domain.catalogue import Sku, StockLevel
 from thokdesk.domain.customers import Customer, CustomerHistory, LedgerSummary
@@ -91,12 +92,15 @@ def ledger_view(ledger: LedgerSummary, customer: Customer) -> dict[str, Any]:
 
 
 def customer_summary(customer: Customer, ledger: LedgerSummary | None = None) -> dict[str, Any]:
-    """One row of the customer list."""
+    """One row of the customer list. A guest demo shop's number is never shown (``wa_id`` is
+    empty and ``guest`` is true): it is a visitor's real phone number."""
+    guest = customer.area == GUEST_AREA
     row: dict[str, Any] = {
         "customer_id": customer.customer_id,
         "shop_name": customer.shop_name,
         "contact_name": customer.contact_name,
-        "wa_id": customer.wa_id,
+        "wa_id": "" if guest else customer.wa_id,
+        "guest": guest,
         "area": customer.area,
         "tier": customer.tier.value,
         "preferred_language": customer.preferred_language.value,

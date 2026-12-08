@@ -130,6 +130,36 @@ class MasterData:
             self._save_customer(updated, "customer_updated", actor, before=current)
             return updated
 
+    def retire_guest(self, customer_id: str, *, actor: str) -> Customer:
+        """Remove a guest demo shop's phone number and block the record.
+
+        Only shops in the guest area qualify; a seeded or owner-created shop is refused. The
+        record itself stays, so the guest's orders and invoices still name a shop. The audit
+        entry lists the changed fields without their values: the old value is a phone number.
+        """
+        from thokdesk.app.guests import GUEST_AREA
+
+        with self._lock:
+            current = self._customer(customer_id)
+            if current.area != GUEST_AREA:
+                raise MasterDataError(f"{customer_id} is not a guest demo shop")
+            retired = current.model_copy(
+                update={"wa_id": f"removed-{customer_id}", "sender_tier": SenderTier.BLOCKED}
+            )
+            self.store.put_master(
+                CUSTOMER,
+                customer_id,
+                retired.model_dump(mode="json"),
+                audit_event="guest_number_removed",
+                audit_payload={
+                    "customer_id": customer_id,
+                    "actor": actor,
+                    "changed": ["sender_tier", "wa_id"],
+                },
+            )
+            self._put_customer(retired)
+            return retired
+
     def _save_customer(
         self, customer: Customer, event: str, actor: str, *, before: Customer | None
     ) -> None:

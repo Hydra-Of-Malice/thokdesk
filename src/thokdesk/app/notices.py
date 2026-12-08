@@ -52,6 +52,26 @@ _TEXTS: dict[str, dict[Language, str]] = {
         Language.HINGLISH: "Order cancel kar diya gaya hai.",
         Language.ENGLISH: "The order has been cancelled.",
     },
+    "guest_full": {
+        Language.HINDI: "ThokDesk डेमो अभी भरा हुआ है। ThokDesk की वेबसाइट पर वेब डेमो आज़माइए।",
+        Language.HINGLISH: "ThokDesk demo abhi bhara hua hai. ThokDesk ki website par web demo "
+        "try kijiye.",
+        Language.ENGLISH: "The ThokDesk demo is full right now. Please try the web demo on the "
+        "ThokDesk website.",
+    },
+    "guest_left": {
+        Language.HINDI: "हो गया। यह नंबर डेमो से हटा दिया गया है और अब किसी डेमो दुकान से जुड़ा नहीं है।",
+        Language.HINGLISH: "Ho gaya. Yeh number demo se hata diya gaya hai aur ab kisi demo "
+        "dukaan se juda nahi hai.",
+        Language.ENGLISH: "Done. This number is removed from the demo and is no longer linked "
+        "to any demo shop or order.",
+    },
+    "guest_rate_limited": {
+        Language.HINDI: "इस घंटे के डेमो संदेश पूरे हो गए। थोड़ी देर बाद फिर भेजिए।",
+        Language.HINGLISH: "Is ghante ke demo messages poore ho gaye. Thodi der baad phir bhejiye.",
+        Language.ENGLISH: "That is all the demo messages for this hour. Please try again a "
+        "little later.",
+    },
     "rejected": {
         Language.HINDI: "माफ़ कीजिए, यह ऑर्डर अभी नहीं हो पाएगा। ज़्यादा जानकारी के लिए हमारी टीम "
         "आपसे बात करेगी।",
