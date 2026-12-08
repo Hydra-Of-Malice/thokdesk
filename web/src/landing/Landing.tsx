@@ -11,6 +11,8 @@ import { Results } from './Results'
 import { Haggle } from './Haggle'
 import { StoppedReply } from './StoppedReply'
 import { AfterTap } from './AfterTap'
+import { WhatsAppTry } from './WhatsAppTry'
+import { useGuestDemo } from './guest'
 import { afterFirstPaint, loadScrollTrigger, type ScrollTriggerClass } from './scroll'
 import './landing.css'
 
@@ -96,6 +98,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
 export default function Landing() {
   const root = useRef<HTMLDivElement>(null)
   const [scrollTrigger, setScrollTrigger] = useState<ScrollTriggerClass | null>(null)
+  const guest = useGuestDemo()
 
   useEffect(() => {
     // Scroll machinery loads after the hero paints: ScrollTrigger for the step rail, and
@@ -177,9 +180,15 @@ export default function Landing() {
                 <Link to="/demo" className="btn btn-lg btn-primary">
                   Try the live demo
                 </Link>
-                <a href="#how" className="btn btn-lg btn-quiet">
-                  See how it decides
-                </a>
+                {guest ? (
+                  <a href="#whatsapp" className="btn btn-lg btn-quiet">
+                    Text it on WhatsApp
+                  </a>
+                ) : (
+                  <a href="#how" className="btn btn-lg btn-quiet">
+                    See how it decides
+                  </a>
+                )}
               </div>
               <nav className="hero-cases" aria-label="Open the demo at a case">
                 <span>Or start from a case:</span>
@@ -224,6 +233,8 @@ export default function Landing() {
             <HeroDiagram />
           </div>
         </section>
+
+        <WhatsAppTry />
 
         <div className="stack-strip" aria-labelledby="stack-title">
           <h2 className="stack-label" id="stack-title">

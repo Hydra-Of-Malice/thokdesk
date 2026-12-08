@@ -30,6 +30,16 @@ export interface Meta {
   order_statuses: OrderStatus[]
   categories: string[]
   areas: string[]
+  guest_demo?: GuestDemo
+}
+
+/** The WhatsApp guest demo, as GET /api/v1/meta reports it. */
+export interface GuestDemo {
+  enabled: boolean
+  number: string | null
+  join_text: string
+  ttl_hours: number
+  credit_limit_paise: number
 }
 
 export interface QueueAction {
