@@ -1,5 +1,10 @@
 # ThokDesk
 
+**Workflow:** The order desk of an Indian FMCG distributor. Today the owner and a clerk read every WhatsApp order and retype it into billing software, checking credit and stock from memory.<br>
+**Input:** WhatsApp messages from kirana shops: Hinglish and Hindi text, Hindi voice notes, photos of handwritten chits and English PDF purchase orders.<br>
+**Action:** A typed, priced order draft from the distributor's own rate card, with a credit and stock decision and its reason, a read-back in the shop's language, and, after the owner's tap, a booked order with a GST invoice and a Tally export.<br>
+**Proof:** A frozen held-out test set: right action on 95.9% of 73 order messages, no counter-offer below the price floor across 29 price asks, 0 of 11 credit holds missed, with the misses published next to the wins in [the evaluation report](docs/evaluation.md).
+
 **Team ThokDesk**
 
 - Aditya Arnav
@@ -61,6 +66,22 @@ flowchart TB
 
 Model output helps with transcription, reading documents and finding products. The parser and price engine determine quantities and prices, and the order rules decide whether to ask, hold or offer a partial fill. The reply gate checks outgoing messages, while the approval transaction rechecks credit and records the order and invoice. See the [architecture notes](docs/architecture.md) for the data model, request sequence and deployment.
 
+### Where SIE does the work
+
+Superlinked's SIE Serverless runs seven of the models. Each one reads, finds or checks. None of them sets a quantity, a price or a credit decision ([ADR 0001](docs/adr/0001-models-never-decide-numbers.md)). The model ids are the defaults in [`src/thokdesk/config.py`](src/thokdesk/config.py), called through [`src/thokdesk/providers/sie.py`](src/thokdesk/providers/sie.py).
+
+| Step | SIE model | What it may and may not do |
+| --- | --- | --- |
+| Voice-note cross-check | `openai/whisper-large-v3-turbo` | Gives a second transcript. If it disagrees with Sarvam Saaras on a number or product, the shop is asked. It never picks the winner. |
+| Chit or bill photo to text | `lightonai/LightOnOCR-2-1B` | Turns the photo into text. Unreadable output becomes a request for a clearer photo. |
+| PDF purchase order to text | `docling` | Turns the PDF into text. The parser reads every quantity from that text. |
+| Intent and order-line spans | `Qwen/Qwen3.8-27B-FP8` | Proposes text spans through a JSON schema with no number fields. Spans must appear in the message. |
+| Catalogue retrieval | `BAAI/bge-m3` | Finds candidate packs in Devanagari and Roman script. |
+| Candidate scoring | `Qwen/Qwen3-Reranker-4B` | Scores candidates. A calibrator fitted on dev data turns the score into a confidence. Below the threshold, the desk asks. |
+| Outbound safety | `Qwen/Qwen3Guard-Gen-4B` | Checks every message to a shop after the deterministic commitment checker. If it fails or cannot be reached, the reply is not sent. |
+
+Sarvam AI provides the primary Hindi transcript (Saaras v4), optional reply polish (sarvam-105b) and voice synthesis (Bulbul). The [evaluation](docs/evaluation.md) compares the desk with and without SIE retrieval and reranking.
+
 ## Screenshots
 
 These 1440 × 900 desktop captures show the demo and console with synthetic shop data.
@@ -89,6 +110,32 @@ These 1440 × 900 desktop captures show the demo and console with synthetic shop
 With SIE retrieval and reranking, ThokDesk picked the correct action for **95.9%** of 73 held-out order messages. None of the 29 price asks produced an offer below the price floor. The desk recommended accepting or part-filling **2 of 38 drafts** that should have gone back to the buyer for clarification. These decisions were scored before shop confirmation and owner approval.
 
 The [evaluation report](docs/evaluation.md#results-held-out-test-split) covers all 186 product mentions, 73 order messages, 29 price asks and 60 outgoing messages, including the fuzzy/phonetic comparison and failures. The [offline scenario replay](eval/runs/scenarios-fake.md) passed **32/32 conversations** and **120/120 labelled steps** using scripted voice and OCR readings.
+
+## Brief checklist
+
+Each line of the Track 1 brief, and where to check it. Demo links open the live site with synthetic shops.
+
+| The agent must | How ThokDesk does it | Check it |
+| --- | --- | --- |
+| Use SIE | Seven SIE models read voice, photos and PDFs, propose spans, retrieve, rerank and guard | [Where SIE does the work](#where-sie-does-the-work), [`providers/sie.py`](src/thokdesk/providers/sie.py) |
+| Read at least three input formats and two languages | Text, voice notes, chit photos and PDF orders, in Hindi, Hinglish and English | [`intake/convert.py`](src/thokdesk/intake/convert.py), [scenario replay](eval/runs/scenarios-fake.md), [Hindi demo](https://thokdesk.pallabdas.me/demo?scenario=hindi) |
+| Pull out structured records | Typed order lines with SKU ids, quantities in units, prices in integer paise and timestamps | [`domain/orders.py`](src/thokdesk/domain/orders.py), [`parsing/`](src/thokdesk/parsing) |
+| Match messy names, show confidence, say so when there is no match | Calibrated confidence on every line; below the threshold the desk asks the shop instead of picking | [`matching/matcher.py`](src/thokdesk/matching/matcher.py), [ADR 0007](docs/adr/0007-abstain-instead-of-guess.md), [unsure demo](https://thokdesk.pallabdas.me/demo?scenario=unsure) |
+| Decide with the rules and history, and explain why | Credit, overdue, stock, minimum-order and usual-quantity rules, each decision with a written reason | [`rules/engine.py`](src/thokdesk/rules/engine.py), [`rules/explain.py`](src/thokdesk/rules/explain.py), [odd-quantity demo](https://thokdesk.pallabdas.me/demo?scenario=odd) |
+| Reply in the sender's language; guard every message; money waits for a person | Replies in Hindi, Hinglish or English; commitment checker then Qwen3Guard on every shop message; the owner's tap books the order and rechecks credit | [`intake/language.py`](src/thokdesk/intake/language.py), [`tests/replies/test_gate.py`](tests/replies/test_gate.py), [`tests/app/test_approval_credit_recheck.py`](tests/app/test_approval_credit_recheck.py), [ADR 0004](docs/adr/0004-commitment-checker-before-guard.md) |
+| Produce structured JSON with the messages | Every order is stored as JSON at `/orders/{id}.json`; every message sent is in the hash-chained audit log | [`app/routes_owner.py`](src/thokdesk/app/routes_owner.py), [`orders/audit.py`](src/thokdesk/orders/audit.py) |
+
+| The demo must show | Where | Check it |
+| --- | --- | --- |
+| Five cases across three input formats and two languages | 32 replayed conversations with text, voice, chit photos and PDFs in Hindi, Hinglish and English (voice and OCR readings are scripted offline) | [scenario replay](eval/runs/scenarios-fake.md), [live demo](https://thokdesk.pallabdas.me/demo) |
+| One messy reference matched correctly | "top ramen", "daawat rozana" and "surf 1 kilo" matched to packs with their confidence | [Hinglish demo](https://thokdesk.pallabdas.me/demo?scenario=hinglish) |
+| One unclear case where the agent asks | "do peti mari lite" has several packs, so the desk asks which one | [unsure demo](https://thokdesk.pallabdas.me/demo?scenario=unsure), [`tests/app/test_clarify.py`](tests/app/test_clarify.py) |
+| One case held back because of a rule | An overdue shop's order is held on credit and lands on the owner's desk | [overdue demo](https://thokdesk.pallabdas.me/demo?scenario=overdue) |
+| The final output and messages | Read-back, owner approval, confirmation, GST invoice and the order JSON | [`tests/app/test_hosted_demo.py`](tests/app/test_hosted_demo.py), [demo walkthrough](docs/demo.md) |
+
+## Closest products
+
+The closest product we found is **Choco OrderAgent**, which reads food-distributor orders from voicemail, email, text and photos, sends uncertain ones to human review and applies pricing rules. In India, **Mulltiply** reads WhatsApp orders, including Hindi and Hinglish voice notes and photos, and syncs them to Tally. Based on their public pages, neither describes four things ThokDesk does: negotiating a counter-offer inside owner-set price bands, a calibrated confidence score on each line, holding or part-filling an order on credit and stock rules with a written reason, and a guard on every message to a shop. More in [related products](docs/related-products.md).
 
 ## Tech stack
 
