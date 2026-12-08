@@ -761,11 +761,40 @@ class Pipeline:
         if base and self.guests is not None and self.guests.is_guest(customer):
             links = order_links(base, order.order_id)
             message = message.model_copy(update={"text": f"{message.text}\n\n{links}"})
+        invoice = self._invoice_of(order, customer)
+        upi = mod("app.upi")
+        pay_link = upi.upi_link(self.settings, invoice) if invoice is not None else None
+        allowances = None
+        if pay_link is not None and invoice is not None:
+            # The link's amount is the stored invoice balance; register it like any figure.
+            line = f"Pay by UPI: {pay_link}"
+            message = message.model_copy(update={"text": f"{message.text}\n\n{line}"})
+            allowances = mod("replies").Allowances(
+                amounts_paise=frozenset({invoice.outstanding_paise}), phrases=(pay_link,)
+            )
         if self.settings.invoice_pdf_replies and order.channel == "whatsapp":
-            message = self._with_invoice(message, order, customer)
-        return self.release(message, order=order, channel=order.channel)
+            message = self._with_invoice(message, order, customer, invoice, pay_link)
+        return self.release(message, order=order, channel=order.channel, allowances=allowances)
 
-    def _with_invoice(self, message: OutboundMessage, order: Order, customer: Customer) -> Any:
+    def _invoice_of(self, order: Order, customer: Customer) -> Any:
+        """The stored invoice the approval issued for ``order`` (``None`` if there is none)."""
+        return next(
+            (
+                i
+                for i in self.store.list_invoices(customer_id=customer.customer_id)
+                if i.order_id == order.order_id
+            ),
+            None,
+        )
+
+    def _with_invoice(
+        self,
+        message: OutboundMessage,
+        order: Order,
+        customer: Customer,
+        invoice: Any,
+        pay_link: str | None = None,
+    ) -> Any:
         """Attach the stored invoice as a PDF (Meta WhatsApp), or on Twilio add a line linking
         to the order page. The PDF is built only from the stored invoice record; the message
         still passes the gate as usual, and is not sent at all if the gate holds it."""
@@ -776,21 +805,16 @@ class Pipeline:
                 return message
             line = f"Invoice: {base}/console/orders/{order.order_id}"
             return message.model_copy(update={"text": f"{message.text}\n\n{line}"})
-        if not live:
-            return message
-        invoice = next(
-            (
-                i
-                for i in self.store.list_invoices(customer_id=customer.customer_id)
-                if i.order_id == order.order_id
-            ),
-            None,
-        )
-        if invoice is None:
+        if not live or invoice is None:
             return message
         try:
+            qr = mod("app.upi").qr_png(pay_link) if pay_link else None
             pdf = mod("exports.invoice_pdf").invoice_pdf(
-                invoice, distributor=self.world.distributor_name, shop=customer
+                invoice,
+                distributor=self.world.distributor_name,
+                shop=customer,
+                payment_qr_png=qr,
+                payment_note=f"Scan with any UPI app to pay {invoice.invoice_id}." if qr else None,
             )
             folder = Path(self.settings.media_dir) / "invoices"
             folder.mkdir(parents=True, exist_ok=True)

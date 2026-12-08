@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # After an approval, send the GST invoice as a PDF document after the confirmation (Meta
     # WhatsApp); on Twilio the confirmation links to the order page instead.
     invoice_pdf_replies: bool = False
+    # UPI payment link on the approval confirmation (and a QR on the invoice PDF). Both must be
+    # set; empty means no link anywhere. Never put a placeholder VPA here.
+    upi_vpa: str = ""
+    upi_payee_name: str = ""
     # Enables POST /api/v1/demo/reset (Bearer this token): seed stock back, open orders closed.
     demo_reset_token: str = ""
 
