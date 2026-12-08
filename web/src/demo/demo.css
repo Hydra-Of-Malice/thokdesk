@@ -745,3 +745,95 @@
 @media (prefers-reduced-motion: reduce) {
   .why summary svg { transition: none; }
 }
+
+/* Synthetic media samples in the tray ---------------------------------------------------- */
+.sample-synth {
+  margin-left: 6px;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* The brief's five cases --------------------------------------------------------------- */
+.brief-run {
+  margin: 0 clamp(16px, 3vw, 40px) clamp(24px, 4vw, 48px);
+  padding: clamp(16px, 2.4vw, 28px);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  box-shadow: var(--shadow-1);
+}
+.brief-run-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 16px;
+}
+.brief-run-head h2 { font-size: var(--t-xl); font-weight: 500; letter-spacing: -0.02em; }
+.brief-run-head p { margin-top: 6px; max-width: 70ch; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.5; }
+.brief-rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--r-md); overflow: hidden; }
+.brief-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 16px;
+}
+.brief-row + .brief-row { border-top: 1px solid var(--rule); }
+.brief-no { padding-top: 2px; font-family: var(--font-mono); font-size: var(--t-sm); color: var(--ink-3); }
+.brief-main { display: grid; gap: 6px; min-width: 0; }
+.brief-main strong { font-weight: 500; font-size: var(--t-md); letter-spacing: -0.01em; }
+.brief-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.brief-tags .tag { --tone: var(--ink-2); --tone-soft: var(--paper-2); }
+.brief-expect { font-size: var(--t-sm); color: var(--ink-3); }
+.brief-seen { display: inline-flex; align-items: flex-start; gap: 6px; font-size: var(--t-sm); line-height: 1.45; }
+.brief-seen svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.brief-seen.is-ok { color: var(--carbon); }
+.brief-seen.is-off { color: #8a6100; }
+.brief-matches { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 4px; }
+.brief-matches li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+}
+.brief-matches q { color: var(--ink); }
+.brief-arrow { color: var(--ink-3); }
+.brief-go { margin-top: 2px; }
+.brief-final { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; font-size: var(--t-sm); color: var(--ink-3); }
+@media (max-width: 560px) {
+  .brief-row { grid-template-columns: 22px minmax(0, 1fr); }
+  .brief-go { grid-column: 2; justify-self: start; }
+}
+
+/* Order record as JSON -------------------------------------------------------------------- */
+.ojson { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
+.ojson-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ojson-title code { font-family: var(--font-mono); font-size: var(--t-xs); color: var(--ink-2); word-break: break-all; }
+.ojson-actions { display: flex; gap: 6px; }
+.ojson-code {
+  max-height: 420px;
+  overflow: auto;
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+pre.ojson-code { padding: 12px 14px; white-space: pre; }
+.ojson-code pre { margin: 0; padding: 12px 14px; background: #fff !important; }
+.ojson-code code { font-family: var(--font-mono); }
+.ojson-error { font-size: var(--t-sm); color: var(--khata); }
+.ojson-sent h4 { font-size: var(--t-sm); font-weight: 500; margin-bottom: 6px; }
+.ojson-sent p { font-size: var(--t-sm); color: var(--ink-3); }
+.ojson-sent ol { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.ojson-meta { display: block; font-size: var(--t-xs); color: var(--ink-3); }
+.ojson-meta time { font-family: var(--font-mono); }
+.ojson-msg { display: block; font-size: var(--t-sm); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.owner-pinned .tabs { margin-bottom: 10px; }

@@ -23,7 +23,7 @@ import { useMeta, useQueue } from '../lib/queries'
 import type { AuditEntry, Customer, Paged } from '../lib/types'
 import { LANGUAGE_LABEL, reason, time } from '../lib/format'
 import { OrderSlip } from '../components/OrderSlip'
-import { Empty, Loading, useToast } from '../components/ui'
+import { Empty, Loading, Tabs, useToast } from '../components/ui'
 import { Wordmark } from '../components/Wordmark'
 import { SignIn } from '../console/SignIn'
 import {
@@ -35,6 +35,7 @@ import {
   guideFor,
   isHidden,
   orderIdsOf,
+  sampleFile,
   scenarioByKey,
   shopRecords,
   useChat,
@@ -44,6 +45,8 @@ import {
 } from './data'
 import type { DemoChatEntry, GateNote, Scenario, SinceMark, UploadKind } from './data'
 import { PinnedOrder } from './PinnedOrder'
+import { BriefRun } from './BriefRun'
+import { OrderJson } from './OrderJson'
 import { Steps } from './Steps'
 import '../console/console.css'
 import './demo.css'
@@ -57,6 +60,8 @@ interface Prefill {
   sender: string
   text: string
   nonce: number
+  /** A synthetic sample file to attach (photo or PDF samples). */
+  file?: File
 }
 
 export default function Demo() {
@@ -111,6 +116,22 @@ function DemoInner() {
     }
   }
   const persona = shops.find((s) => s.wa_id === sender)
+
+  // A sample with a media file (a ?scenario= link or a picked chip) attaches it once fetched.
+  const fileFor = prefill && !prefill.file ? scenarioByKey(applied)?.file : undefined
+  useEffect(() => {
+    const s = scenarioByKey(applied)
+    if (!fileFor || !s) return
+    let alive = true
+    sampleFile(s)
+      .then((file) => {
+        if (alive && file) setPrefill((p) => (p && p.sender === s.shop ? { ...p, file, nonce: p.nonce + 1 } : p))
+      })
+      .catch(() => toast(`Could not load the sample ${s.file?.name}`, 'khata'))
+    return () => {
+      alive = false
+    }
+  }, [fileFor, applied, toast])
 
   useEffect(() => {
     localStorage.setItem('thokdesk.persona', sender)
@@ -179,6 +200,16 @@ function DemoInner() {
 
   const sentOnce = visible.some((e) => e.direction === 'in')
 
+  function focusShop(wa: string) {
+    setSender(wa)
+    setChosen(null)
+    if (scenarioKey) {
+      setApplied(null)
+      setParams({}, { replace: true })
+    }
+    document.getElementById('demo-grid')?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
+  }
+
   return (
     <div className="demo">
       <header className="demo-top">
@@ -206,7 +237,7 @@ function DemoInner() {
         </button>
       </div>
 
-      <div className="demo-grid">
+      <div className="demo-grid" id="demo-grid">
         <section className="demo-shop" aria-label="Shop side">
           <div className={clsx('persona', !persona && 'is-unknown')}>
             <span className="persona-avatar" aria-hidden>
@@ -267,6 +298,8 @@ function DemoInner() {
           />
         </section>
       </div>
+
+      <BriefRun onFocus={focusShop} />
     </div>
   )
 }
@@ -313,11 +346,16 @@ function Phone({
 }) {
   const [text, setText] = useState(prefill?.text ?? '')
   const [seen, setSeen] = useState(prefill?.nonce ?? 0)
+  const [upload, setUpload] = useState<{ file: File; kind: UploadKind } | null>(() => {
+    const res = prefill?.file ? checkUpload(prefill.file) : null
+    return res && !('error' in res) ? res : null
+  })
   if (prefill && prefill.nonce !== seen) {
     setSeen(prefill.nonce)
     setText(prefill.text)
+    const res = prefill.file ? checkUpload(prefill.file) : null
+    setUpload(res && !('error' in res) ? res : null)
   }
-  const [upload, setUpload] = useState<{ file: File; kind: UploadKind } | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [sending, setSending] = useState(false)
@@ -472,6 +510,7 @@ function Phone({
           {SAMPLES.map((s) => (
             <button key={s.key} type="button" role="listitem" className="sample" title={s.shows} onClick={() => onPick(s)}>
               {s.label}
+              {s.file && <span className="sample-synth">synthetic sample</span>}
             </button>
           ))}
         </div>
@@ -621,6 +660,7 @@ function OwnerSide({
 }) {
   const queue = useQueue()
   const live = useLive()
+  const [view, setView] = useState<'order' | 'json'>('order')
   const items = (queue.data?.items ?? []).filter((o) => !orderIds.includes(o.order_id))
   return (
     <>
@@ -651,7 +691,25 @@ function OwnerSide({
               </div>
             )}
           </div>
-          {pinned ? <PinnedOrder detail={pinned} /> : pinnedLoading ? <Loading label="Opening the order" /> : null}
+          {pinned && (
+            <Tabs
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'order', label: 'Order' },
+                { value: 'json', label: 'JSON' },
+              ]}
+            />
+          )}
+          {pinned ? (
+            view === 'json' ? (
+              <OrderJson orderId={pinned.order.order_id} audit={pinned.audit} />
+            ) : (
+              <PinnedOrder detail={pinned} />
+            )
+          ) : pinnedLoading ? (
+            <Loading label="Opening the order" />
+          ) : null}
         </section>
       )}
 
