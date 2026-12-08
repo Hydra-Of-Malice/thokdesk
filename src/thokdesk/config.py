@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # Answer a voice note with a voice note too: the reply text that passed the gate is spoken
     # by the TTS provider (Sarvam Bulbul) and sent after the text. Meta WhatsApp only.
     voice_replies: bool = False
+    # After an approval, send the GST invoice as a PDF document after the confirmation (Meta
+    # WhatsApp); on Twilio the confirmation links to the order page instead.
+    invoice_pdf_replies: bool = False
     # Enables POST /api/v1/demo/reset (Bearer this token): seed stock back, open orders closed.
     demo_reset_token: str = ""
 

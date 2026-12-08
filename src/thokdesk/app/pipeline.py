@@ -761,7 +761,52 @@ class Pipeline:
         if base and self.guests is not None and self.guests.is_guest(customer):
             links = order_links(base, order.order_id)
             message = message.model_copy(update={"text": f"{message.text}\n\n{links}"})
+        if self.settings.invoice_pdf_replies and order.channel == "whatsapp":
+            message = self._with_invoice(message, order, customer)
         return self.release(message, order=order, channel=order.channel)
+
+    def _with_invoice(self, message: OutboundMessage, order: Order, customer: Customer) -> Any:
+        """Attach the stored invoice as a PDF (Meta WhatsApp), or on Twilio add a line linking
+        to the order page. The PDF is built only from the stored invoice record; the message
+        still passes the gate as usual, and is not sent at all if the gate holds it."""
+        live = self.outbox is not None and self.outbox.whatsapp_enabled
+        base = self.settings.public_base_url.rstrip("/")
+        if self.settings.whatsapp_provider == "twilio":
+            if not base or GuestDesk.is_guest(customer):  # a guest already has the links
+                return message
+            line = f"Invoice: {base}/console/orders/{order.order_id}"
+            return message.model_copy(update={"text": f"{message.text}\n\n{line}"})
+        if not live:
+            return message
+        invoice = next(
+            (
+                i
+                for i in self.store.list_invoices(customer_id=customer.customer_id)
+                if i.order_id == order.order_id
+            ),
+            None,
+        )
+        if invoice is None:
+            return message
+        try:
+            pdf = mod("exports.invoice_pdf").invoice_pdf(
+                invoice, distributor=self.world.distributor_name, shop=customer
+            )
+            folder = Path(self.settings.media_dir) / "invoices"
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / f"{invoice.invoice_id}-{uuid.uuid4().hex[:8]}.pdf"
+            path.write_bytes(pdf)
+        except Exception as exc:
+            log.warning("invoice PDF skipped for %s: %s", order.order_id, exc)
+            self.audit(
+                "invoice_pdf_failed",
+                {"error": f"{type(exc).__name__}: {exc}"},
+                order_id=order.order_id,
+            )
+            return message
+        return message.model_copy(
+            update={"document_path": str(path), "document_name": f"{invoice.invoice_id}.pdf"}
+        )
 
     def dispatch(self, order_id: str, *, expected_version: int | None = None) -> Order:
         """Commit dispatch and report the stored state through the shop's outbound gate."""
