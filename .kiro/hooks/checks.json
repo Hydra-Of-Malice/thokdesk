@@ -1,0 +1,28 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "ruff-on-python-save",
+      "description": "Lint the Python sources when a Python file is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.py$",
+      "action": { "type": "command", "command": "uv run ruff check src tests scripts" },
+      "timeout": 60
+    },
+    {
+      "name": "oxlint-on-web-save",
+      "description": "Lint the frontend when a file under web/src is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "web/src/.*\\.(ts|tsx|css)$",
+      "action": { "type": "command", "command": "npm --prefix web run lint" },
+      "timeout": 60
+    },
+    {
+      "name": "app-tests-on-stop",
+      "description": "Run the offline app tests when the agent finishes a turn.",
+      "trigger": "Stop",
+      "action": { "type": "command", "command": "uv run pytest tests/app -q" },
+      "timeout": 600
+    }
+  ]
+}

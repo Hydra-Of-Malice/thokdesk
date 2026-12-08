@@ -184,6 +184,19 @@ npm --prefix web run build
 
 Create a Render Blueprint from [render.yaml](render.yaml) for the static frontend, Docker API service and PostgreSQL database. See [setup and deployment](docs/setup.md#4-deploy) for provider keys, WhatsApp transports and the smoke test. The live API describes its routes at `/api/docs`.
 
+## Working on ThokDesk with Kiro
+
+The repository is configured for [Kiro](https://kiro.dev) (the files are in [`.kiro/`](.kiro)):
+
+- **Steering** gives Kiro the product rules ([`product.md`](.kiro/steering/product.md)), the stack and the five checks ([`tech.md`](.kiro/steering/tech.md)) and the repository map ([`structure.md`](.kiro/steering/structure.md)) on every request. [`order-rules.md`](.kiro/steering/order-rules.md) is added only when a file in `pricing`, `rules`, `replies` or `orders` is open, and states the four rules that code must keep: models never decide numbers, unsure means ask, no promise without a record, and the owner taps last.
+- **Hooks** ([`checks.json`](.kiro/hooks/checks.json)) run `ruff` when a Python file is saved, `oxlint` when a file under `web/src` is saved, and the offline app tests when the agent stops. They are shell commands, so they cost no credits.
+- **MCP** ([`mcp.json`](.kiro/settings/mcp.json)) starts `thokdesk mcp`, a read-only MCP server over the owner API. Set `THOKDESK_API_URL` and `OWNER_DASHBOARD_TOKEN` and Kiro can answer six questions about a running desk: what waits for approval (`list_waiting_orders`), one order's full record (`get_order`), why the desk decided what it did, line by line with confidence (`explain_decision`), a shop's khata (`shop_khata`), what is low on stock (`low_stock`) and which replies the gate stopped and why (`blocked_replies`). No tool approves, rejects, edits or sends: the owner's tap stays the last step.
+
+```bash
+uv sync --extra mcp
+THOKDESK_API_URL=http://localhost:8000 uv run thokdesk mcp   # stdio; Kiro starts it from mcp.json
+```
+
 ## Repository map
 
 | Path | What it holds |
@@ -193,7 +206,8 @@ Create a Render Blueprint from [render.yaml](render.yaml) for the static fronten
 | `src/thokdesk/intake` and `channels` | Voice, image, PDF and text intake plus Meta, Twilio, web chat and signed buttons |
 | `src/thokdesk/matching`, `pricing` and `rules` | Catalogue confidence, price bands, signed offers, credit and stock decisions |
 | `src/thokdesk/orders` and `replies` | Order state, idempotency, audit chain, templates, commitment and reply checks |
-| `src/thokdesk/app` and `providers` | FastAPI routes, worker, pipeline, owner dashboard, live clients and offline fakes |
+| `src/thokdesk/app` and `providers` | FastAPI routes, worker, pipeline, owner dashboard, guest WhatsApp demo, live clients and offline fakes |
+| `src/thokdesk/mcp_server.py` and `.kiro/` | Read-only MCP server over the owner API, and the Kiro steering, hooks and MCP settings |
 | `src/thokdesk/graph`, `exports`, `replenishment` and `followups` | Sales insights, invoice exports, warehouse purchase drafts and overdue reminders |
 | `web/` | [Landing page, side-by-side demo and owner console](web/README.md) |
 | `data/seed` and `src/thokdesk/data` | Synthetic catalogue, shops, prices, stock and ledger |

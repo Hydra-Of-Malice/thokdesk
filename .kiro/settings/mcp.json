@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "thokdesk": {
+      "command": "uv",
+      "args": ["run", "--extra", "mcp", "thokdesk", "mcp"],
+      "env": {
+        "THOKDESK_API_URL": "${THOKDESK_API_URL}",
+        "OWNER_DASHBOARD_TOKEN": "${OWNER_DASHBOARD_TOKEN}"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "list_waiting_orders",
+        "get_order",
+        "explain_decision",
+        "shop_khata",
+        "low_stock",
+        "blocked_replies"
+      ]
+    }
+  }
+}
