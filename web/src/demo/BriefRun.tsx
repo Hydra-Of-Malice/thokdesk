@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, CircleAlert, Play } from 'lucide-react'
 import { api } from '../lib/api'
 import { STATUS_LABEL, reason } from '../lib/format'
@@ -131,6 +131,11 @@ export function BriefRun({ onFocus }: { onFocus: (shop: string) => void }) {
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({})
   const [busy, setBusy] = useState(false)
   const [jsonFor, setJsonFor] = useState<string | null>(null)
+
+  useEffect(() => {
+    // /demo#brief-run (from /brief and the README): the panel renders after the page loads.
+    if (window.location.hash === '#brief-run') document.getElementById('brief-run')?.scrollIntoView({ block: 'start' })
+  }, [])
 
   async function run(c: Case) {
     const s = scenarioByKey(c.key)

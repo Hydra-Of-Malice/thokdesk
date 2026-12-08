@@ -155,6 +155,9 @@ export default function Landing() {
             <Wordmark />
           </Link>
           <div className="ld-nav-cta">
+            <Link to="/brief" className="btn btn-sm btn-ghost ld-nav-demo">
+              Brief
+            </Link>
             <Link to="/demo" className="btn btn-sm btn-ghost ld-nav-demo">
               Live demo
             </Link>
@@ -325,6 +328,7 @@ export default function Landing() {
             </p>
           </div>
           <nav aria-label="Footer">
+            <Link to="/brief">Brief checklist</Link>
             <a href={REPO}>GitHub</a>
             <a href="/api/docs">API docs</a>
             <a href="/privacy">Privacy</a>

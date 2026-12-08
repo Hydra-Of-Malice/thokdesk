@@ -113,7 +113,7 @@ The [evaluation report](docs/evaluation.md#results-held-out-test-split) covers a
 
 ## Brief checklist
 
-Each line of the Track 1 brief, and where to check it. Demo links open the live site with synthetic shops.
+Each line of the Track 1 brief, and where to check it. Demo links open the live site with synthetic shops. The same map, with live links, is at [/brief](https://thokdesk.pallabdas.me/brief), and the demo's [five-case panel](https://thokdesk.pallabdas.me/demo#brief-run) sends all five cases and shows what came back.
 
 | The agent must | How ThokDesk does it | Check it |
 | --- | --- | --- |
@@ -127,11 +127,11 @@ Each line of the Track 1 brief, and where to check it. Demo links open the live 
 
 | The demo must show | Where | Check it |
 | --- | --- | --- |
-| Five cases across three input formats and two languages | 32 replayed conversations with text, voice, chit photos and PDFs in Hindi, Hinglish and English (voice and OCR readings are scripted offline) | [scenario replay](eval/runs/scenarios-fake.md), [live demo](https://thokdesk.pallabdas.me/demo) |
-| One messy reference matched correctly | "top ramen", "daawat rozana" and "surf 1 kilo" matched to packs with their confidence | [Hinglish demo](https://thokdesk.pallabdas.me/demo?scenario=hinglish) |
+| Five cases across three input formats and two languages | One click sends a Hindi text, a chit photo, a PDF order, an unclear pack and an overdue shop; 32 more conversations are replayed offline (voice and OCR readings scripted) | [five-case panel](https://thokdesk.pallabdas.me/demo#brief-run), [scenario replay](eval/runs/scenarios-fake.md) |
+| One messy reference matched correctly | A PDF order naming items by the shop's own codes and short descriptions ("FB-10101 \| PG GLUCO BISC 65G") matched to packs, with confidence | [PDF demo](https://thokdesk.pallabdas.me/demo?scenario=pdf), [Hinglish demo](https://thokdesk.pallabdas.me/demo?scenario=hinglish) |
 | One unclear case where the agent asks | "do peti mari lite" has several packs, so the desk asks which one | [unsure demo](https://thokdesk.pallabdas.me/demo?scenario=unsure), [`tests/app/test_clarify.py`](tests/app/test_clarify.py) |
 | One case held back because of a rule | An overdue shop's order is held on credit and lands on the owner's desk | [overdue demo](https://thokdesk.pallabdas.me/demo?scenario=overdue) |
-| The final output and messages | Read-back, owner approval, confirmation, GST invoice and the order JSON | [`tests/app/test_hosted_demo.py`](tests/app/test_hosted_demo.py), [demo walkthrough](docs/demo.md) |
+| The final output and messages | Read-back, owner approval, confirmation, GST invoice, and the stored order as JSON beside the messages sent for it | [five-case panel](https://thokdesk.pallabdas.me/demo#brief-run), [`tests/app/test_hosted_demo.py`](tests/app/test_hosted_demo.py), [demo walkthrough](docs/demo.md) |
 
 ## Closest products
 
