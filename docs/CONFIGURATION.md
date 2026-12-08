@@ -27,6 +27,7 @@ Copy [`.env.example`](../.env.example) to `.env` in the repository root. The def
 | `VOICE_REPLIES` | `false` | Answers a WhatsApp voice note with a voice note as well: the reply text that passed the gate is spoken by the TTS provider. Meta WhatsApp only. |
 | `DEMO_RESET_TOKEN` | Empty | Enables `POST /api/v1/demo/reset`, called with this value as a Bearer token. It restores seed stock and expires or cancels open orders; booked orders, invoices and the audit log stay. Empty means the route answers 404. |
 | `INVOICE_PDF_REPLIES` | `false` | After the owner approves, sends the stored GST invoice as a PDF after the confirmation on Meta WhatsApp. On Twilio the confirmation links to the order page instead. |
+| `UPI_VPA`, `UPI_PAYEE_NAME` | Empty | When both are set, the approval confirmation gains a `upi://pay` link for the stored invoice balance (and the invoice PDF a QR of it). Leave empty to add nothing. Payment reminders keep using `PAYMENT_REMINDER_UPI_ID`. |
 | `THOKDESK_LOG_FORMAT` | `text` | CLI log format. Use `json` for structured request logs. |
 | `PRIVACY_CONTACT_EMAIL` | Empty | Contact shown on the privacy and data deletion pages. |
 
