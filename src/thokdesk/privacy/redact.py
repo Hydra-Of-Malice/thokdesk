@@ -44,6 +44,9 @@ TEXT_KEYS: frozenset[str] = frozenset(
         "message",
         "body",
         "reply",
+        "explanation",
+        "notes",
+        "caption",
         # who and where
         "shop",
         "shop_name",

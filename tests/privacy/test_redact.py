@@ -211,6 +211,8 @@ def test_text_keys_cover_the_documented_fields() -> None:
         "contact_name",
         "shop_name",
         "area",
+        "explanation",  # the rules engine quotes the shop's words back
+        "notes",
     }
     assert expected <= TEXT_KEYS
     assert "name" not in TEXT_KEYS  # bare product names: the model tags brands as people
