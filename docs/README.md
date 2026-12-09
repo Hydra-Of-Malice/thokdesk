@@ -2,6 +2,7 @@
 
 | Guide | What it covers |
 | --- | --- |
+| [Judge guide](../JUDGING.md) | Each scoring area mapped to a command, a file and the expected result |
 | [Setup and deployment](setup.md) | Run offline, connect real providers, set up WhatsApp and deploy on Render |
 | [Configuration](CONFIGURATION.md) | Backend settings, defaults and frontend overrides |
 | [User guide](user-guide.md) | Walk through a shop order and find each owner console screen |
