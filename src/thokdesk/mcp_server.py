@@ -7,25 +7,38 @@ shop's khata, low stock, replies the gate stopped) by calling the same HTTP API 
 uses. It has no tool that approves, rejects, edits or sends anything: the owner's tap stays the
 last step (ADR 0003), and a model talking to this server cannot take it.
 
+Every tool result passes through :func:`thokdesk.privacy.redact.redact_json` before it is
+returned, so shopkeeper names, addresses, phone numbers, WhatsApp ids, UPI ids and emails never
+leave the desk for the agent. ``MCP_REDACT=false`` turns that off; ``SIE_API_KEY`` adds the SIE
+PII model for names and places (the number and id patterns always run).
+
 Needs the optional ``mcp`` extra (``uv sync --extra mcp``).
 """
 
 from __future__ import annotations
 
+import functools
 import os
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import quote
 
 import httpx
+
+from thokdesk.privacy.redact import redact_json
+from thokdesk.providers.base import EntityFinder
 
 INSTRUCTIONS = (
     "Read-only view of a ThokDesk order desk (a WhatsApp order desk for an Indian FMCG "
     "distributor). Use it to answer questions about orders waiting for approval, why an order "
     "was held or questioned, a shop's credit position, low stock and replies the outbound gate "
     "stopped. Money is in paise in raw fields and formatted in 'display' fields. Demo data is "
-    "synthetic. Nothing here can approve, reject, edit or send: only the owner does that, in "
-    "the console or on WhatsApp."
+    "synthetic. Personal data (names, addresses, phone numbers, WhatsApp ids, UPI ids, emails) "
+    "is masked before it leaves the desk. Nothing here can approve, reject, edit or send: only "
+    "the owner does that, in the console or on WhatsApp."
 )
+
+DEFAULT_PII_MODEL = "superlinked/pii-redact"
 
 READ_ONLY_TOOLS = (
     "list_waiting_orders",
@@ -41,13 +54,29 @@ def _path_id(value: str) -> str:
     return quote(value.strip(), safe="")
 
 
-def build_server(http: httpx.Client) -> Any:
-    """The MCP server; every tool is one GET through ``http`` (base URL and auth already set)."""
+def build_server(
+    http: httpx.Client, *, finder: EntityFinder | None = None, redact: bool = True
+) -> Any:
+    """The MCP server; every tool is one GET through ``http`` (base URL and auth already set).
+
+    With ``redact`` (the default) each tool result is masked by ``redact_json``: patterns always,
+    plus ``finder`` (the SIE PII model) for names and places in free-text fields.
+    """
     from mcp.server import MCPServer
     from mcp.types import ToolAnnotations
 
     server = MCPServer("thokdesk", instructions=INSTRUCTIONS)
     read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
+
+    def guarded(tool: Callable[..., Any]) -> Callable[..., Any]:
+        """Mask the tool's result before it leaves the desk; the signature is unchanged."""
+
+        @functools.wraps(tool)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            result = tool(*args, **kwargs)
+            return redact_json(result, finder) if redact else result
+
+        return wrapper
 
     def get(path: str, **params: Any) -> Any:
         response = http.get(path, params={k: v for k, v in params.items() if v is not None})
@@ -57,17 +86,20 @@ def build_server(http: httpx.Client) -> Any:
         return response.json()
 
     @server.tool(annotations=read_only)
+    @guarded
     def list_waiting_orders() -> dict[str, Any]:
         """Orders waiting for the owner: awaiting approval or on hold, newest first, each with
         its shop, total and reason codes."""
         return get("/api/v1/queue")
 
     @server.tool(annotations=read_only)
+    @guarded
     def get_order(order_id: str) -> dict[str, Any]:
         """The full stored order record (the JSON the desk keeps), e.g. order_id 'TD-7K3P'."""
         return get(f"/orders/{_path_id(order_id)}.json")
 
     @server.tool(annotations=read_only)
+    @guarded
     def explain_decision(order_id: str) -> dict[str, Any]:
         """Why the desk decided what it did on one order: status, reason codes, the rules
         engine's explanation, and per line what the shop wrote, the matched pack and its
@@ -101,17 +133,20 @@ def build_server(http: httpx.Client) -> Any:
         }
 
     @server.tool(annotations=read_only)
+    @guarded
     def shop_khata(customer_id: str) -> dict[str, Any]:
         """One shop's khata: credit limit, outstanding, overdue amount and open invoices, e.g.
         customer_id 'C007'."""
         return get(f"/api/v1/customers/{_path_id(customer_id)}")
 
     @server.tool(annotations=read_only)
+    @guarded
     def low_stock() -> dict[str, Any]:
         """Items with less than one case free to sell."""
         return get("/api/v1/stock", low_only="true")
 
     @server.tool(annotations=read_only)
+    @guarded
     def blocked_replies(limit: int = 20) -> dict[str, Any]:
         """Replies the outbound gate stopped (commitment checker, guard model or kill switch),
         with the reason for each, newest first."""
@@ -128,11 +163,35 @@ def http_from_env() -> httpx.Client:
     return httpx.Client(base_url=base, headers=headers, timeout=30.0)
 
 
+def finder_from_env() -> EntityFinder | None:
+    """The SIE PII model when ``SIE_API_KEY`` is set (model from ``SIE_MODEL_PII``), else None."""
+    api_key = os.environ.get("SIE_API_KEY", "").strip()
+    if not api_key:
+        return None
+    from thokdesk.providers.sie import SieClient, SieEntityFinder
+
+    model = os.environ.get("SIE_MODEL_PII", "").strip() or DEFAULT_PII_MODEL
+    return SieEntityFinder(SieClient(api_key=api_key), model)
+
+
+def redact_enabled() -> bool:
+    """False when ``MCP_REDACT`` is ``false``, ``0``, ``no`` or ``off`` (any case)."""
+    return os.environ.get("MCP_REDACT", "").strip().lower() not in {"false", "0", "no", "off"}
+
+
 def main() -> int:
     """Serve over stdio until the client disconnects."""
     with http_from_env() as http:
-        build_server(http).run()
+        build_server(http, finder=finder_from_env(), redact=redact_enabled()).run()
     return 0
 
 
-__all__ = ["INSTRUCTIONS", "READ_ONLY_TOOLS", "build_server", "http_from_env", "main"]
+__all__ = [
+    "INSTRUCTIONS",
+    "READ_ONLY_TOOLS",
+    "build_server",
+    "finder_from_env",
+    "http_from_env",
+    "main",
+    "redact_enabled",
+]

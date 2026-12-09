@@ -115,6 +115,10 @@ No single control is relied on. An order is confirmed only when all of these pas
 | Unsafe or off-topic reply | Qwen3Guard-Gen-4B on every message to a shop (internal owner notes skip it); fails closed | `replies`, `providers` |
 | Anything else going wrong | Shop read-back, then owner approval. Kill switch ("BOT BAND") stops all customer messages. | `app`, `orders` |
 
+## Privacy at the agent boundary
+
+Before any tool result leaves the read-only MCP server (`thokdesk/mcp_server.py`) for an outside agent such as Kiro, `thokdesk/privacy/redact.py` masks personal data. Fixed patterns always run and replace Indian mobile numbers and 12-digit WhatsApp ids with `[PHONE]`, UPI ids with `[UPI]` and emails with `[EMAIL]`, so numbers are masked even when no model is reachable. Superlinked's `superlinked/pii-redact` model on SIE then finds names and places (`[PERSON]`, `[ADDRESS]`) in free-text fields such as messages, what the shop wrote and shop names; it is used only when `SIE_API_KEY` is set and sees text that the patterns have already masked. Order, SKU and customer ids, amounts and dates are left unchanged so the agent can still reason about the desk. If the model call fails, the failure is logged and the pattern masking still applies. The owner console and the owner API are not affected and still show the original text; `MCP_REDACT=false` turns masking off for the MCP server only.
+
 ## Order lifecycle
 
 ```mermaid
