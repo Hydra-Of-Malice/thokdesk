@@ -147,6 +147,7 @@ def business_stats(
         "models": model_stats(
             runtime.store.audit_latest(MODEL_CALLS_EVENT, limit=STATS_SCAN_LIMIT),
             since=datetime.combine(start_day, datetime.min.time(), tzinfo=UTC),
+            prices=runtime.settings.model_prices or None,
         ),
         "negotiation": {
             "asks": len(negotiations),

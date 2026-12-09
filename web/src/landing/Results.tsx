@@ -116,16 +116,28 @@ function LiveTiming() {
         <strong className="num">{rb.p95}s</strong> 95th percentile
       </p>
       <p>
-        Live desk, last {LIVE_DAYS} days: server time from a shop’s message to its read-back, over <span className="num">{rb.n}</span>{' '}
-        {rb.n === 1 ? 'message' : 'messages'}, with every model call timed.
+        Live desk, last {LIVE_DAYS} days: server time from a shop’s message to its read-back, over{' '}
+        <span className="num">{rb.n}</span> {rb.n === 1 ? 'message' : 'messages'}, with every model call timed.
         {sie.n > 0 && (
           <>
             {' '}
-            A median order used <span className="num">{sie.median}</span> SIE model calls (<span className="num">{sie.n}</span>{' '}
-            {sie.n === 1 ? 'order' : 'orders'}).
+            A median order used <span className="num">{sie.median}</span> SIE model calls (
+            <span className="num">{sie.n}</span> {sie.n === 1 ? 'order' : 'orders'}).
           </>
         )}{' '}
-        WhatsApp delivery time is not included, and no cost per order is shown: no billed price is recorded.
+        {models.cost_per_order === null ? (
+          <span className="rs-cost-unset">No cost per order is shown: SIE returns no billed units, and no per-call price is configured.</span>
+        ) : (
+          <span className="rs-cost-set">
+            Cost per order:{' '}
+            <strong className="num">
+              <span title={models.cost_per_order.basis}>${models.cost_per_order.estimate_usd.toFixed(4)}</span>
+            </strong>{' '}
+            estimate ({<span className="num">{models.cost_per_order.orders}</span>}{' '}
+            {models.cost_per_order.orders === 1 ? 'order' : 'orders'}).{' '}
+            <small>{models.cost_per_order.basis}</small>
+          </span>
+        )}
       </p>
     </div>
   )

@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -124,6 +125,11 @@ class Settings(BaseSettings):
     payment_reminder_cooldown_days: int = 3  # at most one follow-up per shop in this many days
     payment_reminder_upi_id: str = ""  # adds a "pay by UPI" line to reminders when set
     payment_reminders_auto: bool = False  # True: the background sweep follows up once a day
+
+    # Per-call price estimate: JSON object mapping model key (as it appears in stats by_model)
+    # to a price in US dollars per call. Example: {"sie:whisper-large-v3-turbo": 0.001}
+    # Leave empty to omit cost_per_order from /api/v1/stats.
+    model_prices: dict[str, float] = Field(default_factory=dict)
 
     # Matching thresholds (overridden by the fitted calibrator's chosen threshold)
     match_accept_threshold: float = 0.80

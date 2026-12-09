@@ -135,7 +135,10 @@ def _percentile(values: list[float], q: float) -> float:
 
 
 def model_stats(
-    entries: Iterable[dict[str, Any]], *, since: datetime | None = None
+    entries: Iterable[dict[str, Any]],
+    *,
+    since: datetime | None = None,
+    prices: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Figures from ``model_calls`` audit entries (optionally only those at or after ``since``).
 
@@ -144,9 +147,13 @@ def model_stats(
     * ``sie_calls_per_order``: SIE model calls summed over every message of an order, median
       over ``n`` orders.
     * ``by_model``: calls and median milliseconds per model.
+    * ``cost_per_order``: median per-order cost estimate when ``prices`` is provided, else
+      ``None``.  Prices are US dollars per call; only models with a configured price
+      contribute to the estimate.
     """
     readback: list[float] = []
-    sie_per_order: defaultdict[str, int] = defaultdict(int)
+    # calls_per_order[order_id][model] = call count
+    calls_per_order: defaultdict[str, defaultdict[str, int]] = defaultdict(lambda: defaultdict(int))
     per_model: defaultdict[str, list[float]] = defaultdict(list)
     failed = 0
     for entry in entries:
@@ -166,8 +173,35 @@ def model_stats(
             model = str(call.get("model", "?"))
             per_model[model].append(float(call.get("ms", 0.0)))
             failed += 0 if call.get("ok", True) else 1
-            if order_id and model.startswith("sie:"):
-                sie_per_order[order_id] += 1
+            if order_id:
+                calls_per_order[order_id][model] += 1
+
+    # Preserve the existing sie_calls_per_order output by summing SIE-prefixed models.
+    sie_per_order: dict[str, int] = {
+        oid: sum(c for m, c in models.items() if m.startswith("sie:"))
+        for oid, models in calls_per_order.items()
+        if any(m.startswith("sie:") for m in models)
+    }
+
+    # Cost estimate: only when at least one price is configured.
+    cost_per_order: dict[str, Any] | None = None
+    if prices:
+        priced_models = sorted(m for m in per_model if m in prices)
+        unpriced_models = sorted(m for m in per_model if m not in prices)
+        order_costs: list[float] = []
+        for _oid, model_counts in calls_per_order.items():
+            order_sum = sum(prices[m] * cnt for m, cnt in model_counts.items() if m in prices)
+            if order_sum > 0:
+                order_costs.append(order_sum)
+        if order_costs:
+            cost_per_order = {
+                "estimate_usd": round(median(order_costs), 4),
+                "basis": "per-call prices from MODEL_PRICES",
+                "priced_models": priced_models,
+                "unpriced_models": unpriced_models,
+                "orders": len(order_costs),
+            }
+
     return {
         "readback_seconds": {
             "n": len(readback),
@@ -183,7 +217,7 @@ def model_stats(
             for model, ms in sorted(per_model.items())
         },
         "failed_calls": failed,
-        "cost_per_order": None,
+        "cost_per_order": cost_per_order,
     }
 
 
