@@ -52,6 +52,8 @@ PROBES: dict[str, Callable[[Any], Any]] = {
     "guard": lambda p: p.check("Aapka order mil gaya. Kal tak delivery ho jayegi."),
     "transliterator": lambda p: p.to_devanagari("aapka order mil gaya"),
     "tts": lambda p: p.synthesize("आपका ऑर्डर मिल गया।", language=Language.HINDI),
+    "intent_classifier": lambda p: p.classify("2 peti maggi bhej do", ["order", "greeting"]),
+    "pii_finder": lambda p: p.find("Ramesh, Lajpat Nagar", ["person", "address"]),
 }
 """One tiny real call per ``ProviderSet`` slot (used by ``warm_up`` and the smoke script)."""
 
@@ -86,6 +88,14 @@ def _build_live(settings: Settings) -> ProviderSet:
         "reranker": sie.SieReranker(client, settings.sie_model_reranker),
         "narrator_llm": sie.SieTextLLM(client, settings.sie_model_extractor),
         "guard": sie.SieGuard(client, settings.sie_model_guard),
+        "intent_classifier": (
+            sie.SieTextClassifier(client, settings.sie_model_intent)
+            if settings.sie_model_intent
+            else None
+        ),
+        "pii_finder": (
+            sie.SieEntityFinder(client, settings.sie_model_pii) if settings.sie_model_pii else None
+        ),
     }
     if settings.sarvam_api_key:
         slots.update(_sarvam_slots(settings), stt_crosscheck=whisper)

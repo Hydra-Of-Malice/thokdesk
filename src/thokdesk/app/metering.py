@@ -5,8 +5,9 @@ each call to a provider method is timed and added to that message's call log; th
 writes one ``model_calls`` audit entry per message. ``model_stats`` turns those entries into the
 figures the owner API reports: seconds from message to read-back and SIE calls per order.
 
-No cost figure is computed: SIE's responses carry no billed units and no unit price is recorded
-here, so a cost per order would be invented.
+Each call also records the SIE credits charged for it, as SIE reports them in every response
+(``providers.credits``), so ``model_stats`` can give measured credits per order. A cost in
+dollars is reported only from operator-set ``MODEL_PRICES``.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from statistics import median
 from typing import Any
 
 from thokdesk.providers.base import ProviderSet
+from thokdesk.providers.credits import tally
 
 EVENT = "model_calls"
 SLOTS = (
@@ -35,6 +37,8 @@ SLOTS = (
     "guard",
     "transliterator",
     "tts",
+    "intent_classifier",
+    "pii_finder",
 )
 
 
@@ -47,15 +51,19 @@ class Call:
     op: str
     ms: float
     ok: bool
+    credits: float = 0.0
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        entry: dict[str, Any] = {
             "slot": self.slot,
             "model": self.model,
             "op": self.op,
             "ms": round(self.ms, 1),
             "ok": self.ok,
         }
+        if self.credits:
+            entry["credits"] = round(self.credits, 6)
+        return entry
 
 
 class CallLog:
@@ -98,14 +106,23 @@ class Metered:
                 return value(*args, **kwargs)
             started = self._timer()
             ok = False
+            charged: list[float] = []
             try:
-                result = value(*args, **kwargs)
+                with tally() as charged:
+                    result = value(*args, **kwargs)
                 ok = True
                 return result
             finally:
                 model = str(getattr(self._inner, "name", type(self._inner).__name__))
                 log.calls.append(
-                    Call(self._slot, model, name, (self._timer() - started) * 1000, ok)
+                    Call(
+                        self._slot,
+                        model,
+                        name,
+                        (self._timer() - started) * 1000,
+                        ok,
+                        sum(charged),
+                    )
                 )
 
         return timed
@@ -147,6 +164,8 @@ def model_stats(
     * ``sie_calls_per_order``: SIE model calls summed over every message of an order, median
       over ``n`` orders.
     * ``by_model``: calls and median milliseconds per model.
+    * ``sie_credits_per_order``: SIE credits charged over every message of an order, as SIE
+      reported them, median and 90th percentile over ``n`` orders; ``total`` over all messages.
     * ``cost_per_order``: median per-order cost estimate when ``prices`` is provided, else
       ``None``.  Prices are US dollars per call; only models with a configured price
       contribute to the estimate.
@@ -155,6 +174,9 @@ def model_stats(
     # calls_per_order[order_id][model] = call count
     calls_per_order: defaultdict[str, defaultdict[str, int]] = defaultdict(lambda: defaultdict(int))
     per_model: defaultdict[str, list[float]] = defaultdict(list)
+    credits_by_model: defaultdict[str, float] = defaultdict(float)
+    credits_per_order: defaultdict[str, float] = defaultdict(float)
+    credits_total = 0.0
     failed = 0
     for entry in entries:
         at = entry.get("created_at")
@@ -173,8 +195,12 @@ def model_stats(
             model = str(call.get("model", "?"))
             per_model[model].append(float(call.get("ms", 0.0)))
             failed += 0 if call.get("ok", True) else 1
+            charged = float(call.get("credits") or 0.0)
+            credits_by_model[model] += charged
+            credits_total += charged
             if order_id:
                 calls_per_order[order_id][model] += 1
+                credits_per_order[order_id] += charged
 
     # Preserve the existing sie_calls_per_order output by summing SIE-prefixed models.
     sie_per_order: dict[str, int] = {
@@ -212,8 +238,18 @@ def model_stats(
             "n": len(sie_per_order),
             "median": median(sie_per_order.values()) if sie_per_order else None,
         },
+        "sie_credits_per_order": {
+            "n": len(order_credits := [c for c in credits_per_order.values() if c > 0]),
+            "median": round(median(order_credits), 2) if order_credits else None,
+            "p90": round(_percentile(order_credits, 0.9), 2) if order_credits else None,
+            "total": round(credits_total, 2),
+        },
         "by_model": {
-            model: {"calls": len(ms), "median_ms": round(median(ms), 1)}
+            model: {
+                "calls": len(ms),
+                "median_ms": round(median(ms), 1),
+                "credits": round(credits_by_model[model], 2),
+            }
             for model, ms in sorted(per_model.items())
         },
         "failed_calls": failed,

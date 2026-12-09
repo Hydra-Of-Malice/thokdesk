@@ -6,9 +6,10 @@ inclusion: always
 
 - Backend: Python 3.12, FastAPI, SQLAlchemy (SQLite locally, PostgreSQL on Render), pydantic-settings, pytest, ruff. Package and runner: `uv`. Source in `src/thokdesk`.
 - Frontend: React 19, TypeScript, Vite, React Router, TanStack Query, GSAP and Lenis, oxlint. Source in `web/`. Hand-written CSS with tokens in `web/src/styles/base.css`; no component framework.
-- Models: SIE Serverless (Whisper large v3 turbo, LightOnOCR-2-1B, docling, Qwen3.8-27B extraction, bge-m3, Qwen3-Reranker-4B, Qwen3Guard-Gen-4B) and Sarvam AI (Saaras, sarvam-105b, Bulbul), behind the protocols in `src/thokdesk/providers/base.py`.
+- Models: SIE Serverless (Whisper large v3 turbo, LightOnOCR-2-1B, docling, Qwen3.8-27B extraction, GLiClass intent router, bge-m3, Qwen3-Reranker-4B, Qwen3Guard-Gen-4B, superlinked/pii-redact) and Sarvam AI (Saaras, sarvam-105b, Bulbul), behind the protocols in `src/thokdesk/providers/base.py`.
 - Channels: Meta WhatsApp Cloud API or the Twilio sandbox, plus a web chat for the demo.
 - Money is integer paise everywhere.
+- Every SIE response reports the credits it charged; `providers/credits.py` tallies them per metered call, and `/api/v1/stats` reports SIE credits per order. Do not invent a cost figure.
 
 ## Commands
 

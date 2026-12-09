@@ -89,6 +89,15 @@
 .brief-misses dt { font-family: var(--font-mono); font-size: var(--t-xl); font-weight: 500; color: var(--khata); }
 .brief-misses dd { margin: 8px 0 0; font-size: var(--t-sm); color: var(--ink-2); line-height: 1.5; }
 .brief-foot { margin-top: 16px; }
+.brief-router dt { color: var(--ink); }
+.brief-live { margin-top: 20px; max-width: 72ch; }
+.brief-live p { margin: 0; color: var(--ink-2); line-height: 1.55; }
+.brief-credits { margin-top: 16px; width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.brief-credits caption { text-align: left; padding-bottom: 8px; color: var(--ink-3); font-size: var(--t-xs); }
+.brief-credits th,
+.brief-credits td { padding: 8px 12px 8px 0; text-align: left; border-top: 1px solid var(--rule); font-weight: 400; }
+.brief-credits thead th { color: var(--ink-3); border-top: 0; }
+.brief-credits td { font-family: var(--font-mono); }
 
 @media (max-width: 900px) {
   .brief-diffs,

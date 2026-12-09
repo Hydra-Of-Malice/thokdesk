@@ -72,8 +72,26 @@ def test_model_stats_from_entries() -> None:
     )
     assert stats["readback_seconds"] == {"n": 2, "median": 3.0, "p95": 4.0}
     assert stats["sie_calls_per_order"] == {"n": 3, "median": 1}
-    assert stats["by_model"]["sie:guard"] == {"calls": 4, "median_ms": 100.0}
+    assert stats["by_model"]["sie:guard"] == {"calls": 4, "median_ms": 100.0, "credits": 0.0}
+    assert stats["sie_credits_per_order"] == {"n": 0, "median": None, "p90": None, "total": 0.0}
     assert stats["cost_per_order"] is None
+
+
+def test_model_stats_sums_sie_credits_per_order() -> None:
+    def entry(order: str, credits: list[float]) -> dict[str, Any]:
+        calls = [
+            {"slot": "x", "model": "sie:m", "op": "y", "ms": 10.0, "ok": True, "credits": c}
+            for c in credits
+        ]
+        return {
+            "created_at": datetime(2026, 12, 9, tzinfo=UTC),
+            "order_id": order,
+            "payload": {"handle_ms": 100, "first_reply": "readback", "calls": calls},
+        }
+
+    stats = model_stats([entry("A", [2.0, 1.0]), entry("A", [1.0]), entry("B", [6.0])])
+    assert stats["sie_credits_per_order"] == {"n": 2, "median": 5.0, "p90": 6.0, "total": 10.0}
+    assert stats["by_model"]["sie:m"]["credits"] == 10.0
 
 
 def test_stats_endpoint_reports_models(client: WebClient, runtime: Runtime) -> None:

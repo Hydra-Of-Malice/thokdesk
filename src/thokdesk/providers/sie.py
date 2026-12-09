@@ -39,12 +39,14 @@ from thokdesk.providers.sie_client import SieClient, SieRequestRejected
 __all__ = [
     "SieClient",
     "SieEmbedder",
+    "SieEntityFinder",
     "SieGuard",
     "SieImageReader",
     "SiePdfReader",
     "SieReranker",
     "SieSpeechToText",
     "SieStructuredLLM",
+    "SieTextClassifier",
     "SieTextLLM",
     "parse_guard_output",
 ]
@@ -455,3 +457,51 @@ class SiePdfReader:
         return DocumentText(
             markdown=markdown, provider="sie", model=self.model, latency_ms=_ms(started)
         )
+
+
+class SieTextClassifier:
+    """``TextClassifier`` over ``SIEClient.extract`` with ``labels`` (GLiClass zero-shot).
+
+    One call scores every label; labels the model leaves out score 0.
+    """
+
+    def __init__(self, client: SieClient, model: str) -> None:
+        self._client = client
+        self.model = model
+        self.name = f"sie:{model}"
+
+    def classify(self, text: str, labels: list[str]) -> dict[str, float]:
+        if not text.strip() or not labels:
+            return {}
+        results = self._client.extract(self.model, [{"id": "c", "text": text}], labels=labels)
+        if not results:
+            raise ProviderError(f"SIE {self.model} returned no classification")
+        scores = dict.fromkeys(labels, 0.0)
+        for entry in results[0].get("classifications") or []:
+            label = str(entry.get("label", ""))
+            if label in scores:
+                scores[label] = max(scores[label], float(entry.get("score", 0.0)))
+        return scores
+
+
+class SieEntityFinder:
+    """``EntityFinder`` over ``SIEClient.extract`` with ``labels`` (GLiNER-style span models)."""
+
+    def __init__(self, client: SieClient, model: str) -> None:
+        self._client = client
+        self.model = model
+        self.name = f"sie:{model}"
+
+    def find(self, text: str, labels: list[str]) -> list[tuple[int, int, str, float]]:
+        if not text.strip():
+            return []
+        results = self._client.extract(self.model, [{"id": "e", "text": text}], labels=labels)
+        if not results:
+            raise ProviderError(f"SIE {self.model} returned no entities")
+        spans: list[tuple[int, int, str, float]] = []
+        for entry in results[0].get("entities") or []:
+            start, end = entry.get("start"), entry.get("end")
+            if isinstance(start, int) and isinstance(end, int) and 0 <= start < end <= len(text):
+                label, score = str(entry.get("label", "")), float(entry.get("score", 0.0))
+                spans.append((start, end, label, score))
+        return spans

@@ -672,7 +672,16 @@ class Pipeline:
         extract = getattr(mod("extraction"), "extract", None)
         if extract is not None:
             try:
-                return extract(text, llm=self.providers.extractor_llm, language=language)
+                settings = self.settings
+                return extract(
+                    text,
+                    llm=self.providers.extractor_llm,
+                    language=language,
+                    classifier=self.providers.intent_classifier,
+                    route_threshold=(
+                        settings.intent_router_threshold if settings.intent_router else None
+                    ),
+                )
             except NotImplementedError:
                 pass
         log.info("extraction.extract unavailable; using parsing.rule_extract")

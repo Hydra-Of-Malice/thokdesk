@@ -69,19 +69,23 @@ Model output helps with transcription, reading documents and finding products. T
 
 ### Where SIE does the work
 
-Superlinked's SIE Serverless runs seven of the models. Each one reads, finds or checks. None of them sets a quantity, a price or a credit decision ([ADR 0001](docs/adr/0001-models-never-decide-numbers.md)). The model ids are the defaults in [`src/thokdesk/config.py`](src/thokdesk/config.py), called through [`src/thokdesk/providers/sie.py`](src/thokdesk/providers/sie.py).
+Superlinked's SIE Serverless runs nine of the models. Each one reads, finds or checks. None of them sets a quantity, a price or a credit decision ([ADR 0001](docs/adr/0001-models-never-decide-numbers.md)). The model ids are the defaults in [`src/thokdesk/config.py`](src/thokdesk/config.py), called through [`src/thokdesk/providers/sie.py`](src/thokdesk/providers/sie.py).
 
 | Step | SIE model | What it may and may not do |
 | --- | --- | --- |
 | Voice-note cross-check | `openai/whisper-large-v3-turbo` | Gives a second transcript. If it disagrees with Sarvam Saaras on a number or product, the shop is asked. It never picks the winner. |
 | Chit or bill photo to text | `lightonai/LightOnOCR-2-1B` | Turns the photo into text. Unreadable output becomes a request for a clearer photo. |
 | PDF purchase order to text | `docling` | Turns the PDF into text. The parser reads every quantity from that text. |
+| Short-reply router | `knowledgator/gliclass-instruct-large-v1.0` | Reads the intent of short replies. When it and the rules agree that a message is a confirmation, greeting or payment with no order lines, the 27B call below is skipped. It never decides an order: in a live run, 0 of 261 orders and price asks skipped the 27B model ([router run](eval/runs/intent-router.md)). |
 | Intent and order-line spans | `Qwen/Qwen3.8-27B-FP8` | Proposes text spans through a JSON schema with no number fields. Spans must appear in the message. |
 | Catalogue retrieval | `BAAI/bge-m3` | Finds candidate packs in Devanagari and Roman script. |
 | Candidate scoring | `Qwen/Qwen3-Reranker-4B` | Scores candidates. A calibrator fitted on dev data turns the score into a confidence. Below the threshold, the desk asks. |
 | Outbound safety | `Qwen/Qwen3Guard-Gen-4B` | Checks every message to a shop after the deterministic commitment checker. If it fails or cannot be reached, the reply is not sent. |
+| Privacy at the agent boundary | `superlinked/pii-redact` | Masks names and places in every result the MCP server gives an outside AI agent such as Kiro. Phone numbers, WhatsApp ids, UPI ids and emails are always masked by pattern as well, so they stay hidden when the model is down. |
 
 Sarvam AI provides the primary Hindi transcript (Saaras v4), optional reply polish (sarvam-105b) and voice synthesis (Bulbul). The [evaluation](docs/evaluation.md) compares the desk with and without SIE retrieval and reranking.
+
+Every SIE response states the credits it charged. The desk adds them up per order, and `/api/v1/stats` reports the median SIE credits per order and the credits per model; the live figures are on [/brief](https://thokdesk.pallabdas.me/brief). On a local live run, one two-line order cost 43 credits over 6 calls, 29 of them for the 27B extraction model. The short-reply router answers a confirmation for 1 credit instead of 9.
 
 ## Screenshots
 
@@ -118,7 +122,7 @@ Each line of the Track 1 brief, and where to check it. Demo links open the live 
 
 | The agent must | How ThokDesk does it | Check it |
 | --- | --- | --- |
-| Use SIE | Seven SIE models read voice, photos and PDFs, propose spans, retrieve, rerank and guard | [Where SIE does the work](#where-sie-does-the-work), [`providers/sie.py`](src/thokdesk/providers/sie.py) |
+| Use SIE | Nine SIE models read voice, photos and PDFs, route short replies, propose spans, retrieve, rerank, guard and mask personal data | [Where SIE does the work](#where-sie-does-the-work), [`providers/sie.py`](src/thokdesk/providers/sie.py) |
 | Read at least three input formats and two languages | Text, voice notes, chit photos and PDF orders, in Hindi, Hinglish and English | [`intake/convert.py`](src/thokdesk/intake/convert.py), [scenario replay](eval/runs/scenarios-fake.md), [Hindi demo](https://thokdesk.pallabdas.me/demo?scenario=hindi) |
 | Pull out structured records | Typed order lines with SKU ids, quantities in units, prices in integer paise and timestamps | [`domain/orders.py`](src/thokdesk/domain/orders.py), [`parsing/`](src/thokdesk/parsing) |
 | Match messy names, show confidence, say so when there is no match | Calibrated confidence on every line; below the threshold the desk asks the shop instead of picking | [`matching/matcher.py`](src/thokdesk/matching/matcher.py), [ADR 0007](docs/adr/0007-abstain-instead-of-guess.md), [unsure demo](https://thokdesk.pallabdas.me/demo?scenario=unsure) |
@@ -200,20 +204,21 @@ The repository is configured for [Kiro](https://kiro.dev) (the files are in [`.k
 
 - **Steering** gives Kiro the product rules ([`product.md`](.kiro/steering/product.md)), the stack and the five checks ([`tech.md`](.kiro/steering/tech.md)) and the repository map ([`structure.md`](.kiro/steering/structure.md)) on every request. [`order-rules.md`](.kiro/steering/order-rules.md) is added only when a file in `pricing`, `rules`, `replies` or `orders` is open, and states the four rules that code must keep: models never decide numbers, unsure means ask, no promise without a record, and the owner taps last.
 - **Hooks** ([`checks.json`](.kiro/hooks/checks.json)) run `ruff` when a Python file is saved, `oxlint` when a file under `web/src` is saved, and the offline app tests when the agent stops. They are shell commands, so they cost no credits.
-- **MCP** ([`mcp.json`](.kiro/settings/mcp.json)) starts `thokdesk mcp`, a read-only MCP server over the owner API. Set `THOKDESK_API_URL` and `OWNER_DASHBOARD_TOKEN` and Kiro can answer six questions about a running desk: what waits for approval (`list_waiting_orders`), one order's full record (`get_order`), why the desk decided what it did, line by line with confidence (`explain_decision`), a shop's khata (`shop_khata`), what is low on stock (`low_stock`) and which replies the gate stopped and why (`blocked_replies`). No tool approves, rejects, edits or sends: the owner's tap stays the last step.
+- **MCP** ([`mcp.json`](.kiro/settings/mcp.json)) starts `thokdesk mcp`, a read-only MCP server over the owner API. Set `THOKDESK_API_URL` and `OWNER_DASHBOARD_TOKEN` and Kiro can answer six questions about a running desk: what waits for approval (`list_waiting_orders`), one order's full record (`get_order`), why the desk decided what it did, line by line with confidence (`explain_decision`), a shop's khata (`shop_khata`), what is low on stock (`low_stock`) and which replies the gate stopped and why (`blocked_replies`). No tool approves, rejects, edits or sends: the owner's tap stays the last step. Personal data is masked before any result leaves the desk; with `SIE_API_KEY` set, the SIE PII model masks names and places too.
 
 ```bash
 uv sync --extra mcp
 THOKDESK_API_URL=http://localhost:8000 uv run thokdesk mcp   # stdio; Kiro starts it from mcp.json
 ```
 
-Three features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
+Four features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
 
 | Spec | What it added |
 |---|---|
 | [`demo-voice-sample`](.kiro/specs/demo-voice-sample) | The Hindi voice note sample on `/demo`, with an offline fallback in `scripts/make_demo_samples.py` |
 | [`scheduled-demo-reset`](.kiro/specs/scheduled-demo-reset) | `scripts/demo_reset.py` and the `thokdesk-demo-reset` Render cron job |
 | [`cost-per-order-estimate`](.kiro/specs/cost-per-order-estimate) | The `MODEL_PRICES` setting and the cost-per-order estimate in `/api/v1/stats` |
+| [`pii-redaction-for-agents`](.kiro/specs/pii-redaction-for-agents) | `src/thokdesk/privacy/`: personal data masked in every MCP tool result, with `superlinked/pii-redact` and patterns |
 
 ## Repository map
 
