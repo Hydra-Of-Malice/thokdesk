@@ -17,7 +17,7 @@ Live link: [thokdesk.pallabdas.me](https://thokdesk.pallabdas.me/)
 
 <p align="center">
   <img src="docs/images/hero.png" width="760"
-       alt="ThokDesk landing page with four WhatsApp order inputs and an example priced order draft">
+       alt="ThokDesk landing page inviting visitors to order on WhatsApp as a buyer and decide as the seller, with the demo number, a QR code and four steps">
 </p>
 
 ThokDesk is a WhatsApp order desk for Indian distributors. Kirana shops can send Hindi or Hinglish texts, Hindi voice notes, photos of handwritten order slips, or English PDF purchase orders. The desk turns them into priced drafts, checks credit and stock, and asks about unclear items. The shop confirms the draft and the distributor approves it before the desk books an order.
@@ -35,7 +35,8 @@ The repository contains the order service, a browser demo, an owner console, and
 | Repeat order and order status | Repeats a shop's last approved order at today's prices after fresh stock and credit checks, and answers "mera order kahan hai" from the stored order status. |
 | Shop confirmation and owner approval | Sends a read-back in the buyer's language, checks every outgoing commitment, and records changes in an audit log. |
 | Billing and collections | Creates GST invoices, supports Tally XML and CSV exports, and tracks payments, claims and overdue reminders. |
-| Owner console | Shows approval and fulfilment queues, available and reserved stock, sales insights, and draft purchase orders for restocking. |
+| Owner console | Shows approval and fulfilment queues, available and reserved stock, sales insights, and draft purchase orders for restocking, for all shops or one picked in the header. |
+| Buyer and seller demo | Anyone can order as a buyer from one of five demo shops on WhatsApp, then approve or reject as the seller on `/seller` or in the WhatsApp seller menu. |
 
 ## How it works
 
@@ -91,24 +92,44 @@ Every SIE response states the credits it charged. The desk adds them up per orde
 
 ## Screenshots
 
-These 1440 × 900 desktop captures show the demo and console with synthetic shop data.
+These 1440 × 900 desktop captures were taken from the live site in Chrome with reduced motion turned on. Every shop, order and price in them is synthetic demo data.
 
 <p align="center">
   <img src="docs/images/demo.png" width="860"
-       alt="Side-by-side live demo with a shop's WhatsApp-style chat and the owner's priced order drafts">
+       alt="Live demo with a shop's WhatsApp-style chat and sample orders on the left and the owner's desk of priced order drafts on the right">
   <br><em>Try a sample message as a shop and follow its draft on the owner's desk.</em>
 </p>
 
 <table>
   <tr>
     <td width="50%"><img src="docs/images/approvals.png"
-         alt="Approvals queue with original messages, line confidence scores, totals and approval controls"></td>
+         alt="Approvals queue under the All shops picker, with original messages, line confidence scores, totals, hold reasons and approval controls"></td>
     <td width="50%"><img src="docs/images/stock.png"
-         alt="Stock screen with product pack sizes, free stock, reserved stock and low-stock filters"></td>
+         alt="Stock screen with product pack sizes, MRP, free stock, reserved stock and low-stock filters"></td>
   </tr>
   <tr>
-    <td><em>The owner reviews each draft before approving it.</em></td>
+    <td><em>The owner reviews each draft before approving it. The shop picker in the header narrows the console to one storefront.</em></td>
     <td><em>Stock shows what is free to sell and what is already reserved.</em></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/buyer.png"
+         alt="Buyer page explaining how to pick a shop, send a list on WhatsApp and check the read-back, in five steps"></td>
+    <td width="50%"><img src="docs/images/seller.png"
+         alt="Seller page where the distributor approves or rejects the orders buyers confirmed on WhatsApp"></td>
+  </tr>
+  <tr>
+    <td><em>A buyer picks one of five demo shops and orders on WhatsApp.</em></td>
+    <td><em>The seller decides those orders here or on WhatsApp, and the buyer hears back.</em></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/judge.png"
+         alt="Judge quickstart with the WhatsApp demo number, a QR code and five steps with the reply to expect"></td>
+    <td width="50%"><img src="docs/images/kiro.png"
+         alt="Built with Kiro page with counts of specs, requirement lines, tasks, steering files, hooks and MCP tools, and how the team works with Kiro"></td>
+  </tr>
+  <tr>
+    <td><em>The judge quickstart: scan, say hi, and follow five steps.</em></td>
+    <td><em>The /kiro page reads the specs, steering, hooks and agent from <code>.kiro/</code>.</em></td>
   </tr>
 </table>
 
