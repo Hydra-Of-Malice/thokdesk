@@ -1,0 +1,85 @@
+/* /judge: the 90-second quickstart for judges. Builds on landing.css and market.css. */
+.jd-intro h1 {
+  max-width: 20ch;
+  font-size: clamp(2.25rem, 4.6vw, 3.6rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+.jd-intro > p { margin-top: 18px; max-width: 64ch; color: var(--ink-2); font-size: var(--t-md); line-height: 1.6; }
+.jd-contact {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 48px;
+  padding: 24px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--sheet);
+  box-shadow: var(--shadow-1);
+}
+.jd-number {
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.jd-sub { margin: 10px 0 18px; max-width: 52ch; font-size: var(--t-sm); color: var(--ink-3); line-height: 1.5; }
+.jd-qr { margin: 0; }
+.jd-qr svg { display: block; border: 1px solid var(--rule); border-radius: var(--r-md); }
+.jd-off { color: var(--ink-2); font-size: var(--t-md); }
+.jd-missing { color: var(--khata); font-size: var(--t-sm); }
+
+.jd-h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 500; letter-spacing: -0.035em; line-height: 1.1; }
+
+.jd-steps { margin: 28px 0 0; padding: 0; list-style: none; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); }
+.jd-steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; padding: 18px 20px; }
+.jd-steps li + li { border-top: 1px solid var(--rule); }
+.jd-no {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: var(--t-xs);
+}
+.jd-do { font-size: var(--t-md); line-height: 1.5; }
+.jd-do b, .jd-get b { font-weight: 500; }
+.jd-get { margin-top: 6px; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; }
+.jd-get > span { margin-right: 6px; color: var(--ink-3); font-size: var(--t-xs); }
+
+.jd-links { margin: 24px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.jd-links li { padding: 16px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--sheet); }
+.jd-links p { margin-top: 6px; font-size: var(--t-sm); color: var(--ink-3); line-height: 1.5; }
+
+.jd-look { margin: 24px 0 0; padding: 0; list-style: none; border: 1px solid var(--rule); border-radius: var(--r-lg); background: var(--sheet); }
+.jd-look li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; padding: 14px 20px; }
+.jd-look li + li { border-top: 1px solid var(--rule); }
+.jd-look p { font-size: var(--t-md); }
+.jd-look-link { font-size: var(--t-sm); }
+
+.jd-kiro {
+  padding: 28px;
+  border-radius: var(--r-xl);
+  background: var(--carbon-night);
+  color: #fff;
+  box-shadow: var(--shadow-3);
+}
+.jd-kiro .jd-sub { color: rgb(255 255 255 / 0.65); margin-bottom: 20px; }
+.jd-kiro dl { margin: 0; display: grid; }
+.jd-kiro dl > div { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 4px 24px; padding: 12px 0; border-top: 1px solid rgb(255 255 255 / 0.14); }
+.jd-kiro dt { font-size: var(--t-sm); color: var(--accent-bright); }
+.jd-kiro dd { margin: 0; font-size: var(--t-sm); color: rgb(255 255 255 / 0.8); line-height: 1.5; }
+
+@media (max-width: 760px) {
+  .jd-links { grid-template-columns: 1fr 1fr; }
+  .jd-kiro dl > div { grid-template-columns: 1fr; }
+  .jd-qr { display: none; }
+}
+@media (max-width: 460px) {
+  .jd-links { grid-template-columns: 1fr; }
+}

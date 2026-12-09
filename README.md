@@ -5,6 +5,8 @@
 **Action:** A typed, priced order draft from the distributor's own rate card, with a credit and stock decision and its reason, a read-back in the shop's language, and, after the owner's tap, a booked order with a GST invoice and a Tally export.<br>
 **Proof:** A frozen held-out test set: right action on 95.9% of 73 order messages, no counter-offer below the price floor across 29 price asks, 0 of 11 credit holds missed, with the misses published next to the wins in [the evaluation report](docs/evaluation.md).
 
+**Judges with 90 seconds:** start at [the judge quickstart](https://thokdesk.pallabdas.me/judge) for the WhatsApp number, a QR code and five steps.
+
 **Team ThokDesk**
 
 - Aditya Arnav
@@ -211,13 +213,35 @@ uv sync --extra mcp
 THOKDESK_API_URL=http://localhost:8000 uv run thokdesk mcp   # stdio; Kiro starts it from mcp.json
 ```
 
-Four features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
+### Owner agent
+
+[`.kiro/agents/thokdesk-owner.json`](.kiro/agents/thokdesk-owner.json) is a Kiro custom agent for the distributor. It has the six read-only MCP tools and file reading, and nothing else. Start it with the same environment as the MCP server:
+
+```bash
+THOKDESK_API_URL=http://localhost:8000 OWNER_DASHBOARD_TOKEN=... kiro-cli chat --agent thokdesk-owner
+```
+
+It answers questions about waiting orders, why the desk decided or asked what it did, a shop's khata, low stock and replies the gate blocked. It cites the order id of every order it mentions, says when a value is missing instead of estimating it, and declines to approve, edit or send: only the owner's tap does that. The answer format is in [`owner-agent.md`](.kiro/steering/owner-agent.md), a manual steering file.
+
+### Spec check hook
+
+[`spec-check.json`](.kiro/hooks/spec-check.json) runs `scripts/check_kiro_specs.py` when a file under `.kiro/specs/` is saved, and CI runs it too. It fails if a spec folder lacks `requirements.md`, `design.md` or `tasks.md`, if `requirements.md` has no "SHALL", or if `tasks.md` has an unticked `- [ ]` task.
+
+```bash
+uv run python scripts/check_kiro_specs.py
+```
+
+Eight features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
 
 | Spec | What it added |
 |---|---|
 | [`demo-voice-sample`](.kiro/specs/demo-voice-sample) | The Hindi voice note sample on `/demo`, with an offline fallback in `scripts/make_demo_samples.py` |
 | [`scheduled-demo-reset`](.kiro/specs/scheduled-demo-reset) | `scripts/demo_reset.py` and the `thokdesk-demo-reset` Render cron job |
 | [`cost-per-order-estimate`](.kiro/specs/cost-per-order-estimate) | The `MODEL_PRICES` setting and the cost-per-order estimate in `/api/v1/stats` |
+| [`kiro-owner-agent`](.kiro/specs/kiro-owner-agent) | The `thokdesk-owner` agent, its steering file and the spec check hook |
+| [`judge-quickstart`](.kiro/specs/judge-quickstart) | The `/judge` page: the WhatsApp number, a QR code and five steps with the reply to expect |
+| [`live-proof-strip`](.kiro/specs/live-proof-strip) | The "Live now" strip on the landing page, from `/health` and `/api/v1/stats`, and `last_order_at` |
+| [`public-status-page`](.kiro/specs/public-status-page) | The public `/status` page: service checks, model timings and orders per day |
 | [`pii-redaction-for-agents`](.kiro/specs/pii-redaction-for-agents) | `src/thokdesk/privacy/`: personal data masked in every MCP tool result, with `superlinked/pii-redact` and patterns |
 
 ## Repository map
