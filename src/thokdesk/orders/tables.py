@@ -229,3 +229,12 @@ twilio_reply_options = Table(
     Column("last_number", BigInteger, nullable=False),
     Column("options", JSON, nullable=False),
 )
+
+demo_menu_sessions = Table(
+    "demo_menu_sessions",
+    metadata,
+    Column("sender_id", String(32), primary_key=True),
+    Column("data", JSON, nullable=False),
+)
+"""Where each WhatsApp number is in the buyer / seller demo menu (``app.demo_menu``), so a
+restart or deploy does not drop it. Removed when the number leaves the demo."""
