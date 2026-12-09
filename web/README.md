@@ -37,6 +37,7 @@ An offline backend (`THOKDESK_PROVIDER_MODE=fake`, no WhatsApp) needs no passwor
 ## Build and deploy
 
 ```bash
+npm test        # unit tests (Vitest)
 npm run build
 ```
 

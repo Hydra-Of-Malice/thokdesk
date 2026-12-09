@@ -5,7 +5,7 @@
 **Action:** A typed, priced order draft from the distributor's own rate card, with a credit and stock decision and its reason, a read-back in the shop's language, and, after the owner's tap, a booked order with a GST invoice and a Tally export.<br>
 **Proof:** A frozen held-out test set: right action on 95.9% of 73 order messages, no counter-offer below the price floor across 29 price asks, 0 of 11 credit holds missed, with the misses published next to the wins in [the evaluation report](docs/evaluation.md).
 
-**Judges with 90 seconds:** start at [the judge quickstart](https://thokdesk.pallabdas.me/judge) for the WhatsApp number, a QR code and five steps.
+**Judges with 90 seconds:** start at [the judge quickstart](https://thokdesk.pallabdas.me/judge) for the WhatsApp number, a QR code and five steps. **With more time:** the [judge guide](JUDGING.md) maps each scoring area to a command, a file and the expected result, and `scripts/verify.sh` runs every CI check from a clean checkout.
 
 **Team ThokDesk**
 
@@ -180,15 +180,20 @@ npm run dev
 
 ### Checks
 
+Run them all with one command: `scripts/verify.sh` (`SKIP_DOCKER=1` skips the image check). Or one at a time:
+
 ```bash
 uv run ruff check src tests scripts
 uv run ruff format --check src tests scripts
 uv run pytest
+uv run python scripts/run_scenarios.py && git diff --exit-code eval/runs/scenarios-fake.md
 npm --prefix web run lint
+npm --prefix web test
 npm --prefix web run build
+docker build -t thokdesk . && docker run --rm --env-file .env.example -p 8000:8000 thokdesk
 ```
 
-[GitHub Actions](.github/workflows/ci.yml) runs these checks and runs the store and app tests against PostgreSQL 16.
+[GitHub Actions](.github/workflows/ci.yml) runs these checks, runs the store and app tests against PostgreSQL 16, regenerates the published scenario replay and fails if it differs from the committed report, and builds the Docker image and checks its `/health`.
 
 ### Deploy
 
@@ -264,9 +269,11 @@ Ten features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (
 | `data/seed` and `src/thokdesk/data` | Synthetic catalogue, shops, prices, stock and ledger |
 | `eval/` and `src/thokdesk/eval` | Labelled datasets, saved runs and scoring |
 | `docs/` | [Setup, architecture, operations and evaluation guides](docs/README.md) |
+| `JUDGING.md` and `scripts/verify.sh` | Judging areas mapped to evidence, and every CI check in one command |
 
 ## Documentation
 
+- [Judge guide](JUDGING.md) maps each scoring area to a command, a file and the expected result.
 - [Architecture](docs/architecture.md) covers runtime components, the order lifecycle, trust boundaries and model responsibilities.
 - [Configuration](docs/CONFIGURATION.md) lists the settings for offline, demo and live environments.
 - [Setup and deployment](docs/setup.md) covers the real models, WhatsApp and Render.

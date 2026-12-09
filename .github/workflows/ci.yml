@@ -45,8 +45,47 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Unit tests
+        run: npm test
       - name: Typecheck and build
         run: npm run build
+
+  reproduce:
+    name: Published results reproduce
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen
+      - name: Offline scenario replay matches eval/runs/scenarios-fake.md
+        run: |
+          uv run python scripts/run_scenarios.py
+          git diff --exit-code eval/runs/scenarios-fake.md
+      - name: Frozen eval sets match their manifest (fake arm, held-out split)
+        run: uv run python scripts/run_eval.py --arm fake --split test
+
+  docker:
+    name: Docker image builds and serves /health
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t thokdesk:ci .
+      - name: Run with the example environment and check /health
+        run: |
+          docker run -d --name thokdesk --env-file .env.example -p 8000:8000 thokdesk:ci
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          docker logs thokdesk
+          exit 1
 
   postgres:
     runs-on: ubuntu-latest
