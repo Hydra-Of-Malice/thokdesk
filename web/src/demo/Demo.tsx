@@ -317,6 +317,8 @@ function releasedFor(e: DemoChatEntry, records: GateNote[]): GateNote | undefine
   return best
 }
 
+/** Samples shown as cards in an empty chat; the rest stay in the chip row. */
+const START_CARDS = 6
 const KIND_LABEL: Record<UploadKind, string> = { audio: 'Voice note', image: 'Photo', pdf: 'PDF' }
 
 function Phone({
@@ -475,8 +477,17 @@ function Phone({
           </button>
         )}
         {entries.length === 0 && (
-          <div className="phone2-empty">
-            <p>Pick a sample below or type an order the way a shopkeeper would. You can also drop a voice note, photo or PDF here.</p>
+          <div className="phone2-start">
+            <p className="phone2-start-title">Send an order the way a shop would</p>
+            <div className="phone2-start-grid">
+              {SAMPLES.slice(0, START_CARDS).map((s) => (
+                <button key={s.key} type="button" className="start-card" onClick={() => onPick(s)}>
+                  <strong>{s.label}</strong>
+                  <span>{s.file ? 'Synthetic sample file' : s.shows}</span>
+                </button>
+              ))}
+            </div>
+            <p className="phone2-start-hint">Or type your own below, or drop a voice note, photo or PDF here.</p>
           </div>
         )}
         {items.map((it) =>
@@ -504,10 +515,10 @@ function Phone({
 
       <div className="samples-tray">
         <p className="samples-prompt" id={`try-${sender}`}>
-          Try an order
+          {entries.length === 0 ? 'More to try' : 'Try an order'}
         </p>
         <div className="samples" role="list" aria-labelledby={`try-${sender}`}>
-          {SAMPLES.map((s) => (
+          {(entries.length === 0 ? SAMPLES.slice(START_CARDS) : SAMPLES).map((s) => (
             <button key={s.key} type="button" role="listitem" className="sample" title={s.shows} onClick={() => onPick(s)}>
               {s.label}
               {s.file && <span className="sample-synth">synthetic sample</span>}
@@ -669,7 +680,8 @@ function OwnerSide({
         <span className={clsx('today-live', live.connected && 'is-on')}>{live.connected ? 'Live' : 'Connecting'}</span>
       </div>
       <div className="owner-feed" aria-label="What just happened">
-        {live.feed.slice(0, 5).map((e) => (
+        <span className="owner-feed-label">Just now</span>
+        {live.feed.slice(0, 6).map((e) => (
           <span key={e.seq} className={clsx(e.event === 'outbound' && e.payload.released === false && 'is-bad')}>
             <time>{time(e.at)}</time> {describe(e)}
             {e.order_id ? ` ${e.order_id}` : ''}

@@ -202,7 +202,7 @@ THOKDESK_URL=http://localhost:8000 DEMO_RESET_TOKEN=... python scripts/demo_rese
 
 ## Working on ThokDesk with Kiro
 
-The repository is configured for [Kiro](https://kiro.dev) (the files are in [`.kiro/`](.kiro)):
+The repository is configured for [Kiro](https://kiro.dev) (the files are in [`.kiro/`](.kiro)). See it live at [`/kiro`](https://thokdesk.pallabdas.me/kiro): the specs, steering, hooks and agent from these files, and a playground that runs the six MCP tools against the demo desk.
 
 - **Steering** gives Kiro the product rules ([`product.md`](.kiro/steering/product.md)), the stack and the five checks ([`tech.md`](.kiro/steering/tech.md)) and the repository map ([`structure.md`](.kiro/steering/structure.md)) on every request. [`order-rules.md`](.kiro/steering/order-rules.md) is added only when a file in `pricing`, `rules`, `replies` or `orders` is open, and states the four rules that code must keep: models never decide numbers, unsure means ask, no promise without a record, and the owner taps last.
 - **Hooks** ([`checks.json`](.kiro/hooks/checks.json)) run `ruff` when a Python file is saved, `oxlint` when a file under `web/src` is saved, and the offline app tests when the agent stops. They are shell commands, so they cost no credits.
@@ -231,7 +231,9 @@ It answers questions about waiting orders, why the desk decided or asked what it
 uv run python scripts/check_kiro_specs.py
 ```
 
-Nine features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
+`scripts/kiro_manifest.py` writes `web/src/kiro/manifest.json` from `.kiro/` (the `/kiro` page reads it). A second hook in `spec-check.json` regenerates it when a Kiro file is saved, and CI runs `uv run python scripts/kiro_manifest.py --check`, which fails when the committed file is stale.
+
+Ten features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
 
 | Spec | What it added |
 |---|---|
@@ -243,6 +245,7 @@ Nine features were built with Kiro CLI through Kiro specs. Kiro wrote each spec 
 | [`live-proof-strip`](.kiro/specs/live-proof-strip) | The "Live now" strip on the landing page, from `/health` and `/api/v1/stats`, and `last_order_at` |
 | [`public-status-page`](.kiro/specs/public-status-page) | The public `/status` page: service checks, model timings and orders per day |
 | [`pii-redaction-for-agents`](.kiro/specs/pii-redaction-for-agents) | `src/thokdesk/privacy/`: personal data masked in every MCP tool result, with `superlinked/pii-redact` and patterns |
+| [`kiro-showcase`](.kiro/specs/kiro-showcase) | The `/kiro` page, `scripts/kiro_manifest.py` (generates `web/src/kiro/manifest.json` from `.kiro/`) and `/api/v1/kiro/tools`, which runs the six MCP tools from the website |
 | [`shop-picker`](.kiro/specs/shop-picker) | A shop picker in the console header, on `/seller` and in the WhatsApp seller menu, and a `storefront` filter on the orders, queue, stats, stock, catalogue and seller endpoints |
 
 ## Repository map

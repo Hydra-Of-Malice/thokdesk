@@ -193,6 +193,9 @@ export default function Judge() {
             Built with Kiro
           </h2>
           <p className="jd-sub">Each folder in <span className="num">.kiro/specs/</span> holds a requirements, design and tasks file.</p>
+          <p className="jd-sub">
+            How this was built: <Link to="/kiro">Kiro</Link>, with the specs, steering, hooks and a live MCP tool playground.
+          </p>
           <dl>
             {SPECS.map((s) => (
               <div key={s.slug}>

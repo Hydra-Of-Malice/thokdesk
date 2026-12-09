@@ -54,6 +54,95 @@ def _path_id(value: str) -> str:
     return quote(value.strip(), safe="")
 
 
+Get = Callable[..., Any]
+"""One GET against the owner API: ``get(path, **params)`` returns the decoded JSON body."""
+
+
+def list_waiting_orders(get: Get) -> dict[str, Any]:
+    """Orders waiting for the owner: awaiting approval or on hold, newest first, each with
+    its shop, total and reason codes."""
+    return get("/api/v1/queue")
+
+
+def get_order(get: Get, order_id: str) -> dict[str, Any]:
+    """The full stored order record (the JSON the desk keeps), e.g. order_id 'TD-7K3P'."""
+    return get(f"/orders/{_path_id(order_id)}.json")
+
+
+def explain_decision(get: Get, order_id: str) -> dict[str, Any]:
+    """Why the desk decided what it did on one order: status, reason codes, the rules
+    engine's explanation, and per line what the shop wrote, the matched pack and its
+    calibrated confidence."""
+    detail = get(f"/api/v1/orders/{_path_id(order_id)}")
+    view = detail.get("view", {})
+    explanation: list[str] = []
+    for entry in detail.get("audit", []):
+        if entry.get("event") == "decision":
+            explanation = list(entry.get("payload", {}).get("explanation", []))
+    return {
+        "order_id": view.get("order_id"),
+        "status": view.get("status"),
+        "shop": view.get("shop"),
+        "subtotal": view.get("subtotal"),
+        "reasons": view.get("reasons", []),
+        "explanation": explanation,
+        "lines": [
+            {
+                "shop_wrote": line.get("heard"),
+                "matched_pack": line.get("product"),
+                "confidence_percent": line.get("confidence"),
+                "match": line.get("match"),
+                "quantity": line.get("qty"),
+                "unit": line.get("unit"),
+                "line_total": line.get("total"),
+                "reasons": line.get("reasons", []),
+            }
+            for line in view.get("lines", [])
+        ],
+    }
+
+
+def shop_khata(get: Get, customer_id: str) -> dict[str, Any]:
+    """One shop's khata: credit limit, outstanding, overdue amount and open invoices, e.g.
+    customer_id 'C007'."""
+    return get(f"/api/v1/customers/{_path_id(customer_id)}")
+
+
+def low_stock(get: Get) -> dict[str, Any]:
+    """Items with less than one case free to sell."""
+    return get("/api/v1/stock", low_only="true")
+
+
+def blocked_replies(get: Get, limit: int = 20) -> dict[str, Any]:
+    """Replies the outbound gate stopped (commitment checker, guard model or kill switch),
+    with the reason for each, newest first."""
+    return get("/api/v1/outbound/blocked", limit=max(1, min(limit, 200)))
+
+
+TOOL_FUNCTIONS: dict[str, Callable[..., dict[str, Any]]] = {
+    "list_waiting_orders": list_waiting_orders,
+    "get_order": get_order,
+    "explain_decision": explain_decision,
+    "shop_khata": shop_khata,
+    "low_stock": low_stock,
+    "blocked_replies": blocked_replies,
+}
+"""The six tool bodies by name. The MCP server and ``/api/v1/kiro/tools`` both run these."""
+
+
+def make_get(http: httpx.Client) -> Get:
+    """A ``get`` that does one GET through ``http`` (base URL and auth already set)."""
+
+    def get(path: str, **params: Any) -> Any:
+        response = http.get(path, params={k: v for k, v in params.items() if v is not None})
+        if response.status_code == 404:
+            raise ValueError(f"Not found: {path}")
+        response.raise_for_status()
+        return response.json()
+
+    return get
+
+
 def build_server(
     http: httpx.Client, *, finder: EntityFinder | None = None, redact: bool = True
 ) -> Any:
@@ -67,6 +156,7 @@ def build_server(
 
     server = MCPServer("thokdesk", instructions=INSTRUCTIONS)
     read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
+    get = make_get(http)
 
     def guarded(tool: Callable[..., Any]) -> Callable[..., Any]:
         """Mask the tool's result before it leaves the desk; the signature is unchanged."""
@@ -78,79 +168,50 @@ def build_server(
 
         return wrapper
 
-    def get(path: str, **params: Any) -> Any:
-        response = http.get(path, params={k: v for k, v in params.items() if v is not None})
-        if response.status_code == 404:
-            raise ValueError(f"Not found: {path}")
-        response.raise_for_status()
-        return response.json()
+    def described(body: Callable[..., Any]) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+        """Give the registered wrapper the docstring of the shared tool body."""
 
-    @server.tool(annotations=read_only)
-    @guarded
-    def list_waiting_orders() -> dict[str, Any]:
-        """Orders waiting for the owner: awaiting approval or on hold, newest first, each with
-        its shop, total and reason codes."""
-        return get("/api/v1/queue")
+        def apply(wrapper: Callable[..., Any]) -> Callable[..., Any]:
+            wrapper.__doc__ = body.__doc__
+            return wrapper
 
-    @server.tool(annotations=read_only)
-    @guarded
-    def get_order(order_id: str) -> dict[str, Any]:
-        """The full stored order record (the JSON the desk keeps), e.g. order_id 'TD-7K3P'."""
-        return get(f"/orders/{_path_id(order_id)}.json")
+        return apply
 
-    @server.tool(annotations=read_only)
+    @server.tool("list_waiting_orders", annotations=read_only)
     @guarded
-    def explain_decision(order_id: str) -> dict[str, Any]:
-        """Why the desk decided what it did on one order: status, reason codes, the rules
-        engine's explanation, and per line what the shop wrote, the matched pack and its
-        calibrated confidence."""
-        detail = get(f"/api/v1/orders/{_path_id(order_id)}")
-        view = detail.get("view", {})
-        explanation: list[str] = []
-        for entry in detail.get("audit", []):
-            if entry.get("event") == "decision":
-                explanation = list(entry.get("payload", {}).get("explanation", []))
-        return {
-            "order_id": view.get("order_id"),
-            "status": view.get("status"),
-            "shop": view.get("shop"),
-            "subtotal": view.get("subtotal"),
-            "reasons": view.get("reasons", []),
-            "explanation": explanation,
-            "lines": [
-                {
-                    "shop_wrote": line.get("heard"),
-                    "matched_pack": line.get("product"),
-                    "confidence_percent": line.get("confidence"),
-                    "match": line.get("match"),
-                    "quantity": line.get("qty"),
-                    "unit": line.get("unit"),
-                    "line_total": line.get("total"),
-                    "reasons": line.get("reasons", []),
-                }
-                for line in view.get("lines", [])
-            ],
-        }
+    @described(list_waiting_orders)
+    def list_waiting_orders_tool() -> dict[str, Any]:
+        return list_waiting_orders(get)
 
-    @server.tool(annotations=read_only)
+    @server.tool("get_order", annotations=read_only)
     @guarded
-    def shop_khata(customer_id: str) -> dict[str, Any]:
-        """One shop's khata: credit limit, outstanding, overdue amount and open invoices, e.g.
-        customer_id 'C007'."""
-        return get(f"/api/v1/customers/{_path_id(customer_id)}")
+    @described(get_order)
+    def get_order_tool(order_id: str) -> dict[str, Any]:
+        return get_order(get, order_id)
 
-    @server.tool(annotations=read_only)
+    @server.tool("explain_decision", annotations=read_only)
     @guarded
-    def low_stock() -> dict[str, Any]:
-        """Items with less than one case free to sell."""
-        return get("/api/v1/stock", low_only="true")
+    @described(explain_decision)
+    def explain_decision_tool(order_id: str) -> dict[str, Any]:
+        return explain_decision(get, order_id)
 
-    @server.tool(annotations=read_only)
+    @server.tool("shop_khata", annotations=read_only)
     @guarded
-    def blocked_replies(limit: int = 20) -> dict[str, Any]:
-        """Replies the outbound gate stopped (commitment checker, guard model or kill switch),
-        with the reason for each, newest first."""
-        return get("/api/v1/outbound/blocked", limit=max(1, min(limit, 200)))
+    @described(shop_khata)
+    def shop_khata_tool(customer_id: str) -> dict[str, Any]:
+        return shop_khata(get, customer_id)
+
+    @server.tool("low_stock", annotations=read_only)
+    @guarded
+    @described(low_stock)
+    def low_stock_tool() -> dict[str, Any]:
+        return low_stock(get)
+
+    @server.tool("blocked_replies", annotations=read_only)
+    @guarded
+    @described(blocked_replies)
+    def blocked_replies_tool(limit: int = 20) -> dict[str, Any]:
+        return blocked_replies(get, limit)
 
     return server
 
@@ -189,9 +250,11 @@ def main() -> int:
 __all__ = [
     "INSTRUCTIONS",
     "READ_ONLY_TOOLS",
+    "TOOL_FUNCTIONS",
     "build_server",
     "finder_from_env",
     "http_from_env",
     "main",
+    "make_get",
     "redact_enabled",
 ]

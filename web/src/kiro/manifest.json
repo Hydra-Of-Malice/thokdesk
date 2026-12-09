@@ -1,0 +1,1244 @@
+{
+  "agent": {
+    "description": "Read-only assistant for a ThokDesk distributor owner: waiting orders, why the desk decided something, shop khata, low stock and blocked replies.",
+    "file": ".kiro/agents/thokdesk-owner.json",
+    "name": "thokdesk-owner",
+    "resources": [
+      "file://.kiro/steering/owner-agent.md",
+      "file://.kiro/steering/product.md"
+    ],
+    "run_command": "THOKDESK_API_URL=http://localhost:8000 OWNER_DASHBOARD_TOKEN=... kiro-cli chat --agent thokdesk-owner",
+    "tools": [
+      "fs_read",
+      "@thokdesk/list_waiting_orders",
+      "@thokdesk/get_order",
+      "@thokdesk/explain_decision",
+      "@thokdesk/shop_khata",
+      "@thokdesk/low_stock",
+      "@thokdesk/blocked_replies"
+    ]
+  },
+  "hooks": [
+    {
+      "description": "Lint the Python sources when a Python file is saved.",
+      "file": ".kiro/hooks/checks.json",
+      "name": "ruff-on-python-save",
+      "then": {
+        "text": "uv run ruff check src tests scripts",
+        "type": "command"
+      },
+      "when": {
+        "event": "PostFileSave",
+        "pattern": "\\.py$"
+      }
+    },
+    {
+      "description": "Lint the frontend when a file under web/src is saved.",
+      "file": ".kiro/hooks/checks.json",
+      "name": "oxlint-on-web-save",
+      "then": {
+        "text": "npm --prefix web run lint",
+        "type": "command"
+      },
+      "when": {
+        "event": "PostFileSave",
+        "pattern": "web/src/.*\\.(ts|tsx|css)$"
+      }
+    },
+    {
+      "description": "Run the offline app tests when the agent finishes a turn.",
+      "file": ".kiro/hooks/checks.json",
+      "name": "app-tests-on-stop",
+      "then": {
+        "text": "uv run pytest tests/app -q",
+        "type": "command"
+      },
+      "when": {
+        "event": "Stop",
+        "pattern": ""
+      }
+    },
+    {
+      "description": "Check that every Kiro spec has requirements, design and tasks, uses SHALL, and has no unticked task.",
+      "file": ".kiro/hooks/spec-check.json",
+      "name": "spec-check-on-spec-save",
+      "then": {
+        "text": "uv run python scripts/check_kiro_specs.py",
+        "type": "command"
+      },
+      "when": {
+        "event": "PostFileSave",
+        "pattern": "\\.kiro/specs/"
+      }
+    },
+    {
+      "description": "Regenerate web/src/kiro/manifest.json (read by the /kiro page) when a file under .kiro/, the README or the MCP server is saved.",
+      "file": ".kiro/hooks/spec-check.json",
+      "name": "kiro-manifest-on-kiro-save",
+      "then": {
+        "text": "uv run python scripts/kiro_manifest.py",
+        "type": "command"
+      },
+      "when": {
+        "event": "PostFileSave",
+        "pattern": "(\\.kiro/|README\\.md$|src/thokdesk/mcp_server\\.py$)"
+      }
+    }
+  ],
+  "mcp": [
+    {
+      "command": "uv run --extra mcp thokdesk mcp",
+      "disabled": false,
+      "env_vars": [
+        "OWNER_DASHBOARD_TOKEN",
+        "SIE_API_KEY",
+        "THOKDESK_API_URL"
+      ],
+      "name": "thokdesk"
+    }
+  ],
+  "mcp_tools": [
+    {
+      "description": "Orders waiting for the owner: awaiting approval or on hold, newest first, each with its shop, total and reason codes.",
+      "name": "list_waiting_orders"
+    },
+    {
+      "description": "The full stored order record (the JSON the desk keeps), e.g. order_id 'TD-7K3P'.",
+      "name": "get_order"
+    },
+    {
+      "description": "Why the desk decided what it did on one order: status, reason codes, the rules engine's explanation, and per line what the shop wrote, the matched pack and its calibrated confidence.",
+      "name": "explain_decision"
+    },
+    {
+      "description": "One shop's khata: credit limit, outstanding, overdue amount and open invoices, e.g. customer_id 'C007'.",
+      "name": "shop_khata"
+    },
+    {
+      "description": "Items with less than one case free to sell.",
+      "name": "low_stock"
+    },
+    {
+      "description": "Replies the outbound gate stopped (commitment checker, guard model or kill switch), with the reason for each, newest first.",
+      "name": "blocked_replies"
+    }
+  ],
+  "specs": [
+    {
+      "ears_count": 7,
+      "files": [
+        "src/thokdesk/config.py",
+        "src/thokdesk/app/metering.py",
+        "web/src/lib/types.ts",
+        "web/src/landing/Results.tsx",
+        "tests/app/test_metering.py"
+      ],
+      "intro": "GET /api/v1/stats returns a models block from model_stats() in src/thokdesk/app/metering.py. The block reports measured call counts and latency per model, and \"cost_per_order\": null because SIE Serverless does not return billed units. Judges ask what an order costs to process. This feature adds an...",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "WHEN MODEL_PRICES is not set (or is an empty JSON object)"
+        },
+        {
+          "id": "REQ-2",
+          "title": "WHEN MODEL_PRICES contains a JSON object mapping at least one model key to a"
+        },
+        {
+          "id": "REQ-3",
+          "title": "WHEN MODEL_PRICES contains prices for some models but not all models present in"
+        },
+        {
+          "id": "REQ-4",
+          "title": "WHEN MODEL_PRICES is set to a string that is not valid JSON"
+        },
+        {
+          "id": "REQ-5",
+          "title": "WHEN the models block is rendered on the website and cost_per_order is null"
+        },
+        {
+          "id": "REQ-6",
+          "title": "WHEN the models block is rendered on the website and cost_per_order is an"
+        },
+        {
+          "id": "REQ-7",
+          "title": "WHEN .env.example is read, THE SYSTEM SHALL contain a MODEL_PRICES= line with a"
+        }
+      ],
+      "slug": "cost-per-order-estimate",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T-1 Add model_prices setting to src/thokdesk/config.py"
+        },
+        {
+          "done": true,
+          "text": "T-2 Refactor per-order call tracking and add prices param to model_stats()"
+        },
+        {
+          "done": true,
+          "text": "T-3 Pass model_prices from settings to model_stats() in the API route"
+        },
+        {
+          "done": true,
+          "text": "T-4 Update TypeScript type for cost_per_order"
+        },
+        {
+          "done": true,
+          "text": "T-5 Update landing-page LiveTiming component"
+        },
+        {
+          "done": true,
+          "text": "T-6 Add MODEL_PRICES= to .env.example"
+        },
+        {
+          "done": true,
+          "text": "T-7 Write tests in tests/app/test_metering.py"
+        },
+        {
+          "done": true,
+          "text": "T-8 Run checks and fix any failures"
+        }
+      ],
+      "title": "cost-per-order-estimate"
+    },
+    {
+      "ears_count": 12,
+      "files": [
+        "scripts/make_demo_samples.py",
+        "web/src/demo/data.ts",
+        "web/public/samples/voice-hindi.ogg",
+        "data/seed/catalogue.json"
+      ],
+      "intro": "The Track 1 brief requires a voice note among the five demo inputs shown to judges. scripts/make_demo_samples.py already synthesises voice-hindi.ogg via Sarvam Bulbul when SARVAM_API_KEY is set, but that key is not available on the development machine. The script must gain an offline fallback using...",
+      "requirements": [
+        {
+          "id": "AC-1",
+          "title": "WHEN SARVAM_API_KEY is absent AND say -v Lekha is available AND ffmpeg is"
+        },
+        {
+          "id": "AC-2",
+          "title": "WHEN the voice file is written via the macOS fallback, THE SYSTEM SHALL print a"
+        },
+        {
+          "id": "AC-3",
+          "title": "WHEN the voice file is written via the Sarvam path, THE SYSTEM SHALL print a"
+        },
+        {
+          "id": "AC-4",
+          "title": "WHEN SARVAM_API_KEY is absent AND either say -v Lekha or ffmpeg is"
+        },
+        {
+          "id": "AC-5",
+          "title": "WHEN the macOS fallback runs, THE SYSTEM SHALL NOT leave temporary files in the"
+        },
+        {
+          "id": "AC-6",
+          "title": "The VOICE_TEXT constant SHALL reference only product names that exist in"
+        },
+        {
+          "id": "AC-7",
+          "title": "WHEN the SAMPLES array in web/src/demo/data.ts is loaded, THE SYSTEM SHALL"
+        },
+        {
+          "id": "AC-8",
+          "title": "WHEN a user selects the 'voice' scenario in the demo, THE SYSTEM SHALL attach"
+        },
+        {
+          "id": "AC-9",
+          "title": "The shows field of the voice scenario SHALL describe what the demo illustrates"
+        },
+        {
+          "id": "AC-10",
+          "title": "The Sarvam path SHALL remain the first choice; the macOS fallback is only"
+        },
+        {
+          "id": "AC-11",
+          "title": "No existing SAMPLES entries SHALL be removed or reordered."
+        },
+        {
+          "id": "AC-12",
+          "title": "uv run pytest -q, npm run lint, and npm run build SHALL all pass after the"
+        }
+      ],
+      "slug": "demo-voice-sample",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T1 Add subprocess and tempfile imports to scripts/make_demo_samples.py"
+        },
+        {
+          "done": true,
+          "text": "T2 Add write_voice_macos() helper in scripts/make_demo_samples.py that uses"
+        },
+        {
+          "done": true,
+          "text": "T3 Update write_voice() in scripts/make_demo_samples.py to call"
+        },
+        {
+          "done": true,
+          "text": "T4 Run uv run python scripts/make_demo_samples.py to produce"
+        },
+        {
+          "done": true,
+          "text": "T5 Add a 'voice' entry to SAMPLES in web/src/demo/data.ts with"
+        },
+        {
+          "done": true,
+          "text": "T6 Run uv run pytest -q, npm run lint, and npm run build; fix any failures"
+        }
+      ],
+      "title": "demo-voice-sample"
+    },
+    {
+      "ears_count": 14,
+      "files": [
+        "web/src/judge/Judge.tsx",
+        "web/src/judge/specs.ts",
+        "web/src/judge/judge.css",
+        "web/src/App.tsx",
+        "web/src/landing/Landing.tsx",
+        "README.md",
+        "tests/scripts/test_judge_specs_list.py"
+      ],
+      "intro": "Infer-a-Thon judges have about 90 seconds. The WhatsApp walkthrough is spread over the landing page, /buyer, /seller and /demo. This feature adds one page, /judge, that gives the number, a QR code, the five steps with the reply to expect at each, the no-phone links, what to look for, and the specs...",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "WhatsApp number and QR code"
+        },
+        {
+          "id": "REQ-2",
+          "title": "Guest demo off"
+        },
+        {
+          "id": "REQ-3",
+          "title": "Five steps"
+        },
+        {
+          "id": "REQ-4",
+          "title": "Join text from the API"
+        },
+        {
+          "id": "REQ-5",
+          "title": "Passcode from the API"
+        },
+        {
+          "id": "REQ-6",
+          "title": "No invented figures"
+        },
+        {
+          "id": "REQ-7",
+          "title": "No-phone links"
+        },
+        {
+          "id": "REQ-8",
+          "title": "What to look for"
+        },
+        {
+          "id": "REQ-9",
+          "title": "Built with Kiro"
+        },
+        {
+          "id": "REQ-10",
+          "title": "List stays in sync"
+        },
+        {
+          "id": "REQ-11",
+          "title": "Route"
+        },
+        {
+          "id": "REQ-12",
+          "title": "Entry points"
+        },
+        {
+          "id": "REQ-13",
+          "title": "Demo label"
+        },
+        {
+          "id": "REQ-14",
+          "title": "Wording and dependencies"
+        }
+      ],
+      "slug": "judge-quickstart",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T-1 Read steering, demo_menu.py, guest.ts, WhatsAppTry.tsx, the market and landing CSS (REQ-3, REQ-14)"
+        },
+        {
+          "done": true,
+          "text": "T-2 Write web/src/judge/specs.ts with the five spec folders and purposes (REQ-9)"
+        },
+        {
+          "done": true,
+          "text": "T-3 Write tests/scripts/test_judge_specs_list.py (REQ-10)"
+        },
+        {
+          "done": true,
+          "text": "T-4 Write web/src/judge/Judge.tsx: number and QR, off state, five steps, links, what to look for, Built with Kiro, synthetic label (REQ-1 to REQ-9, REQ-13)"
+        },
+        {
+          "done": true,
+          "text": "T-5 Write web/src/judge/judge.css using existing tokens (REQ-13)"
+        },
+        {
+          "done": true,
+          "text": "T-6 Add the lazy /judge route in web/src/App.tsx (REQ-11)"
+        },
+        {
+          "done": true,
+          "text": "T-7 Add \"Judges: start here\" to the landing header and a line to README.md (REQ-12)"
+        },
+        {
+          "done": true,
+          "text": "T-8 Run uv run pytest -q, uv run ruff check src tests, npm run build, npm run lint; fix failures (REQ-14)"
+        }
+      ],
+      "title": "judge-quickstart"
+    },
+    {
+      "ears_count": 13,
+      "files": [
+        ".kiro/agents/thokdesk-owner.json",
+        ".kiro/settings/mcp.json",
+        ".kiro/steering/owner-agent.md",
+        "scripts/check_kiro_specs.py",
+        ".kiro/hooks/spec-check.json",
+        "tests/scripts/test_check_kiro_specs.py",
+        "web/src/judge/specs.ts",
+        "tests/scripts/test_judge_specs_list.py",
+        ".github/workflows/ci.yml"
+      ],
+      "intro": "Kiro becomes an operator tool for the distributor over the existing read-only MCP server (thokdesk mcp). Nothing here adds a write path.",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "Owner agent tools"
+        },
+        {
+          "id": "REQ-2",
+          "title": "Owner agent answers"
+        },
+        {
+          "id": "REQ-3",
+          "title": "No writes"
+        },
+        {
+          "id": "REQ-4",
+          "title": "Missing data"
+        },
+        {
+          "id": "REQ-5",
+          "title": "Answer format"
+        },
+        {
+          "id": "REQ-6",
+          "title": "Spec structure check"
+        },
+        {
+          "id": "REQ-7",
+          "title": "EARS keyword check"
+        },
+        {
+          "id": "REQ-8",
+          "title": "Task check"
+        },
+        {
+          "id": "REQ-9",
+          "title": "Clean pass"
+        },
+        {
+          "id": "REQ-10",
+          "title": "Hook"
+        },
+        {
+          "id": "REQ-11",
+          "title": "Tests and CI"
+        },
+        {
+          "id": "REQ-12",
+          "title": "Documentation"
+        },
+        {
+          "id": "REQ-13",
+          "title": "Judge list"
+        }
+      ],
+      "slug": "kiro-owner-agent",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T-1 Read steering, checks.json, mcp.json, CI and README; check the agent format with kiro-cli agent (REQ-1)"
+        },
+        {
+          "done": true,
+          "text": "T-2 Write scripts/check_kiro_specs.py (REQ-6, REQ-7, REQ-8, REQ-9)"
+        },
+        {
+          "done": true,
+          "text": "T-3 Write tests/scripts/test_check_kiro_specs.py (REQ-11)"
+        },
+        {
+          "done": true,
+          "text": "T-4 Write .kiro/hooks/spec-check.json (REQ-10)"
+        },
+        {
+          "done": true,
+          "text": "T-5 Add the spec-check step to .github/workflows/ci.yml (REQ-11)"
+        },
+        {
+          "done": true,
+          "text": "T-6 Write .kiro/agents/thokdesk-owner.json and validate it with kiro-cli agent validate (REQ-1, REQ-2, REQ-3, REQ-4)"
+        },
+        {
+          "done": true,
+          "text": "T-7 Write .kiro/steering/owner-agent.md (REQ-5)"
+        },
+        {
+          "done": true,
+          "text": "T-8 Extend the README section and add the spec to web/src/judge/specs.ts (REQ-12, REQ-13)"
+        },
+        {
+          "done": true,
+          "text": "T-9 Run uv run pytest -q, uv run ruff check src tests, npm run build, npm run lint; fix failures (REQ-11)"
+        }
+      ],
+      "title": "kiro-owner-agent"
+    },
+    {
+      "ears_count": 21,
+      "files": [
+        "scripts/kiro_manifest.py",
+        "tests/scripts/test_kiro_manifest.py",
+        "web/src/kiro/Kiro.tsx",
+        "README.md",
+        ".kiro/hooks/spec-check.json",
+        "render.yaml",
+        "tests/app/test_kiro_tools.py",
+        "src/thokdesk/app/routes_kiro.py"
+      ],
+      "intro": "A public /kiro page, \"Built with Kiro\", that shows judges where and how the project uses Kiro, with links to the real files, and lets them run the six read-only MCP tools live.",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "WHEN scripts/kiro_manifest.py runs, THE SYSTEM SHALL write the manifest with, for each spec, its slug, title..."
+        },
+        {
+          "id": "REQ-2",
+          "title": "WHEN the script runs, THE SYSTEM SHALL also record each steering file with its inclusion mode, each hook with..."
+        },
+        {
+          "id": "REQ-3",
+          "title": "THE SYSTEM SHALL write the manifest deterministically (sorted keys, stable order) and SHALL NOT write any..."
+        },
+        {
+          "id": "REQ-4",
+          "title": "WHEN scripts/kiro_manifest.py --check runs and the committed manifest differs from a fresh one, THE SYSTEM..."
+        },
+        {
+          "id": "REQ-5",
+          "title": "WHEN a file under .kiro/ or src/thokdesk/mcp_server.py is saved, THE SYSTEM SHALL regenerate the manifest..."
+        },
+        {
+          "id": "REQ-6",
+          "title": "WHEN a client calls GET /api/v1/kiro/tools, THE SYSTEM SHALL list the six tools with their description and..."
+        },
+        {
+          "id": "REQ-7",
+          "title": "WHEN a client calls POST /api/v1/kiro/tools/{name} with a known name and its arguments, THE SYSTEM SHALL run..."
+        },
+        {
+          "id": "REQ-8",
+          "title": "IF the tool name is unknown, THEN THE SYSTEM SHALL answer 404. IF a required argument is missing, THEN THE..."
+        },
+        {
+          "id": "REQ-9",
+          "title": "WHEN one client sends more than 20 playground calls in a minute, THE SYSTEM SHALL answer 429 with Retry-After."
+        },
+        {
+          "id": "REQ-10",
+          "title": "WHEN a result is larger than the size cap, THE SYSTEM SHALL return a truncated flag and a text preview..."
+        },
+        {
+          "id": "REQ-11",
+          "title": "THE SYSTEM SHALL apply the same owner authentication as the other /api/v1 routes, SHALL NOT return the..."
+        },
+        {
+          "id": "REQ-12",
+          "title": "WHEN a visitor opens /kiro, THE SYSTEM SHALL render a hero with counts of specs, EARS lines, tasks done and..."
+        },
+        {
+          "id": "REQ-13",
+          "title": "THE SYSTEM SHALL show the four-step flow (steering, spec, implementation, hooks and CI), each step linking to..."
+        },
+        {
+          "id": "REQ-14",
+          "title": "WHEN a visitor presses a spec row, THE SYSTEM SHALL expand it (a button with aria-expanded) to show its..."
+        },
+        {
+          "id": "REQ-15",
+          "title": "THE SYSTEM SHALL show steering files and hooks as cards with their inclusion mode or trigger."
+        },
+        {
+          "id": "REQ-16",
+          "title": "WHEN a visitor presses a tool button, THE SYSTEM SHALL call the playground, show the JSON result in a..."
+        },
+        {
+          "id": "REQ-17",
+          "title": "WHERE a tool needs an argument, THE SYSTEM SHALL prefill it from the live queue or latest order when one..."
+        },
+        {
+          "id": "REQ-18",
+          "title": "IF a playground call or a prefill request fails, THEN THE SYSTEM SHALL show the status and message as..."
+        },
+        {
+          "id": "REQ-19",
+          "title": "THE SYSTEM SHALL show the custom agent's tools and the kiro-cli command from README.md in a copyable block."
+        },
+        {
+          "id": "REQ-20",
+          "title": "THE SYSTEM SHALL link /kiro from the landing header, from /judge and from README.md, and SHALL list the spec..."
+        },
+        {
+          "id": "REQ-21",
+          "title": "THE SYSTEM SHALL invent no count, date or claim, add no dependency, reuse existing design tokens, and keep..."
+        }
+      ],
+      "slug": "kiro-showcase",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T-1 Read steering, mcp_server.py, security.py, the landing and judge CSS (REQ-21)"
+        },
+        {
+          "done": true,
+          "text": "T-2 Refactor mcp_server.py into plain tool functions plus thin MCP wrappers (REQ-7)"
+        },
+        {
+          "done": true,
+          "text": "T-3 Write src/thokdesk/app/routes_kiro.py and register it in main.py (REQ-6 to REQ-11)"
+        },
+        {
+          "done": true,
+          "text": "T-4 Write tests/app/test_kiro_tools.py (REQ-6 to REQ-11)"
+        },
+        {
+          "done": true,
+          "text": "T-5 Write scripts/kiro_manifest.py with --check (REQ-1 to REQ-4)"
+        },
+        {
+          "done": true,
+          "text": "T-6 Write tests/scripts/test_kiro_manifest.py (REQ-4)"
+        },
+        {
+          "done": true,
+          "text": "T-7 Add the manifest check to the hook and to CI (REQ-5)"
+        },
+        {
+          "done": true,
+          "text": "T-8 Write web/src/kiro/Kiro.tsx and kiro.css and the /kiro route in App.tsx (REQ-12 to REQ-19)"
+        },
+        {
+          "done": true,
+          "text": "T-9 Add links in Landing.tsx, Judge.tsx and README.md, and the spec in specs.ts and the README table (REQ-20)"
+        },
+        {
+          "done": true,
+          "text": "T-10 Confirm render.yaml serves /kiro through /* to /index.html (REQ-20)"
+        },
+        {
+          "done": true,
+          "text": "T-11 Regenerate the manifest, then run pytest, ruff, npm run build and npm run lint (REQ-3, REQ-21)"
+        }
+      ],
+      "title": "kiro-showcase"
+    },
+    {
+      "ears_count": 14,
+      "files": [
+        "src/thokdesk/app/queries.py",
+        "tests/app/test_api_actions.py",
+        "web/src/lib/types.ts",
+        "web/src/lib/queries.ts",
+        "web/src/landing/LiveStrip.tsx"
+      ],
+      "intro": "A slim \"Live now\" strip on the landing page, directly under the WhatsApp block, that shows the deployed desk working from live API responses only.",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "WHEN the landing page renders, THE SYSTEM SHALL show the strip directly after the WhatsApp block and before..."
+        },
+        {
+          "id": "REQ-2",
+          "title": "WHEN health answers with status, mode, whatsapp and queue, THE SYSTEM SHALL show them as \"API up · live mode..."
+        },
+        {
+          "id": "REQ-3",
+          "title": "WHEN health answers with a status other than ok, THE SYSTEM SHALL show that status as returned instead of..."
+        },
+        {
+          "id": "REQ-4",
+          "title": "WHEN the health request fails, THE SYSTEM SHALL show \"Live data unavailable\" for the API figure and no zeros."
+        },
+        {
+          "id": "REQ-5",
+          "title": "WHEN stats answers, THE SYSTEM SHALL show orders in the last 7 days, the WhatsApp count (whatsapp) and web..."
+        },
+        {
+          "id": "REQ-6",
+          "title": "WHEN stats answers, THE SYSTEM SHALL show \"Last order N minutes ago\" from last_order_at, using the largest..."
+        },
+        {
+          "id": "REQ-7",
+          "title": "WHEN the stats request fails, THE SYSTEM SHALL show \"Live data unavailable\" for the order figures instead of..."
+        },
+        {
+          "id": "REQ-8",
+          "title": "WHEN a channel key is absent from mix.channel, THE SYSTEM SHALL show it as 0 only while stats has answered..."
+        },
+        {
+          "id": "REQ-9",
+          "title": "THE SYSTEM SHALL link the API figure to /health, the order figures to /api/v1/stats?days=7, and the strip's..."
+        },
+        {
+          "id": "REQ-10",
+          "title": "WHILE the landing page is open, THE SYSTEM SHALL refetch health and stats every 60 seconds using react-query..."
+        },
+        {
+          "id": "REQ-11",
+          "title": "WHEN the user prefers reduced motion, THE SYSTEM SHALL show no pulsing or entry animation on the strip."
+        },
+        {
+          "id": "REQ-12",
+          "title": "WHEN business_stats runs, THE SYSTEM SHALL return last_order_at as the ISO time of the newest stored order..."
+        },
+        {
+          "id": "REQ-13",
+          "title": "THE SYSTEM SHALL use existing design tokens, add no dependencies, and invent no numbers or claims in the copy."
+        },
+        {
+          "id": "REQ-14",
+          "title": "THE SYSTEM SHALL keep the word \"password\" out of anything the backend sends to WhatsApp (this feature adds no..."
+        }
+      ],
+      "slug": "live-proof-strip",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T-1 Read steering, queries.py, queries.ts, landing.css, /health (REQ-13)"
+        },
+        {
+          "done": true,
+          "text": "T-2 Add last_order_at to business_stats (REQ-12)"
+        },
+        {
+          "done": true,
+          "text": "T-3 Test last_order_at null and set, in tests/app/test_api_actions.py (REQ-12)"
+        },
+        {
+          "done": true,
+          "text": "T-4 Add Health and Stats.last_order_at types, useHealth and useLiveStats hooks (REQ-10)"
+        },
+        {
+          "done": true,
+          "text": "T-5 Write LiveStrip.tsx with figures, failure states, links (REQ-2 to REQ-9)"
+        },
+        {
+          "done": true,
+          "text": "T-6 Add .live* styles with reduced-motion guard (REQ-11, REQ-13)"
+        },
+        {
+          "done": true,
+          "text": "T-7 Place the strip under WhatsAppTry in Landing.tsx (REQ-1)"
+        },
+        {
+          "done": true,
+          "text": "T-8 Run pytest, ruff, npm run build, npm run lint; fix failures (REQ-13, REQ-14)"
+        }
+      ],
+      "title": "live-proof-strip"
+    },
+    {
+      "ears_count": 42,
+      "files": [
+        "src/thokdesk/mcp_server.py",
+        "src/thokdesk/privacy/redact.py",
+        "tests/privacy/test_redact.py",
+        "tests/privacy/test_mcp_redaction.py",
+        "docs/architecture.md",
+        "src/thokdesk/privacy/__init__.py",
+        "tests/privacy/__init__.py"
+      ],
+      "intro": "The read-only MCP server in src/thokdesk/mcp_server.py lets an outside AI agent (Kiro and other MCP clients) read order-desk data over the owner API. That data contains personal data: shopkeeper names, addresses, phone numbers, WhatsApp ids, UPI ids and emails. This feature masks that data before...",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "Pattern masking that never depends on a model"
+        },
+        {
+          "id": "REQ-2",
+          "title": "Model masking of names and places"
+        },
+        {
+          "id": "REQ-3",
+          "title": "Merged spans and no nested masks"
+        },
+        {
+          "id": "REQ-4",
+          "title": "Redacting JSON structures"
+        },
+        {
+          "id": "REQ-5",
+          "title": "Every MCP tool result is redacted"
+        },
+        {
+          "id": "REQ-6",
+          "title": "Environment configuration"
+        },
+        {
+          "id": "REQ-7",
+          "title": "Offline proof and documentation"
+        }
+      ],
+      "slug": "pii-redaction-for-agents",
+      "tasks": [
+        {
+          "done": true,
+          "text": "1. Create the privacy package"
+        },
+        {
+          "done": true,
+          "text": "1.1 Write src/thokdesk/privacy/redact.py with PII_LABELS, TEXT_KEYS, the patterns and redact_text"
+        },
+        {
+          "done": true,
+          "text": "1.2 Add redact_json with the per-call cache and identifier skip, and src/thokdesk/privacy/__init__.py"
+        },
+        {
+          "done": true,
+          "text": "2. Wire redaction into the MCP server"
+        },
+        {
+          "done": true,
+          "text": "2.1 Change build_server to build_server(http, *, finder=None, redact=True) and wrap every tool with guarded"
+        },
+        {
+          "done": true,
+          "text": "2.2 Add finder_from_env, redact_enabled, update main, and add the masking sentence to INSTRUCTIONS"
+        },
+        {
+          "done": true,
+          "text": "3. Write offline tests"
+        },
+        {
+          "done": true,
+          "text": "3.1 Write tests/privacy/__init__.py and tests/privacy/test_redact.py"
+        },
+        {
+          "done": true,
+          "text": "3.2 Write tests/privacy/test_mcp_redaction.py using httpx.MockTransport"
+        },
+        {
+          "done": true,
+          "text": "4. Document the boundary"
+        },
+        {
+          "done": true,
+          "text": "4.1 Add \"Privacy at the agent boundary\" (4-6 sentences) to docs/architecture.md"
+        },
+        {
+          "done": true,
+          "text": "5. Checkpoint: run the checks"
+        }
+      ],
+      "title": "pii-redaction-for-agents"
+    },
+    {
+      "ears_count": 15,
+      "files": [
+        "web/src/status/useStatus.ts"
+      ],
+      "intro": "A public /status page, like a production status page, built only from live API responses.",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "WHEN a visitor opens /status, THE SYSTEM SHALL render the page without a sign-in, with the landing header and..."
+        },
+        {
+          "id": "REQ-2",
+          "title": "WHEN health answers, THE SYSTEM SHALL show the API check with status, mode (live or fake), whether WhatsApp..."
+        },
+        {
+          "id": "REQ-3",
+          "title": "WHEN health answers with a status other than ok, THE SYSTEM SHALL show that status as returned, and its error..."
+        },
+        {
+          "id": "REQ-4",
+          "title": "WHEN the health request fails, THE SYSTEM SHALL mark the API check \"Unreachable\" and show no zero values."
+        },
+        {
+          "id": "REQ-5",
+          "title": "WHEN meta answers, THE SYSTEM SHALL show the WhatsApp demo check as on with its display number when..."
+        },
+        {
+          "id": "REQ-6",
+          "title": "WHILE the page renders in the browser, THE SYSTEM SHALL show the website check as \"Up\"."
+        },
+        {
+          "id": "REQ-7",
+          "title": "WHEN stats answers with models.by_model entries, THE SYSTEM SHALL list each model key with its calls and..."
+        },
+        {
+          "id": "REQ-8",
+          "title": "WHEN by_model is empty or models is absent, THE SYSTEM SHALL show \"no calls measured yet\", and for a null..."
+        },
+        {
+          "id": "REQ-9",
+          "title": "WHEN stats answers, THE SYSTEM SHALL list orders per day for the 7 days of per_day, as a CSS bar list scaled..."
+        },
+        {
+          "id": "REQ-10",
+          "title": "WHEN stats fails, THE SYSTEM SHALL say the model and order figures are unavailable instead of showing zeros."
+        },
+        {
+          "id": "REQ-11",
+          "title": "THE SYSTEM SHALL link GitHub Actions CI (https://github.com/Hydra-Of-Malice/thokdesk/actions), /api/docs and..."
+        },
+        {
+          "id": "REQ-12",
+          "title": "WHILE the page is open, THE SYSTEM SHALL refetch health, meta and stats every 30 seconds and show \"checked N..."
+        },
+        {
+          "id": "REQ-13",
+          "title": "THE SYSTEM SHALL show a \"Status\" link next to \"Brief\" in the landing header."
+        },
+        {
+          "id": "REQ-14",
+          "title": "THE SYSTEM SHALL label the data as synthetic demo data where order counts appear, use existing design tokens..."
+        },
+        {
+          "id": "REQ-15",
+          "title": "THE SYSTEM SHALL keep the word \"password\" out of anything the backend sends to WhatsApp (this feature adds no..."
+        }
+      ],
+      "slug": "public-status-page",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T-1 Read steering, queries.py, types.ts, landing.css, market.css, /health and /meta (REQ-2, REQ-5)"
+        },
+        {
+          "done": true,
+          "text": "T-2 Confirm stats has per-day orders; add no backend field (REQ-9)"
+        },
+        {
+          "done": true,
+          "text": "T-3 Write useStatus.ts: three 30 s hooks and the seconds-since hook (REQ-12)"
+        },
+        {
+          "done": true,
+          "text": "T-4 Write Status.tsx: service checks, models, orders per day, links (REQ-1 to REQ-11)"
+        },
+        {
+          "done": true,
+          "text": "T-5 Write status.css with design tokens and reduced-motion guard (REQ-14)"
+        },
+        {
+          "done": true,
+          "text": "T-6 Add the /status route in App.tsx (REQ-1)"
+        },
+        {
+          "done": true,
+          "text": "T-7 Add the \"Status\" link next to Brief in Landing.tsx (REQ-13)"
+        },
+        {
+          "done": true,
+          "text": "T-8 Run pytest, ruff, npm run build, npm run lint; fix failures (REQ-14, REQ-15)"
+        }
+      ],
+      "title": "public-status-page"
+    },
+    {
+      "ears_count": 11,
+      "files": [
+        "scripts/demo_reset.py",
+        "tests/scripts/__init__.py",
+        "tests/scripts/test_demo_reset_script.py",
+        "render.yaml",
+        "README.md"
+      ],
+      "intro": "POST /api/v1/demo/reset exists and works. It is off unless DEMO_RESET_TOKEN is set, and it requires that token as a Bearer token. Nothing calls it on a schedule yet, so the public demo drifts as judges use it. This feature wires up a cron script and a Render cron job so the demo resets itself every...",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "WHEN scripts/demo_reset.py is run with DEMO_RESET_TOKEN set and the endpoint"
+        },
+        {
+          "id": "REQ-2",
+          "title": "WHEN scripts/demo_reset.py is run and the endpoint returns HTTP 4xx, THE SYSTEM"
+        },
+        {
+          "id": "REQ-3",
+          "title": "WHEN scripts/demo_reset.py encounters a connection error or a 5xx response on"
+        },
+        {
+          "id": "REQ-4",
+          "title": "WHEN scripts/demo_reset.py is run, THE SYSTEM SHALL never include the value of"
+        },
+        {
+          "id": "REQ-5",
+          "title": "WHEN THOKDESK_URL is not set, THE SYSTEM SHALL default to"
+        },
+        {
+          "id": "REQ-6",
+          "title": "WHEN render.yaml is applied as a Render Blueprint, THE SYSTEM SHALL include a"
+        },
+        {
+          "id": "REQ-7",
+          "title": "WHEN render.yaml is read by a developer, THE SYSTEM SHALL carry a comment"
+        },
+        {
+          "id": "REQ-8",
+          "title": "WHEN scripts/demo_reset.py is imported as a module, THE SYSTEM SHALL expose the"
+        },
+        {
+          "id": "REQ-9",
+          "title": "WHEN .env.example is read by a new developer, THE SYSTEM SHALL include"
+        },
+        {
+          "id": "REQ-10",
+          "title": "WHEN the README section covering DEMO_RESET_TOKEN is read, THE SYSTEM SHALL"
+        }
+      ],
+      "slug": "scheduled-demo-reset",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T-1 Write scripts/demo_reset.py with _post, call_reset, and main (REQ-1 through REQ-5, REQ-8)"
+        },
+        {
+          "done": true,
+          "text": "T-2 Write tests/scripts/__init__.py and tests/scripts/test_demo_reset_script.py covering success, 401, retry on 503, retry on connection error, token-not-in-output, and default URL (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5)"
+        },
+        {
+          "done": true,
+          "text": "T-3 Add the thokdesk-demo-reset cron job to render.yaml with region singapore, 6-hour schedule, and DEMO_RESET_TOKEN sync: false, and add the comment about the API service needing the same token (REQ-6, REQ-7)"
+        },
+        {
+          "done": true,
+          "text": "T-4 Add THOKDESK_URL to .env.example (REQ-9)"
+        },
+        {
+          "done": true,
+          "text": "T-5 Extend the README Deploy section to mention the cron job and scripts/demo_reset.py (REQ-10)"
+        },
+        {
+          "done": true,
+          "text": "T-6 Run uv run pytest -q tests/scripts/ and uv run ruff check scripts/demo_reset.py tests/scripts/; fix any failures"
+        }
+      ],
+      "title": "scheduled-demo-reset"
+    },
+    {
+      "ears_count": 24,
+      "files": [
+        "src/thokdesk/app/storefronts.py",
+        "web/src/console/shop.tsx",
+        "web/src/judge/specs.ts"
+      ],
+      "intro": "Let a person choose which demo storefront (sharma, gupta, agarwal, bansal, mittal) they look at, in the owner console, on /seller and in the WhatsApp seller menu.",
+      "requirements": [
+        {
+          "id": "REQ-1",
+          "title": "WHEN the system decides which storefronts an order belongs to, THE SYSTEM SHALL return the recorded..."
+        },
+        {
+          "id": "REQ-2",
+          "title": "WHEN a guest order reaches the sellers after the buyer picked a storefront on WhatsApp, THE SYSTEM SHALL..."
+        },
+        {
+          "id": "REQ-3",
+          "title": "WHEN the desk restarts, THE SYSTEM SHALL still report the storefront recorded for an order, and WHEN an order..."
+        },
+        {
+          "id": "REQ-4",
+          "title": "WHEN GET /api/v1/orders is called with storefront=KEY, THE SYSTEM SHALL return only orders belonging to that..."
+        },
+        {
+          "id": "REQ-5",
+          "title": "WHEN GET /api/v1/queue is called with storefront=KEY, THE SYSTEM SHALL return only queue orders belonging to..."
+        },
+        {
+          "id": "REQ-6",
+          "title": "WHEN GET /api/v1/stats is called with storefront=KEY, THE SYSTEM SHALL count only orders belonging to that..."
+        },
+        {
+          "id": "REQ-7",
+          "title": "WHEN GET /api/v1/stock or GET /api/v1/catalogue is called with storefront=KEY, THE SYSTEM SHALL return only..."
+        },
+        {
+          "id": "REQ-8",
+          "title": "WHEN GET /api/v1/marketplace/seller is called with storefront=KEY, THE SYSTEM SHALL return only guest orders..."
+        },
+        {
+          "id": "REQ-9",
+          "title": "IF storefront is not a known key, THEN THE SYSTEM SHALL answer 422."
+        },
+        {
+          "id": "REQ-10",
+          "title": "THE SYSTEM SHALL add storefronts (the names of the storefronts the order belongs to) to every order summary..."
+        },
+        {
+          "id": "REQ-11",
+          "title": "WHEN GET /api/v1/meta is called, THE SYSTEM SHALL return storefronts as a list of {key, name, blurb} in..."
+        },
+        {
+          "id": "REQ-12",
+          "title": "WHEN a seller enters the right passcode, or opens the seller menu without a chosen shop, THE SYSTEM SHALL ask..."
+        },
+        {
+          "id": "REQ-13",
+          "title": "WHEN the seller picks a shop, THE SYSTEM SHALL store the choice in the session (seller_shop, empty for all..."
+        },
+        {
+          "id": "REQ-14",
+          "title": "WHEN a stored session has no seller_shop, THE SYSTEM SHALL load it as \"not chosen yet\" and ask the shop..."
+        },
+        {
+          "id": "REQ-15",
+          "title": "WHEN a seller in the seller menu sends SHOP (or taps the \"Change shop\" button), THE SYSTEM SHALL ask the shop..."
+        },
+        {
+          "id": "REQ-16",
+          "title": "WHEN a new guest order is pushed to sellers, THE SYSTEM SHALL send it only to sellers whose seller_shop is..."
+        },
+        {
+          "id": "REQ-17",
+          "title": "THE SYSTEM SHALL keep every seller's right to approve or reject any guest order, and send all new WhatsApp..."
+        },
+        {
+          "id": "REQ-18",
+          "title": "WHEN the console opens, THE SYSTEM SHALL read the shop context from the ?shop=KEY URL query, else from..."
+        },
+        {
+          "id": "REQ-19",
+          "title": "WHEN the header renders, THE SYSTEM SHALL show a select with \"All shops: <distributor>\" and the storefront..."
+        },
+        {
+          "id": "REQ-20",
+          "title": "WHEN a shop is chosen, THE SYSTEM SHALL send storefront=KEY from the queue, orders, stats, stock, catalogue..."
+        },
+        {
+          "id": "REQ-21",
+          "title": "WHILE a shop is chosen, on the distributor-wide pages (Money, Shops, Insights, Restock, Guard, Audit..."
+        },
+        {
+          "id": "REQ-22",
+          "title": "WHILE the view is \"All shops\", THE SYSTEM SHALL show each order's storefront tags in Orders, the queue and..."
+        },
+        {
+          "id": "REQ-23",
+          "title": "WHEN the /seller code gate is passed, THE SYSTEM SHALL show chips \"All shops\" and the storefronts, filter by..."
+        },
+        {
+          "id": "REQ-24",
+          "title": "THE SYSTEM SHALL use existing design tokens, add no dependencies, and show only figures from API responses..."
+        }
+      ],
+      "slug": "shop-picker",
+      "tasks": [
+        {
+          "done": true,
+          "text": "T-1 Read steering, demo_menu.py, pipeline menu code, routes, queries.py, Layout.tsx, queries.ts (REQ-1 to REQ-24)"
+        },
+        {
+          "done": true,
+          "text": "T-2 Write app/storefronts.py; move STOREFRONTS there and re-export from demo_menu (REQ-1, REQ-9)"
+        },
+        {
+          "done": true,
+          "text": "T-3 Add the order_storefronts table and store methods (REQ-2, REQ-3)"
+        },
+        {
+          "done": true,
+          "text": "T-4 Record the storefront in owner_card; note_order returns the Storefront; shop_of falls back to the store (REQ-2, REQ-3)"
+        },
+        {
+          "done": true,
+          "text": "T-5 Add storefront filter and storefronts field to orders, queue, stock, catalogue, seller, stats; add storefronts to meta (REQ-4 to REQ-11)"
+        },
+        {
+          "done": true,
+          "text": "T-6 Add the seller shop question, seller_shop session field, dashboard filter, change-shop path and push filter (REQ-12 to REQ-17)"
+        },
+        {
+          "done": true,
+          "text": "T-7 Write backend tests and update the seller helpers in existing tests (REQ-1 to REQ-17)"
+        },
+        {
+          "done": true,
+          "text": "T-8 Write shop.tsx, the header select and the query hooks (REQ-18 to REQ-20)"
+        },
+        {
+          "done": true,
+          "text": "T-9 Add the distributor-wide note and the storefront tags (REQ-21, REQ-22)"
+        },
+        {
+          "done": true,
+          "text": "T-10 Add the /seller chips (REQ-23)"
+        },
+        {
+          "done": true,
+          "text": "T-11 Add the spec to the README table and web/src/judge/specs.ts; run check_kiro_specs.py (REQ-24)"
+        },
+        {
+          "done": true,
+          "text": "T-12 Run pytest, ruff, npm run build, npm run lint; fix failures (REQ-24)"
+        }
+      ],
+      "title": "shop-picker"
+    }
+  ],
+  "steering": [
+    {
+      "description": "Order rules: what code in pricing, rules, replies and orders must keep true",
+      "file": ".kiro/steering/order-rules.md",
+      "inclusion": "fileMatch",
+      "name": "order-rules",
+      "patterns": [
+        "src/thokdesk/pricing/**",
+        "src/thokdesk/rules/**",
+        "src/thokdesk/replies/**",
+        "src/thokdesk/orders/**"
+      ]
+    },
+    {
+      "description": "Owner agent: answer format",
+      "file": ".kiro/steering/owner-agent.md",
+      "inclusion": "manual",
+      "name": "owner-agent",
+      "patterns": []
+    },
+    {
+      "description": "Product: ThokDesk",
+      "file": ".kiro/steering/product.md",
+      "inclusion": "always",
+      "name": "product",
+      "patterns": []
+    },
+    {
+      "description": "Repository structure",
+      "file": ".kiro/steering/structure.md",
+      "inclusion": "always",
+      "name": "structure",
+      "patterns": []
+    },
+    {
+      "description": "Tech stack and commands",
+      "file": ".kiro/steering/tech.md",
+      "inclusion": "always",
+      "name": "tech",
+      "patterns": []
+    }
+  ]
+}

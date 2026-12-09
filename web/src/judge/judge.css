@@ -70,6 +70,7 @@
   box-shadow: var(--shadow-3);
 }
 .jd-kiro .jd-sub { color: rgb(255 255 255 / 0.65); margin-bottom: 20px; }
+.jd-kiro .jd-sub a { color: #fff; text-decoration: underline; text-decoration-color: rgb(255 255 255 / 0.4); }
 .jd-kiro dl { margin: 0; display: grid; }
 .jd-kiro dl > div { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: 4px 24px; padding: 12px 0; border-top: 1px solid rgb(255 255 255 / 0.14); }
 .jd-kiro dt { font-size: var(--t-sm); color: var(--accent-bright); }

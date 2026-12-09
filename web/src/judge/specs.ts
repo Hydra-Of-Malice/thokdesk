@@ -20,6 +20,10 @@ export const SPECS: { slug: string; purpose: string }[] = [
     purpose: 'A read-only Kiro agent for the distributor that answers from the six MCP tools and cites order ids.',
   },
   {
+    slug: 'kiro-showcase',
+    purpose: 'The /kiro page: specs, steering, hooks and the custom agent from the real files, and a live playground for the six MCP tools.',
+  },
+  {
     slug: 'live-proof-strip',
     purpose: 'A "Live now" strip on the landing page showing API status, recent orders and last order time from live responses.',
   },

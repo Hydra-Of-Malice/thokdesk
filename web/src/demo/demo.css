@@ -162,8 +162,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: min(78dvh, 760px);
-  min-height: 540px;
+  /* Fit the window below the page header, so the composer never sits under the fold. */
+  height: clamp(520px, calc(100dvh - 260px), 780px);
   border-radius: 26px;
   overflow: hidden;
   border: 10px solid #0a0a0a;
@@ -329,6 +329,64 @@
   overflow-x: auto;
   padding: 6px 10px 8px;
   scrollbar-width: none;
+  scroll-padding-inline: 10px;
+  /* Fade both edges so it reads as a row that scrolls, not chips cut in half. */
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+}
+.samples-tray.is-quiet { display: none; }
+
+/* First view of the chat: the samples as cards, so the empty thread starts something. */
+.phone2-start {
+  margin: auto 0;
+  display: grid;
+  gap: 10px;
+  padding: 4px 2px;
+}
+.phone2-start-title {
+  justify-self: center;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #fdf6d6;
+  color: #54513f;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  box-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+}
+.phone2-start-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.start-card {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 58px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--sheet);
+  box-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+  text-align: left;
+  transition: border-color 0.15s, transform 0.15s var(--ease-out);
+}
+.start-card strong { font-size: var(--t-sm); font-weight: 500; color: var(--ink); }
+.start-card span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.start-card:hover { border-color: var(--rule-strong); }
+.start-card:active { transform: scale(0.98); }
+.start-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.phone2-start-hint {
+  text-align: center;
+  font-size: 11.5px;
+  color: #6b6a5c;
 }
 .sample {
   flex: none;
@@ -425,12 +483,23 @@
 .today-live.is-on::before { background: var(--accent-bright); }
 .owner-feed {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   min-height: 28px;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  /* One line, newest first; older events fade out to the right instead of wrapping. */
+  mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent);
 }
-.owner-feed span {
+.owner-feed-label {
+  flex: none;
+  margin-right: 2px;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.owner-feed > span:not(.owner-feed-label) { flex: none; }
+.owner-feed span:not(.owner-feed-label) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -451,8 +520,12 @@
   display: grid;
   gap: 20px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
-  align-items: start;
+  align-items: stretch;
 }
+/* Cards in one row share a height; the total and buttons sit on the same line. */
+.owner-list > .oslip { display: flex; }
+.owner-list > .oslip > .slip { flex: 1; display: flex; flex-direction: column; }
+.owner-list > .oslip .oslip-foot { margin-top: auto; }
 .owner-more {
   display: inline-block;
   margin-top: 16px;

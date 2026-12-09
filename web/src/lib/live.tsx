@@ -207,6 +207,16 @@ const EVENT_TEXT: Record<string, string> = {
   owner_rejected: 'You rejected',
   alias_taught: 'Phrase taught',
   alias_forgotten: 'Phrase removed',
+  model_calls: 'Models ran',
+  demo_seller_login: 'Seller signed in',
+  guest_joined: 'Guest shop joined',
+  guest_full: 'Guest demo full',
+  invoice_issued: 'Invoice issued',
+  order_expired: 'Order expired',
+}
+
+function sentence(text: string): string {
+  return text ? text[0].toUpperCase() + text.slice(1) : text
 }
 
 export function describe(entry: AuditEntry): string {
@@ -216,5 +226,5 @@ export function describe(entry: AuditEntry): string {
     return released ? `Reply ${String(p.kind ?? '').replace(/_/g, ' ')} sent` : 'Reply stopped by the gate'
   }
   if (entry.event === 'decision' && typeof p.action === 'string') return `Desk chose ${p.action}`
-  return EVENT_TEXT[entry.event] ?? entry.event.replace(/_/g, ' ')
+  return EVENT_TEXT[entry.event] ?? sentence(entry.event.replace(/_/g, ' '))
 }
