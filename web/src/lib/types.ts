@@ -38,6 +38,8 @@ export interface GuestDemo {
   enabled: boolean
   number: string | null
   join_text: string
+  /** The demo seller code a visitor types to play the seller (a demo convenience). */
+  seller_code?: string | null
   ttl_hours: number
   credit_limit_paise: number
 }
@@ -423,4 +425,40 @@ export interface ChatEntry {
   order_id: string | null
   attachment: string | null
   buttons: { id: string; title: string }[]
+}
+
+/** One numbered item of a demo storefront, priced per case as on WhatsApp. */
+export interface StoreItem {
+  number: number
+  sku_id: string
+  name: string
+  pieces_per_case: number
+  case_price: Money
+}
+
+/** A demo seller on the buyer page; its number is the one a buyer replies on WhatsApp. */
+export interface Storefront {
+  number: number
+  key: string
+  name: string
+  blurb: string
+  items: StoreItem[]
+}
+
+export interface Storefronts {
+  menu_on: boolean
+  seller_code: string
+  seller_session_hours: number
+  storefronts: Storefront[]
+}
+
+/** A guest demo order on the seller page, with the storefront it was placed at. */
+export interface SellerOrder extends OrderSummary {
+  storefront: string | null
+}
+
+export interface SellerDesk {
+  storefronts: string[]
+  waiting: SellerOrder[]
+  decided: SellerOrder[]
 }

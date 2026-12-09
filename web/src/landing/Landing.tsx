@@ -155,6 +155,12 @@ export default function Landing() {
             <Wordmark />
           </Link>
           <div className="ld-nav-cta">
+            <Link to="/buyer" className="btn btn-sm btn-ghost ld-nav-demo">
+              Buyer
+            </Link>
+            <Link to="/seller" className="btn btn-sm btn-ghost ld-nav-demo">
+              Seller
+            </Link>
             <Link to="/brief" className="btn btn-sm btn-ghost ld-nav-demo">
               Brief
             </Link>

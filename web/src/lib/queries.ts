@@ -8,8 +8,10 @@ import type {
   OrderDetail,
   OrderSummary,
   Paged,
+  SellerDesk,
   Sku,
   Stats,
+  Storefronts,
 } from './types'
 
 export function useMeta() {
@@ -21,6 +23,24 @@ export function useQueue() {
     queryKey: ['queue'],
     queryFn: () => api.get<Paged<OrderSummary>>('/api/v1/queue'),
     refetchInterval: 20_000,
+  })
+}
+
+/** The demo storefronts with their numbered, priced items (the buyer page). */
+export function useStorefronts() {
+  return useQuery({
+    queryKey: ['marketplace', 'storefronts'],
+    queryFn: () => api.get<Storefronts>('/api/v1/marketplace/storefronts'),
+    staleTime: 60_000,
+  })
+}
+
+/** Guest demo orders waiting for the seller and the latest decided (the seller page). */
+export function useSellerDesk() {
+  return useQuery({
+    queryKey: ['marketplace', 'seller'],
+    queryFn: () => api.get<SellerDesk>('/api/v1/marketplace/seller'),
+    refetchInterval: 5_000,
   })
 }
 
@@ -67,6 +87,7 @@ export function useDecision() {
         qc.invalidateQueries({ queryKey: ['queue'] })
         qc.invalidateQueries({ queryKey: ['orders'] })
         qc.invalidateQueries({ queryKey: ['stats'] })
+        qc.invalidateQueries({ queryKey: ['marketplace', 'seller'] })
       }, 1500)
     },
   })
