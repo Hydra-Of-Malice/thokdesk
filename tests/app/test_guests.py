@@ -103,9 +103,16 @@ def seller_decides(rt: Runtime, order_id: str, decision: str = "approve") -> lis
     )
 
 
+def join(rt: Runtime, word: str = "THOK demo", sender: str = GUEST) -> list[GateResult]:
+    """The join word (or "hi") shows the buyer / seller menu; "1" picks Buyer, which registers
+    the guest shop and sends the welcome and the shop list. Returns the "1" results."""
+    send(rt, word, sender)
+    return send(rt, "1", sender)
+
+
 def place_and_confirm(rt: Runtime, text: str = ORDER) -> tuple[str, list[GateResult]]:
     """Join, order and confirm the read-back. Returns the order id and the confirm results."""
-    send(rt, "THOK demo")
+    join(rt)
     readback = send(rt, text)
     assert released(readback, "readback"), [r.message.kind for r in readback]
     confirmed = tap(rt, readback, GUEST)
@@ -145,8 +152,8 @@ def test_greetings_are_off_by_default(desk: GuestDesk) -> None:
 
 def test_hi_gets_the_whole_walkthrough(make_runtime: Callable[..., Runtime]) -> None:
     rt = make_runtime(guest_greetings="hi", public_base_url="https://desk.example")
-    results = send(rt, "hi")
-    assert len(results) == 1 and results[0].released
+    results = join(rt, "hi")
+    assert results and results[0].released
     text = results[0].message.text
     assert "How it works" in text and "https://desk.example/console/queue" in text
     assert "no sign-in" in text and "asks instead of guessing" in text
@@ -232,8 +239,9 @@ def test_join_survives_a_restart(settings: Settings, world: World) -> None:
 
 
 def test_unknown_sender_with_join_word_gets_welcome(guest_rt: Runtime) -> None:
-    results = send(guest_rt, "THOK demo")
-    assert len(results) == 1 and results[0].released
+    assert "Who are you" in send(guest_rt, "THOK demo")[0].message.text
+    results = send(guest_rt, "1")
+    assert results[0].released
     text = results[0].message.text
     assert "kirana shop" in text and "₹15,000" in text and "48 hours" in text
     assert results[0].message.to == GUEST
@@ -263,7 +271,7 @@ def test_join_word_is_ignored_when_the_demo_is_off(make_runtime: Callable[..., R
 
 
 def test_guest_order_gets_a_readback(guest_rt: Runtime) -> None:
-    send(guest_rt, "THOK demo")
+    join(guest_rt)
     results = send(guest_rt, ORDER)
     assert released(results, "readback")
 
@@ -338,7 +346,7 @@ def test_guest_cannot_approve_another_shops_order(guest_rt: Runtime) -> None:
     card = released(confirmed, "owner_card")
     assert card and card[0].message.to == REAL_OWNER
     order_id = card[0].message.order_id
-    send(guest_rt, "THOK demo")
+    join(guest_rt)
     button = button_for(card, REAL_OWNER, 0)
     assert button is not None
     guest_rt.pipeline.handle(inbound(GUEST, button=button, channel="whatsapp"))
@@ -347,7 +355,7 @@ def test_guest_cannot_approve_another_shops_order(guest_rt: Runtime) -> None:
 
 
 def test_guest_over_limit_is_held_and_waits_for_the_seller(guest_rt: Runtime) -> None:
-    send(guest_rt, "THOK demo")
+    join(guest_rt)
     results = send(guest_rt, "surf excel 1 kg 40 peti")
     held = released(results, "hold_notice")
     assert held and ReasonCode.CREDIT_LIMIT_EXCEEDED in held[0].message.reason_codes
@@ -356,7 +364,7 @@ def test_guest_over_limit_is_held_and_waits_for_the_seller(guest_rt: Runtime) ->
 
 
 def test_stop_removes_the_guest(guest_rt: Runtime) -> None:
-    send(guest_rt, "THOK demo")
+    join(guest_rt)
     results = send(guest_rt, "STOP")
     assert released(results) and "removed" in released(results)[0].message.text
     assert guest_rt.world.customer_by_wa_id(GUEST) is None
@@ -372,7 +380,7 @@ def test_the_owner_summary_leaves_guest_orders_out(guest_rt: Runtime) -> None:
 
 def test_rate_limited_guest_is_told_once(make_runtime: Callable[..., Runtime]) -> None:
     rt = make_runtime(guest_messages_per_hour=2)
-    send(rt, "THOK demo")
+    join(rt)
     send(rt, "hello")
     send(rt, "hello again")
     first = send(rt, "one more")
@@ -409,6 +417,7 @@ def test_meta_offers_the_guest_demo_when_configured(make_runtime: Callable[..., 
         "enabled": True,
         "number": "919999900000",
         "join_text": "THOK demo",
+        "seller_code": "1234567890",
         "ttl_hours": 48,
         "credit_limit_paise": 1_500_000,
     }
@@ -436,18 +445,18 @@ def test_the_api_never_shows_a_guest_number(make_runtime: Callable[..., Runtime]
 
 
 def test_a_guest_number_typed_into_the_web_chat_is_a_stranger(guest_rt: Runtime) -> None:
-    send(guest_rt, "THOK demo")
+    join(guest_rt)
     results = guest_rt.pipeline.handle(inbound(GUEST, ORDER))  # web chat, not WhatsApp
     assert [r.message.reason_codes for r in released(results)] == [[ReasonCode.UNKNOWN_SENDER]]
     assert guest_rt.store.list_orders() == []
 
 
 def test_the_welcome_mentions_repeat_only_after_an_approved_order(guest_rt: Runtime) -> None:
-    first = send(guest_rt, "THOK demo")[0].message.text
+    first = join(guest_rt)[0].message.text
     assert "mera order kahan hai" in first and "pichhla order" not in first
     order_id, _ = place_and_confirm(guest_rt)
     seller_decides(guest_rt, order_id)
-    again = released(send(guest_rt, "THOK demo"))[0].message.text
+    again = released(join(guest_rt))[0].message.text
     assert "pichhla order dobara bhej do" in again
 
 

@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     guest_join_word: str = "thok"  # matched case-insensitively as a whole word
     # Comma-separated greetings that also start the demo, only as the whole message ("hi").
     guest_greetings: str = ""
+    # The demo seller code a WhatsApp demo seller types to see and decide guest orders. It is
+    # printed in the demo itself: a demo convenience, not a credential.
+    demo_seller_code: str = "1234567890"
+    seller_session_hours: int = 2
     guest_credit_limit_paise: int = 1_500_000  # ₹15,000, so a large order shows a credit hold
     guest_ttl_hours: int = 48  # guest shops are removed this long after joining
     guest_max_active: int = 300

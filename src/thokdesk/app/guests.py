@@ -276,17 +276,26 @@ _CONSOLE_FALLBACK = {
 
 _SELLER_WAIT = {
     Language.ENGLISH: (
-        "Order #{order_id} is now with the seller. Play the seller: open {console} (open to "
-        "anyone, no sign-in), then approve or reject it. The answer comes back here."
+        "Order #{order_id} is now with {front}. To decide it as the seller: send EXIT, choose "
+        "Seller and type the demo seller code {code}. Or open {console} (open to anyone, no "
+        "sign-in). The answer comes back here."
     ),
     Language.HINGLISH: (
-        "Order #{order_id} ab seller ke paas hai. Seller aap hi baniye: {console} kholiye "
-        "(sabke liye khula, login nahi) aur approve ya reject kijiye. Jawab yahin aayega."
+        "Order #{order_id} ab {front} ke paas hai. Seller ban kar faisla kijiye: EXIT bhejiye, "
+        "Seller chuniye aur demo seller code {code} likhiye. Ya {console} kholiye (sabke liye "
+        "khula, login nahi). Jawab yahin aayega."
     ),
     Language.HINDI: (
-        "ऑर्डर #{order_id} अब सेलर के पास है। सेलर आप ही बनिए: {console} खोलिए (सबके लिए "
-        "खुला, लॉगिन नहीं) और मंज़ूर या नामंज़ूर कीजिए। जवाब यहीं आएगा।"
+        "ऑर्डर #{order_id} अब {front} के पास है। सेलर बनकर फ़ैसला कीजिए: EXIT भेजिए, Seller चुनिए "
+        "और डेमो सेलर कोड {code} लिखिए। या {console} खोलिए (सबके लिए खुला, लॉगिन नहीं)। जवाब "
+        "यहीं आएगा।"
     ),
+}
+
+_SELLER_FALLBACK = {
+    Language.ENGLISH: "the seller",
+    Language.HINGLISH: "seller",
+    Language.HINDI: "सेलर",
 }
 
 
@@ -344,15 +353,21 @@ def seller_console_url(settings: Settings) -> str:
     return f"{base}/console/queue" if base else ""
 
 
-def seller_wait(order_id: str, settings: Settings, language: Language) -> tuple[str, Allowances]:
-    """What a guest hears after confirming: the order waits for the seller in the console."""
+def seller_wait(
+    order_id: str, settings: Settings, language: Language, front: str | None = None
+) -> tuple[str, Allowances]:
+    """What a guest hears after confirming: the order waits for the seller, who decides it on
+    WhatsApp with the demo seller code or in the seller console."""
     console = seller_console_url(settings) or _CONSOLE_FALLBACK.get(
         language, _CONSOLE_FALLBACK[Language.ENGLISH]
     )
+    seller = front or _SELLER_FALLBACK.get(language, _SELLER_FALLBACK[Language.ENGLISH])
+    code = settings.demo_seller_code
     text = _SELLER_WAIT.get(language, _SELLER_WAIT[Language.ENGLISH]).format(
-        order_id=order_id, console=console
+        order_id=order_id, console=console, front=seller, code=code
     )
-    return text, Allowances(phrases=(order_id, console))
+    numbers = frozenset({Decimal(code)}) if code.isdigit() else frozenset()
+    return text, Allowances(phrases=(order_id, console, seller, code), numbers=numbers)
 
 
 def order_links(base_url: str, order_id: str) -> str:

@@ -31,6 +31,17 @@ from rapidfuzz import fuzz
 
 from thokdesk.app import notices
 from thokdesk.app.approvals import ButtonFlow, action_name, canonical
+from thokdesk.app.demo_menu import (
+    BUTTON_PREFIX,
+    ROLE,
+    SELLER,
+    SELLER_CODE,
+    SHOP,
+    SHOPS,
+    STOREFRONTS,
+    DemoMenu,
+    shop_items,
+)
 from thokdesk.app.guests import GuestDesk, GuestsFull, order_links, seller_wait, welcome
 from thokdesk.app.lazy import mod
 from thokdesk.app.master_data import MasterDataError
@@ -152,6 +163,7 @@ class Pipeline:
         self._order_locks: defaultdict[str, threading.Lock] = defaultdict(threading.Lock)
         self._order_locks_lock = threading.Lock()
         self.guests: GuestDesk | None = None  # set by the runtime (guest WhatsApp demo)
+        self.menu: DemoMenu | None = None  # set by the runtime (buyer / seller demo menu)
         self.buttons = ButtonFlow(self)
         self.negotiation = NegotiationFlow(self)
 
@@ -305,7 +317,14 @@ class Pipeline:
             SenderTier.BLOCKED,
         ):
             return True
+        if self.menu_on and self.menu is not None and self.menu.has(sender_id):
+            return True
         return self.guests is not None and self.guests.is_join(text)
+
+    @property
+    def menu_on(self) -> bool:
+        """True when the WhatsApp buyer / seller demo menu runs (the guest demo is on)."""
+        return self.menu is not None and self.guests is not None and self.guests.enabled
 
     def is_guest_order(self, order: Order) -> bool:
         """True for an order placed by a guest demo shop (see ``app.guests``)."""
@@ -434,6 +453,13 @@ class Pipeline:
                 {"sender": hash_id(message.sender_id), "reason": ReasonCode.BLOCKED_SENDER},
             )
             return []
+        if message.channel == "whatsapp" and self.menu_on:
+            routed = self._demo_menu(message, customer)
+            if isinstance(routed, list):
+                return routed
+            if routed is not None:
+                message = routed
+            customer = self.world.customer_by_wa_id(message.sender_id)
         if customer is None or customer.sender_tier is SenderTier.UNKNOWN:
             if (
                 message.channel == "whatsapp"
@@ -464,6 +490,184 @@ class Pipeline:
         if message.kind is InputKind.TEXT and not (message.text or "").strip():
             return self.notify("unsupported", message, customer.preferred_language)
         return self._order_flow(message, media_bytes, customer)
+
+    # ------------------------------------------------------------------ demo menu
+
+    def _demo_menu(
+        self, message: InboundMessage, customer: Customer | None
+    ) -> list[GateResult] | InboundMessage | None:
+        """The buyer / seller menu on WhatsApp (see ``app.demo_menu``). Returns the replies, a
+        rewritten message for the order flow (item numbers turned into words), or ``None`` to
+        let the message through unchanged."""
+        assert self.menu is not None and self.guests is not None
+        menu, sender = self.menu, message.sender_id
+        is_text = message.kind is InputKind.TEXT
+        if is_text and self.guests.is_join(message.text):
+            menu.start(sender)
+            return self._role_prompt(message)
+        session = menu.get(sender)
+        if session is None:
+            return None
+        payload = message.button_payload or ""
+        if message.kind is InputKind.BUTTON and payload.startswith(BUTTON_PREFIX):
+            pick = payload[len(BUTTON_PREFIX) :]
+        else:
+            pick = menu.choice(message.text) if is_text else ""
+        if is_text and menu.is_exit(message.text):
+            menu.start(sender)
+            return self._role_prompt(message)
+        if session.mode == ROLE:
+            if pick in {"1", "buyer"}:
+                return self._menu_buyer(message)
+            if pick in {"2", "seller"}:
+                if menu.is_seller(sender):
+                    menu.set_mode(sender, SELLER)
+                    return self._seller_dashboard(message)
+                menu.set_mode(sender, SELLER_CODE)
+                return self._menu_reply(message, *menu.code_prompt())
+            return self._role_prompt(message)
+        if session.mode == SELLER_CODE:
+            if is_text and menu.login(sender, message.text or ""):
+                self.audit("demo_seller_login", {"sender": hash_id(sender)})
+                return self._seller_dashboard(message)
+            if is_text:
+                return self._menu_reply(message, *menu.wrong_code())
+            return self._menu_reply(message, *menu.code_prompt())
+        if session.mode == SELLER:
+            if message.kind is InputKind.BUTTON:
+                return self._seller_tap(message)
+            return self._seller_dashboard(message)
+        if session.mode == SHOPS:
+            if pick.isdigit() and 1 <= int(pick) <= len(STOREFRONTS):
+                menu.set_mode(sender, SHOP, shop=int(pick))
+                return self._shop_list(message, int(pick), customer)
+            if pick.isdigit():
+                return self._menu_reply(message, *menu.shops_text())
+            return None  # an order in words, a voice note or a photo goes straight through
+        if session.mode == SHOP and is_text and customer is not None and session.shop:
+            items = shop_items(STOREFRONTS[session.shop - 1], self.world, self.engine, customer)
+            words = menu.picks(message.text, items)
+            if words:
+                return message.model_copy(update={"text": words})
+        return None
+
+    def _menu_reply(
+        self,
+        message: InboundMessage,
+        text: str,
+        allowances: Any,
+        buttons: list[tuple[str, str]] | None = None,
+    ) -> list[GateResult]:
+        out = OutboundMessage(
+            to=message.sender_id,
+            text=text,
+            language=Language.ENGLISH,
+            kind="menu",
+            buttons=[
+                Button(id=f"{BUTTON_PREFIX}{key}", title=title) for title, key in buttons or []
+            ],
+        )
+        return self.release(out, order=None, channel=message.channel, allowances=allowances)
+
+    def _role_prompt(self, message: InboundMessage) -> list[GateResult]:
+        assert self.menu is not None
+        text, allowances = self.menu.role_prompt()
+        return self._menu_reply(
+            message, text, allowances, buttons=[("Buyer", "buyer"), ("Seller", "seller")]
+        )
+
+    def _menu_buyer(self, message: InboundMessage) -> list[GateResult]:
+        """Register the sender as a guest shop (if new), then the welcome and the storefronts."""
+        assert self.menu is not None and self.guests is not None
+        shopper = self.guests.guest_for(message.sender_id)
+        if shopper is None:
+            sender = hash_id(message.sender_id)
+            try:
+                shopper = self.guests.join(message.sender_id, language=Language.ENGLISH)
+            except GuestsFull:
+                self.audit("guest_full", {"sender": sender})
+                return self.notify("guest_full", message, Language.ENGLISH)
+            except MasterDataError:
+                return self.reason_notice(ReasonCode.UNKNOWN_SENDER, message, Language.ENGLISH)
+            self.audit("guest_joined", {"sender": sender, "customer_id": shopper.customer_id})
+        self.menu.set_mode(message.sender_id, SHOPS)
+        results = self._guest_welcome(message, shopper, shopper.preferred_language)
+        return results + self._menu_reply(message, *self.menu.shops_text())
+
+    def _shop_list(
+        self, message: InboundMessage, number: int, customer: Customer | None
+    ) -> list[GateResult]:
+        assert self.menu is not None
+        shopper = customer or self.world.customer_by_wa_id(message.sender_id)
+        if shopper is None:
+            return self._menu_buyer(message)
+        front = STOREFRONTS[number - 1]
+        items = shop_items(front, self.world, self.engine, shopper)
+        return self._menu_reply(message, *self.menu.shop_text(front, items))
+
+    def _order_label(self, order: Order) -> str:
+        shop = self.world.customer(order.customer_id).shop_name
+        front = self.menu.shop_of(order.order_id) if self.menu is not None else None
+        return f"{shop} from {front}" if front else shop
+
+    def _seller_dashboard(self, message: InboundMessage) -> list[GateResult]:
+        """What waits for a demo seller: guest orders only, newest cards with buttons."""
+        assert self.menu is not None
+        queue = [
+            o
+            for status in (OrderStatus.AWAITING_OWNER_APPROVAL, OrderStatus.HELD)
+            for o in self.store.list_orders(status, limit=None)
+            if self.is_guest_order(o)
+        ]
+        queue.sort(key=lambda o: o.updated_at, reverse=True)
+        rows = [
+            (o.order_id, self._order_label(o), o.subtotal_paise, o.status is OrderStatus.HELD)
+            for o in queue[:OWNER_LIST_MAX]
+        ]
+        results = self._menu_reply(message, *self.menu.seller_summary(rows))
+        for order in queue[:OWNER_CARDS_MAX]:
+            results += self._seller_card(order, message.sender_id)
+        return results
+
+    def _seller_card(self, order: Order, to: str) -> list[GateResult]:
+        """A guest order's approval card for a demo seller, through the customer gate."""
+        replies = mod("replies")
+        customer = self.world.customer(order.customer_id)
+        ledger = self.ledger(customer)
+        decision = self.stored_decision(order)
+        card = replies.render_owner_card(
+            decision,
+            catalogue=self.world.catalogue,
+            to=to,
+            customer=customer,
+            ledger=ledger,
+            button_signer=self.signer(None),
+        )
+        allowances = replies.Allowances.for_owner_card(decision, customer=customer, ledger=ledger)
+        return self.release(card, order=order, channel="whatsapp", allowances=allowances)
+
+    def _seller_tap(self, message: InboundMessage) -> list[GateResult]:
+        """A demo seller's Approve / Reject tap on a guest order, then a one-line result."""
+        tap = verify_button(message.button_payload, self.secret)
+        results = self.buttons.handle(message, None)
+        if tap is not None:
+            order = self.store.get_order(tap.order_id)
+            if order is not None and self.is_guest_order(order):
+                state = order.status.value.replace("_", " ")
+                text = (
+                    f"Order {order.order_id} is now {state}. The buyer hears back on WhatsApp. "
+                    "Send EXIT for the menu."
+                )
+                out = OutboundMessage(
+                    to=message.sender_id, text=text, language=Language.ENGLISH, kind="menu"
+                )
+                results += self.release(
+                    out,
+                    order=None,
+                    channel=message.channel,
+                    allowances=mod("replies").Allowances(phrases=(order.order_id,)),
+                )
+        return results
 
     # ------------------------------------------------------------------ guest demo
 
@@ -505,6 +709,8 @@ class Pipeline:
         language = customer.preferred_language
         if message.kind is InputKind.TEXT and self.guests.is_stop(message.text):
             self.guests.leave(message.sender_id)
+            if self.menu is not None:
+                self.menu.forget(message.sender_id)
             self.audit(
                 "guest_left",
                 {"sender": hash_id(message.sender_id), "customer_id": customer.customer_id},
@@ -969,13 +1175,21 @@ class Pipeline:
         if guest and customer.sender_tier is not SenderTier.KNOWN:
             return []  # the guest left the demo; the real owner never gets guest cards
         if guest:
-            # A guest's order waits in the seller console (open in the demo); the guest is told
-            # where, through the customer gate. The real owner never gets a guest card.
-            text, allowances = seller_wait(order.order_id, self.settings, order.language)
+            # A guest's order waits for a seller: in the seller console, and on WhatsApp for
+            # anyone logged in as a demo seller. The guest is told where, through the customer
+            # gate. The real owner never gets a guest card.
+            front = self.menu.note_order(customer.wa_id, order.order_id) if self.menu else None
+            text, allowances = seller_wait(order.order_id, self.settings, order.language, front)
             notice = OutboundMessage(
                 to=customer.wa_id, text=text, language=order.language, kind="seller_wait"
             )
-            return self.release(notice, order=order, channel=order.channel, allowances=allowances)
+            results = self.release(
+                notice, order=order, channel=order.channel, allowances=allowances
+            )
+            if self.menu_on and self.menu is not None and order.channel == "whatsapp":
+                for seller in self.menu.sellers():
+                    results += self._seller_card(order, seller)
+            return results
         ledger = self.ledger(customer)
         card = replies.render_owner_card(
             decision,
@@ -1270,6 +1484,10 @@ class Pipeline:
         """
         if not message.buttons:
             return message
+        if order is None and message.kind == "menu":
+            # Demo menu choices ("demo:buyer") carry no order and no authority: keep them.
+            menu_buttons = [b for b in message.buttons if b.id.startswith(BUTTON_PREFIX)]
+            return message.model_copy(update={"buttons": menu_buttons})
         if order is None:
             log.warning("dropping buttons on a %s message without an order", message.kind)
             return message.model_copy(update={"buttons": []})
