@@ -277,17 +277,17 @@ _CONSOLE_FALLBACK = {
 _SELLER_WAIT = {
     Language.ENGLISH: (
         "Order #{order_id} is now with {front}. To decide it as the seller: send EXIT, choose "
-        "Seller and type the demo seller code {code}. Or open {console} (open to anyone, no "
+        "Seller and type the demo passcode {code}. Or open {console} (open to anyone, no "
         "sign-in). The answer comes back here."
     ),
     Language.HINGLISH: (
         "Order #{order_id} ab {front} ke paas hai. Seller ban kar faisla kijiye: EXIT bhejiye, "
-        "Seller chuniye aur demo seller code {code} likhiye. Ya {console} kholiye (sabke liye "
+        "Seller chuniye aur demo passcode {code} likhiye. Ya {console} kholiye (sabke liye "
         "khula, login nahi). Jawab yahin aayega."
     ),
     Language.HINDI: (
         "ऑर्डर #{order_id} अब {front} के पास है। सेलर बनकर फ़ैसला कीजिए: EXIT भेजिए, Seller चुनिए "
-        "और डेमो सेलर कोड {code} लिखिए। या {console} खोलिए (सबके लिए खुला, लॉगिन नहीं)। जवाब "
+        "और डेमो पासकोड {code} लिखिए। या {console} खोलिए (सबके लिए खुला, लॉगिन नहीं)। जवाब "
         "यहीं आएगा।"
     ),
 }

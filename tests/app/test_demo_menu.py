@@ -74,7 +74,7 @@ def test_hi_asks_buyer_or_seller(rt: Runtime) -> None:
     results = released(send(rt, "hi"))
     assert len(results) == 1
     message = results[0].message
-    assert "Buyer" in message.text and "Seller" in message.text
+    assert "Buyer" in message.text and "Seller" in message.text and CODE in message.text
     assert [b.title for b in message.buttons] == ["Buyer", "Seller"]
     assert rt.world.customer_by_wa_id(BUYER) is None  # nothing registered yet
 
@@ -182,9 +182,35 @@ def test_a_demo_seller_cannot_decide_a_registered_shops_order(rt: Runtime) -> No
     assert order is not None and order.status is OrderStatus.AWAITING_OWNER_APPROVAL
 
 
-def test_the_owner_is_not_sent_the_menu(rt: Runtime) -> None:
-    results = released(rt.pipeline.handle(inbound(REAL_OWNER, "hi", channel="whatsapp")))
-    assert results and "Who are you" not in results[0].message.text
+def test_the_owner_gets_the_menu_with_an_owner_option(rt: Runtime) -> None:
+    results = released(send(rt, "hi", REAL_OWNER))
+    assert len(results) == 1 and "Who are you" in results[0].message.text
+    assert [b.title for b in results[0].message.buttons] == ["Buyer", "Seller", "Owner"]
+    summary = texts(send(rt, "3", REAL_OWNER))
+    assert "Nothing waits for you" in summary or "await your approval" in summary
+    assert rt.pipeline.menu.get(REAL_OWNER) is None  # back to the owner's own flow
+
+
+def test_the_owner_can_buy_then_decide_as_seller(rt: Runtime) -> None:
+    order_id, confirmed = buy(rt, sender=REAL_OWNER)
+    assert released(confirmed, "seller_wait")
+    send(rt, "exit", REAL_OWNER)
+    assert CODE in texts(send(rt, "2", REAL_OWNER))
+    dashboard = send(rt, CODE, REAL_OWNER)
+    cards = [r for r in released(dashboard, "owner_card") if r.message.order_id == order_id]
+    assert cards
+    tapped = rt.pipeline.handle(
+        inbound(REAL_OWNER, button=button_for(cards, REAL_OWNER, 0), channel="whatsapp")
+    )
+    order = rt.store.get_order(order_id)
+    assert order is not None and order.status is OrderStatus.APPROVED
+    assert released(tapped, "confirmation")
+
+
+def test_the_seller_asks_for_a_passcode(rt: Runtime) -> None:
+    send(rt, "hi", SELLER)
+    prompt = texts(send(rt, "2", SELLER))
+    assert "passcode" in prompt and CODE in prompt and "password" not in prompt.lower()
 
 
 def test_menu_off_without_the_guest_demo(settings: Settings, world: World) -> None:
