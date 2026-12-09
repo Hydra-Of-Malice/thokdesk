@@ -83,3 +83,84 @@ def test_stats_endpoint_reports_models(client: WebClient, runtime: Runtime) -> N
     assert models["readback_seconds"]["n"] == 1
     assert models["sie_calls_per_order"]["n"] == 0  # fake providers are not SIE
     assert models["by_model"]
+
+
+# ---------------------------------------------------------------------------
+# cost_per_order estimate
+# ---------------------------------------------------------------------------
+
+
+def _make_entry(order_id: str, models: list[str]) -> dict[str, Any]:
+    """Minimal audit entry with the given models called once each."""
+    calls = [{"slot": "x", "model": m, "op": "run", "ms": 10.0, "ok": True} for m in models]
+    return {
+        "created_at": datetime(2026, 1, 1, tzinfo=UTC),
+        "order_id": order_id,
+        "payload": {"handle_ms": 1000, "first_reply": "readback", "calls": calls},
+    }
+
+
+def test_cost_per_order_no_prices() -> None:
+    """When no prices are configured cost_per_order stays None."""
+    entries = [_make_entry("ord-1", ["fake:alpha", "fake:beta"])]
+    stats = model_stats(entries)
+    assert stats["cost_per_order"] is None
+
+
+def test_cost_per_order_no_prices_empty_dict() -> None:
+    """Passing an empty dict is equivalent to passing no prices."""
+    entries = [_make_entry("ord-1", ["fake:alpha"])]
+    stats = model_stats(entries, prices={})
+    assert stats["cost_per_order"] is None
+
+
+def test_cost_per_order_partial_prices() -> None:
+    """When only some models have prices, unpriced models are listed and excluded from the
+    estimate; the estimate uses only the priced model calls."""
+    # ord-1: fake:alpha (priced at 0.02) + fake:beta (unpriced)  → order cost = 0.02
+    # ord-2: fake:alpha (priced at 0.02) + fake:beta (unpriced)  → order cost = 0.02
+    entries = [
+        _make_entry("ord-1", ["fake:alpha", "fake:beta"]),
+        _make_entry("ord-2", ["fake:alpha", "fake:beta"]),
+    ]
+    stats = model_stats(entries, prices={"fake:alpha": 0.02})
+    cpo = stats["cost_per_order"]
+    assert cpo is not None
+    assert cpo["estimate_usd"] == round(0.02, 4)
+    assert cpo["basis"] == "per-call prices from MODEL_PRICES"
+    assert "fake:alpha" in cpo["priced_models"]
+    assert "fake:beta" in cpo["unpriced_models"]
+    assert cpo["orders"] == 2
+
+
+def test_cost_per_order_full_prices_correct_median() -> None:
+    """When all models are priced, estimate_usd equals the median of per-order sums.
+
+    ord-1 uses fake:alpha once and fake:gamma once → 0.03 + 0.07 = 0.10
+    ord-2 uses fake:alpha twice                    → 0.03 * 2    = 0.06
+    ord-3 uses fake:gamma once                     → 0.07
+    Sorted per-order costs: [0.06, 0.07, 0.10] → median = 0.07
+    """
+    entries = [
+        _make_entry("ord-1", ["fake:alpha", "fake:gamma"]),
+        _make_entry("ord-2", ["fake:alpha", "fake:alpha"]),
+        _make_entry("ord-3", ["fake:gamma"]),
+    ]
+    prices = {"fake:alpha": 0.03, "fake:gamma": 0.07}
+    stats = model_stats(entries, prices=prices)
+    cpo = stats["cost_per_order"]
+    assert cpo is not None
+    assert cpo["estimate_usd"] == round(0.07, 4)
+    assert cpo["unpriced_models"] == []
+    assert cpo["orders"] == 3
+
+
+def test_cost_per_order_malformed_model_prices_env() -> None:
+    """MODEL_PRICES set to invalid JSON raises ValidationError at settings load time."""
+    import pytest
+    from pydantic import ValidationError
+
+    from thokdesk.config import Settings
+
+    with pytest.raises(ValidationError):
+        Settings(model_prices="{bad json}")  # type: ignore[arg-type]

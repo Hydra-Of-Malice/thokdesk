@@ -188,6 +188,12 @@ npm --prefix web run build
 
 Create a Render Blueprint from [render.yaml](render.yaml) for the static frontend, Docker API service and PostgreSQL database. See [setup and deployment](docs/setup.md#4-deploy) for provider keys, WhatsApp transports and the smoke test. The live API describes its routes at `/api/docs`.
 
+`render.yaml` also includes a `thokdesk-demo-reset` cron job that runs `scripts/demo_reset.py` every six hours to restore the shared demo to seed stock and close stale open orders. Set `DEMO_RESET_TOKEN` on **both** the `thokdesk` API service and the `thokdesk-demo-reset` cron job in the Render dashboard (the same value for both). The script reads `THOKDESK_URL` (defaults to `https://thokdesk.onrender.com`) and can also be run locally:
+
+```bash
+THOKDESK_URL=http://localhost:8000 DEMO_RESET_TOKEN=... python scripts/demo_reset.py
+```
+
 ## Working on ThokDesk with Kiro
 
 The repository is configured for [Kiro](https://kiro.dev) (the files are in [`.kiro/`](.kiro)):
@@ -200,6 +206,14 @@ The repository is configured for [Kiro](https://kiro.dev) (the files are in [`.k
 uv sync --extra mcp
 THOKDESK_API_URL=http://localhost:8000 uv run thokdesk mcp   # stdio; Kiro starts it from mcp.json
 ```
+
+Three features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
+
+| Spec | What it added |
+|---|---|
+| [`demo-voice-sample`](.kiro/specs/demo-voice-sample) | The Hindi voice note sample on `/demo`, with an offline fallback in `scripts/make_demo_samples.py` |
+| [`scheduled-demo-reset`](.kiro/specs/scheduled-demo-reset) | `scripts/demo_reset.py` and the `thokdesk-demo-reset` Render cron job |
+| [`cost-per-order-estimate`](.kiro/specs/cost-per-order-estimate) | The `MODEL_PRICES` setting and the cost-per-order estimate in `/api/v1/stats` |
 
 ## Repository map
 

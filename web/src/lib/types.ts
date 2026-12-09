@@ -367,7 +367,15 @@ export interface Stats {
     sie_calls_per_order: { n: number; median: number | null }
     by_model: Record<string, { calls: number; median_ms: number }>
     failed_calls: number
-    cost_per_order: null
+    cost_per_order:
+      | null
+      | {
+          estimate_usd: number
+          basis: string
+          priced_models: string[]
+          unpriced_models: string[]
+          orders: number
+        }
   }
 }
 

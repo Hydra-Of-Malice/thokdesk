@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -125,11 +127,24 @@ class Settings(BaseSettings):
     payment_reminder_upi_id: str = ""  # adds a "pay by UPI" line to reminders when set
     payment_reminders_auto: bool = False  # True: the background sweep follows up once a day
 
+    # Per-call price estimate: JSON object mapping model key (as it appears in stats by_model)
+    # to a price in US dollars per call. Example: {"sie:whisper-large-v3-turbo": 0.001}
+    # Leave empty to omit cost_per_order from /api/v1/stats.
+    model_prices: Annotated[dict[str, float], NoDecode] = Field(default_factory=dict)
+
     # Matching thresholds (overridden by the fitted calibrator's chosen threshold)
     match_accept_threshold: float = 0.80
     match_ambiguity_margin: float = 0.10
     # Fitted matcher calibrators, one <arm>.json per arm (scripts/fit_calibrator.py)
     calibration_dir: str = "data/calibration"
+
+    @field_validator("model_prices", mode="before")
+    @classmethod
+    def _parse_model_prices(cls, value: Any) -> Any:
+        """Accept a JSON object string; an empty or blank value means no prices."""
+        if isinstance(value, str):
+            return json.loads(value) if value.strip() else {}
+        return value
 
 
 @lru_cache
