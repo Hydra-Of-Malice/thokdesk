@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 from tests.replies import builders as b
 from thokdesk.domain import Catalogue, Language, Order, OutboundMessage, ReasonCode
 from thokdesk.replies import Allowances, CommitmentChecker, OutboundGate, render
@@ -120,3 +122,32 @@ def test_allowances_are_passed_to_the_checker(
     assert not gate.release(message, order=order, offers=[]).released
     allowances = Allowances(amounts_paise=frozenset({1840000}))
     assert gate.release(message, order=order, offers=[], allowances=allowances).released
+
+
+def test_fixed_menu_messages_skip_the_guard(
+    catalogue: Catalogue, checker: CommitmentChecker
+) -> None:
+    menu = OutboundMessage(
+        to="919812345678", text="Who are you? Reply 1 or 2.", language=Language.ENGLISH, kind="menu"
+    )
+    gate = OutboundGate(checker, b.StubGuard(bad_word="Who"))
+    result = gate.release(
+        menu,
+        order=None,
+        offers=[],
+        allowances=Allowances(numbers=frozenset({Decimal(1), Decimal(2)})),
+    )
+    assert result.released and result.guard is None
+    other = menu.model_copy(update={"kind": "info"})
+    allowed = Allowances(numbers=frozenset({Decimal(1), Decimal(2)}))
+    assert not gate.release(other, order=None, offers=[], allowances=allowed).released
+
+
+def test_menu_messages_still_face_the_commitment_checker(
+    catalogue: Catalogue, checker: CommitmentChecker
+) -> None:
+    menu = OutboundMessage(
+        to="919812345678", text="Pay ₹999 now.", language=Language.ENGLISH, kind="menu"
+    )
+    result = OutboundGate(checker, b.StubGuard(bad_word="zzz")).release(menu, order=None, offers=[])
+    assert not result.released and ReasonCode.COMMITMENT_BLOCKED in result.reason_codes

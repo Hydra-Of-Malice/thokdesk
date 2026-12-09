@@ -102,7 +102,7 @@ def test_item_numbers_become_an_order(rt: Runtime) -> None:
     order = rt.store.get_order(order_id)
     assert order is not None and order.lines and order.lines[0].qty_in_unit == 2
     wait = released(confirmed, "seller_wait")[0].message.text
-    assert STOREFRONTS[0].name in wait and CODE in wait
+    assert STOREFRONTS[0].name in wait and "Seller" in wait and CODE not in wait
 
 
 def test_picks_parser() -> None:
