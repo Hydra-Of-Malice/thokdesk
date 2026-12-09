@@ -149,7 +149,7 @@ export default function Judge() {
               <div>
                 <p className="jd-do">{s.title}</p>
                 <p className="jd-get">
-                  <span>You get</span> {s.get}
+                  <span>You get:</span> {s.get}
                 </p>
               </div>
             </li>

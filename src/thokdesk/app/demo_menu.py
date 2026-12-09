@@ -8,18 +8,20 @@
   buttons. A seller may decide guest demo orders only, never a registered shop's order.
 
 Storefronts are views of the one distributor catalogue, grouped by category, so every order
-still goes through the same matching, pricing, rules and gates. Menu state lives in memory: a
-restart simply shows the menu again on the next "hi".
+still goes through the same matching, pricing, rules and gates. Menu state is kept in memory
+and written through to the store (``demo_menu_sessions``), so a restart or deploy keeps each
+number's place, its seller login and which storefront each order was placed at.
 """
 
 from __future__ import annotations
 
+import logging
 import re
 import threading
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from thokdesk.domain.enums import UnitKind
 from thokdesk.pricing import format_inr
@@ -41,6 +43,8 @@ SELLER_CODE = "seller_code"
 SELLER = "seller"
 BUTTON_PREFIX = "demo:"
 ITEMS_PER_SHOP = 8
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -134,14 +138,59 @@ class Session:
     orders_shop: dict[str, str] = field(default_factory=dict)  # order id -> storefront name
 
 
-class DemoMenu:
-    """In-memory menu state per WhatsApp number, and the texts the menu sends."""
+def _dump(session: Session) -> dict[str, Any]:
+    return {
+        "mode": session.mode,
+        "shop": session.shop,
+        "seller_until": session.seller_until.isoformat() if session.seller_until else None,
+        "orders_shop": dict(session.orders_shop),
+    }
 
-    def __init__(self, settings: Settings, *, now: Callable[[], datetime] | None = None) -> None:
+
+def _load(data: dict[str, Any]) -> Session:
+    until = data.get("seller_until")
+    return Session(
+        mode=str(data.get("mode") or ROLE),
+        shop=data.get("shop"),
+        seller_until=datetime.fromisoformat(until) if until else None,
+        orders_shop={str(k): str(v) for k, v in (data.get("orders_shop") or {}).items()},
+    )
+
+
+class DemoMenu:
+    """Menu state per WhatsApp number (in memory, written through to ``store`` when given),
+    and the texts the menu sends."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        now: Callable[[], datetime] | None = None,
+        store: Any = None,
+    ) -> None:
         self.settings = settings
         self._now = now or (lambda: datetime.now(tz=UTC))
         self._lock = threading.Lock()
+        self._store = store
         self._sessions: dict[str, Session] = {}
+        if store is not None:
+            try:
+                self._sessions = {w: _load(d) for w, d in store.menu_sessions().items()}
+            except Exception:  # a broken row must not stop the desk; the menu starts fresh
+                log.exception("could not load demo menu sessions")
+
+    def _save(self, wa_id: str) -> None:
+        """Write one number's session through to the store (call with the lock held)."""
+        if self._store is None:
+            return
+        session = self._sessions.get(wa_id)
+        try:
+            if session is None:
+                self._store.delete_menu_session(wa_id)
+            else:
+                self._store.put_menu_session(wa_id, _dump(session))
+        except Exception:  # the in-memory state still serves this process
+            log.exception("could not save the demo menu session")
 
     # ------------------------------------------------------------------ state
 
@@ -157,18 +206,21 @@ class DemoMenu:
         """Drop the number's menu state (it left the demo)."""
         with self._lock:
             self._sessions.pop(wa_id, None)
+            self._save(wa_id)
 
     def start(self, wa_id: str) -> Session:
         """Back to the buyer-or-seller question; a seller login stays valid."""
         with self._lock:
             session = self._sessions.setdefault(wa_id, Session())
             session.mode, session.shop = ROLE, None
+            self._save(wa_id)
             return session
 
     def set_mode(self, wa_id: str, mode: str, *, shop: int | None = None) -> Session:
         with self._lock:
             session = self._sessions.setdefault(wa_id, Session())
             session.mode, session.shop = mode, shop
+            self._save(wa_id)
             return session
 
     def login(self, wa_id: str, code: str) -> bool:
@@ -180,6 +232,7 @@ class DemoMenu:
             session = self._sessions.setdefault(wa_id, Session())
             session.mode = SELLER
             session.seller_until = self._now() + timedelta(hours=self.settings.seller_session_hours)
+            self._save(wa_id)
         return True
 
     def is_seller(self, wa_id: str) -> bool:
@@ -200,6 +253,7 @@ class DemoMenu:
                 return None
             name = STOREFRONTS[session.shop - 1].name
             session.orders_shop[order_id] = name
+            self._save(wa_id)
             return name
 
     def shop_of(self, order_id: str) -> str | None:

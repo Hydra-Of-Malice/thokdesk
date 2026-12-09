@@ -223,3 +223,28 @@ def test_menu_off_without_the_guest_demo(settings: Settings, world: World) -> No
         assert runtime.pipeline.handle(inbound(BUYER, "hi", channel="whatsapp")) == []
     finally:
         runtime.store.close()
+
+
+def test_menu_state_survives_a_restart(rt: Runtime, settings: Settings, world: World) -> None:
+    order_id, _ = buy(rt)
+    send(rt, "hi", SELLER)
+    send(rt, "2", SELLER)
+    send(rt, CODE, SELLER)
+    values: dict[str, Any] = {
+        "guest_demo": True,
+        "thokdesk_shared_number": True,
+        "guest_greetings": "hi,hello",
+        "owner_wa_id": REAL_OWNER,
+        "public_base_url": "https://desk.example",
+    }
+    again = build_runtime(settings.model_copy(update=values), world=world, whatsapp=None)
+    try:
+        menu = again.pipeline.menu
+        session = menu.get(BUYER)
+        assert session is not None and session.mode == "shop" and session.shop == 1
+        assert menu.is_seller(SELLER)
+        assert menu.shop_of(order_id) == STOREFRONTS[0].name
+        send(again, "STOP")
+        assert menu.get(BUYER) is None
+    finally:
+        again.store.close()

@@ -32,6 +32,7 @@ from thokdesk.orders.state_machine import (
 )
 from thokdesk.orders.tables import (
     audit_log,
+    demo_menu_sessions,
     fingerprints,
     inbox,
     invoices,
@@ -529,6 +530,35 @@ class Store:
             number: (Button(title=title, id=payload), datetime.fromisoformat(expires_at))
             for number, (title, payload, expires_at) in stored.items()
         }
+
+    # Demo menu sessions (not audited: menu position only) ----------------------------------
+
+    def menu_sessions(self) -> dict[str, dict[str, Any]]:
+        """Every stored demo menu session, keyed by WhatsApp number."""
+        table = demo_menu_sessions
+        with self._engine.connect() as conn:
+            return {row.sender_id: row.data for row in conn.execute(select(table))}
+
+    def put_menu_session(self, sender_id: str, data: dict[str, Any]) -> None:
+        """Insert or replace one number's demo menu session."""
+        table = demo_menu_sessions
+        for attempt in range(2):
+            try:
+                with self._engine.begin() as conn:
+                    result = conn.execute(
+                        update(table).where(table.c.sender_id == sender_id).values(data=data)
+                    )
+                    if result.rowcount == 0:
+                        conn.execute(insert(table).values(sender_id=sender_id, data=data))
+                return
+            except IntegrityError:  # a concurrent insert of the same number
+                if attempt:
+                    raise
+
+    def delete_menu_session(self, sender_id: str) -> None:
+        table = demo_menu_sessions
+        with self._engine.begin() as conn:
+            conn.execute(delete(table).where(table.c.sender_id == sender_id))
 
     # Owner-maintained master data -----------------------------------------------------------
 

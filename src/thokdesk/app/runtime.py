@@ -73,7 +73,7 @@ class Runtime:
         self.master = MasterData(pipeline, store, owner_wa_id=settings.owner_wa_id)
         self.guests = GuestDesk(self.master, store, settings, now=pipeline.now)
         pipeline.guests = self.guests
-        pipeline.menu = DemoMenu(settings, now=pipeline.now)
+        pipeline.menu = DemoMenu(settings, now=pipeline.now, store=store)
         self.followups = PaymentFollowups(pipeline, store, settings)
         self.failures: deque[DeliveryFailure] = deque(maxlen=20)
         self.delivery_statuses = dict.fromkeys(COUNTED_DELIVERY_STATUSES, 0)
