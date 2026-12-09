@@ -365,7 +365,9 @@ export interface Stats {
   models?: {
     readback_seconds: { n: number; median: number | null; p95: number | null }
     sie_calls_per_order: { n: number; median: number | null }
-    by_model: Record<string, { calls: number; median_ms: number }>
+    /** SIE credits as SIE itself reported them in each response, summed per order. */
+    sie_credits_per_order?: { n: number; median: number | null; p90: number | null; total: number }
+    by_model: Record<string, { calls: number; median_ms: number; credits?: number }>
     failed_calls: number
     cost_per_order:
       | null

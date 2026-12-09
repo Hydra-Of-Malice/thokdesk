@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
 import { Wordmark } from '../components/Wordmark'
 import { useGuestDemo } from '../landing/guest'
+import { useMeta, useStats } from '../lib/queries'
 import '../landing/landing.css'
 import './brief.css'
 
@@ -27,11 +28,12 @@ interface Row {
 const MUST: Row[] = [
   {
     line: 'Use SIE. There’s no minimum number of models or capabilities.',
-    how: 'Seven SIE models read voice, photos and PDFs, propose order-line spans, retrieve and rerank catalogue packs, and guard every reply. None of them sets a number.',
+    how: 'Nine SIE models read voice, photos and PDFs, sort short replies, propose order-line spans, retrieve and rerank catalogue packs, guard every reply and mask personal data before it reaches an outside AI agent. None of them sets a number.',
     measured: 'Lines auto-accepted: 60.2% with SIE retrieval and reranking, 57.0% without',
     proofs: [
       { label: 'Models and their limits', href: `${REPO}#where-sie-does-the-work` },
       { label: 'providers/sie.py', href: blob('src/thokdesk/providers/sie.py') },
+      { label: 'Small-model router, measured', href: blob('eval/runs/intent-router.md') },
     ],
   },
   {
@@ -133,6 +135,69 @@ const MISSES = [
   { figure: '1 of 27', text: 'unsafe replies got past both the checker and the guard model (an abusive English message).' },
 ]
 
+// From eval/runs/intent-router.md (live SIE run, 280 messages). Credits are SIE's own figures.
+const ROUTER = [
+  { figure: '0 of 261', text: 'orders and price asks went past the 27B extraction model. Every one was read by it.' },
+  { figure: '12 of 19', text: 'confirmations, greetings and payment claims were answered without it, because the rules and a small classifier agreed.' },
+  { figure: '1 vs 9', text: 'SIE credits: the GLiClass classifier call against the Qwen3.8-27B call it replaces.' },
+  { figure: '0.9 s', text: 'saved per skipped call (median), on top of the credits.' },
+]
+
+const LIVE_DAYS = 7
+
+/** Measured on the live desk: SIE credits per order, as SIE reported them in each response. */
+function LiveCredits() {
+  const meta = useMeta()
+  const stats = useStats(LIVE_DAYS)
+  const models = stats.data?.models
+  const credits = models?.sie_credits_per_order
+  if (meta.data?.mode !== 'live' || !models || !credits || credits.n === 0) {
+    return (
+      <p className="brief-foot">
+        On the live desk, every SIE response reports the credits it charged, and the desk adds them up per order at{' '}
+        <code>/api/v1/stats</code>. No order has been measured in the last {LIVE_DAYS} days yet.
+      </p>
+    )
+  }
+  const sie = Object.entries(models.by_model)
+    .filter(([name, m]) => name.startsWith('sie:') && (m.credits ?? 0) > 0)
+    .sort((a, b) => (b[1].credits ?? 0) - (a[1].credits ?? 0))
+  return (
+    <div className="brief-live">
+      <p>
+        Live desk, last {LIVE_DAYS} days: a median order cost <strong className="num">{credits.median}</strong> SIE credits (90th percentile{' '}
+        <span className="num">{credits.p90}</span>, over <span className="num">{credits.n}</span> {credits.n === 1 ? 'order' : 'orders'}). These
+        are the credits SIE returned with each call, not an estimate.
+      </p>
+      {sie.length > 0 && (
+        <table className="brief-credits">
+          <caption>Where the credits went</caption>
+          <thead>
+            <tr>
+              <th scope="col">SIE model</th>
+              <th scope="col">Calls</th>
+              <th scope="col">Credits</th>
+              <th scope="col">Median ms</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sie.map(([name, m]) => (
+              <tr key={name}>
+                <th scope="row" className="num">
+                  {name.replace(/^sie:/, '')}
+                </th>
+                <td className="num">{m.calls}</td>
+                <td className="num">{m.credits}</td>
+                <td className="num">{m.median_ms}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+}
+
 function ProofLink({ p }: { p: Proof }) {
   if (p.internal)
     return (
@@ -228,6 +293,30 @@ export default function Brief() {
         <section className="ld-section" aria-label="Requirements">
           <Table caption="The agent must" rows={MUST} />
           <Table caption="The demo must show" rows={DEMO} />
+        </section>
+
+        <section className="ld-section" aria-labelledby="cost-title">
+          <div className="ld-head">
+            <h2 id="cost-title">What the SIE work costs.</h2>
+            <p>
+              A small classifier on SIE reads short replies first. The 27B model runs only when a message could carry an order. The figures
+              below come from a live run on SIE Serverless.
+            </p>
+          </div>
+          <dl className="brief-misses brief-router">
+            {ROUTER.map((m) => (
+              <div key={m.figure}>
+                <dt className="num">{m.figure}</dt>
+                <dd>{m.text}</dd>
+              </div>
+            ))}
+          </dl>
+          <LiveCredits />
+          <p className="brief-foot">
+            <a href={blob('eval/runs/intent-router.md')} className="ld-link">
+              The router run, message by message <ArrowUpRight aria-hidden />
+            </a>
+          </p>
         </section>
 
         <section className="ld-section" aria-labelledby="closest-title">
