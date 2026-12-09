@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from thokdesk.app.demo_menu import DemoMenu
 from thokdesk.app.followups import PaymentFollowups
 from thokdesk.app.guests import GuestDesk
 from thokdesk.app.lazy import mod
@@ -72,6 +73,7 @@ class Runtime:
         self.master = MasterData(pipeline, store, owner_wa_id=settings.owner_wa_id)
         self.guests = GuestDesk(self.master, store, settings, now=pipeline.now)
         pipeline.guests = self.guests
+        pipeline.menu = DemoMenu(settings, now=pipeline.now)
         self.followups = PaymentFollowups(pipeline, store, settings)
         self.failures: deque[DeliveryFailure] = deque(maxlen=20)
         self.delivery_statuses = dict.fromkeys(COUNTED_DELIVERY_STATUSES, 0)

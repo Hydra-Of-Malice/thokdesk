@@ -90,6 +90,7 @@ def guest_demo_meta(runtime: Runtime) -> dict[str, Any]:
         "enabled": enabled,
         "number": number if enabled else None,
         "join_text": join_text,
+        "seller_code": settings.demo_seller_code if enabled else None,
         "ttl_hours": settings.guest_ttl_hours,
         "credit_limit_paise": settings.guest_credit_limit_paise,
     }

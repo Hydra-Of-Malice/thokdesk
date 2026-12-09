@@ -140,6 +140,22 @@ class ButtonFlow:
                 p.audit("button_rejected", {"why": "unknown_order", "order": tap.order_id})
                 return self._stale(message, customer, language)
             action = canonical(tap.action)
+            if (
+                customer is None
+                and not p.is_owner(message.sender_id)
+                and not (
+                    p.menu is not None
+                    and p.menu.is_seller(message.sender_id)
+                    and p.is_guest_order(order)
+                )
+            ):
+                # A demo seller (a stranger who typed the demo code) decides guest orders only.
+                p.audit(
+                    "button_rejected",
+                    {"why": "not_allowed", "action": tap.action, "by_owner": False},
+                    order_id=order.order_id,
+                )
+                return p.notify("not_allowed", message, language)
             # A guest demo shop also plays the owner, for its own orders only.
             by_owner = customer is None or (
                 action in OWNER_ACTIONS
