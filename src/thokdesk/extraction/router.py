@@ -24,16 +24,16 @@ from thokdesk.providers.base import ProviderError, TextClassifier
 logger = logging.getLogger(__name__)
 
 INTENT_LABELS: dict[Intent, str] = {
-    Intent.ORDER: "ordering goods",
-    Intent.PRICE_ASK: "asking for a discount or a lower price",
-    Intent.CHANGE: "changing an existing order",
-    Intent.CANCEL: "cancelling an order",
-    Intent.CONFIRM: "confirming or agreeing",
-    Intent.PAYMENT_CLAIM: "saying a payment was made",
-    Intent.ENQUIRY: "asking about stock, price or delivery",
-    Intent.GREETING: "greeting or thanks",
+    Intent.ORDER: "product order with quantities",
+    Intent.CONFIRM: "short yes or okay reply",
+    Intent.GREETING: "greeting",
+    Intent.PAYMENT_CLAIM: "payment confirmation",
+    Intent.ENQUIRY: "question",
 }
-"""Plain-English label per intent, as the zero-shot classifier reads them."""
+"""The five kinds of message the classifier tells apart, as plain-English labels. Chosen on
+``eval/datasets/router.jsonl`` against other label sets: fewer, shorter labels scored the
+short Hinglish replies best (``eval/runs/intent-router.md``). Price asks, changes and
+cancellations are left to the rules, whose cue words for them are sticky."""
 
 ROUTABLE = frozenset({Intent.CONFIRM, Intent.GREETING, Intent.PAYMENT_CLAIM})
 """Intents that keep no order lines, so the large model's spans would be dropped anyway."""

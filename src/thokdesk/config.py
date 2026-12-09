@@ -65,7 +65,7 @@ class Settings(BaseSettings):
     # Skip the 27B extraction call when the rules and the small classifier agree on an intent
     # that carries no order lines (confirm, greeting, payment claim) at or above this score.
     intent_router: bool = True
-    intent_router_threshold: float = 0.85
+    intent_router_threshold: float = 0.75
     # Superlinked PII model that masks names and places in text sent to outside AI tools (the
     # MCP server); phone numbers, UPI ids and emails are always masked by pattern too.
     sie_model_pii: str = "superlinked/pii-redact"
