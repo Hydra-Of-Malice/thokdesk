@@ -113,6 +113,9 @@ services:
       # "false" opens the owner pages, web chat and owner API with no password (public demo).
       - key: OWNER_LOGIN
         sync: false
+      # Set to enable POST /api/v1/demo/reset (also set on thokdesk-demo-reset cron job below).
+      - key: DEMO_RESET_TOKEN
+        sync: false
 
   # The owner frontend in web/, served at https://thokdesk.pallabdas.me: a static build. Backend
   # paths are rewritten to the API service, so the browser sees one origin and needs no CORS
@@ -179,3 +182,20 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # Resets the shared demo every 6 hours so it does not drift while judges use it.
+  # The API service (thokdesk) also needs DEMO_RESET_TOKEN set to the same value in the
+  # Render dashboard; it enables POST /api/v1/demo/reset and uses the token to authenticate.
+  - type: cron
+    name: thokdesk-demo-reset
+    runtime: python
+    region: singapore
+    schedule: "0 */6 * * *"
+    # The script uses only the standard library, so there is nothing to build.
+    buildCommand: "python --version"
+    startCommand: "python scripts/demo_reset.py"
+    envVars:
+      - key: THOKDESK_URL
+        value: https://thokdesk.onrender.com
+      - key: DEMO_RESET_TOKEN
+        sync: false

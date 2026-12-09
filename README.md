@@ -188,6 +188,12 @@ npm --prefix web run build
 
 Create a Render Blueprint from [render.yaml](render.yaml) for the static frontend, Docker API service and PostgreSQL database. See [setup and deployment](docs/setup.md#4-deploy) for provider keys, WhatsApp transports and the smoke test. The live API describes its routes at `/api/docs`.
 
+`render.yaml` also includes a `thokdesk-demo-reset` cron job that runs `scripts/demo_reset.py` every six hours to restore the shared demo to seed stock and close stale open orders. Set `DEMO_RESET_TOKEN` on **both** the `thokdesk` API service and the `thokdesk-demo-reset` cron job in the Render dashboard (the same value for both). The script reads `THOKDESK_URL` (defaults to `https://thokdesk.onrender.com`) and can also be run locally:
+
+```bash
+THOKDESK_URL=http://localhost:8000 DEMO_RESET_TOKEN=... python scripts/demo_reset.py
+```
+
 ## Working on ThokDesk with Kiro
 
 The repository is configured for [Kiro](https://kiro.dev) (the files are in [`.kiro/`](.kiro)):
