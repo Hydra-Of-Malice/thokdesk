@@ -1,7 +1,7 @@
 # ThokDesk web service: Python 3.12 slim + uv, runs as a non-root user on $PORT.
 # Build:  docker build -t thokdesk .
 # Run:    docker run --rm -p 8000:8000 --env-file .env thokdesk
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /uvx /bin/
 
