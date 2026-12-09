@@ -12,13 +12,14 @@ from typing import Any
 import pytest
 
 from tests.app.support import WebClient, button_for, inbound
-from thokdesk.app.guests import GUEST_AREA, OWNER_LINE, GuestDesk, GuestsFull
+from thokdesk.app.guests import GUEST_AREA, GuestDesk, GuestsFull
 from thokdesk.app.main import create_app
 from thokdesk.app.master_data import MasterDataError
 from thokdesk.app.runtime import Runtime, build_runtime
+from thokdesk.app.views import order_actions
 from thokdesk.config import Settings
-from thokdesk.domain.enums import OrderStatus, ReasonCode, SenderTier
-from thokdesk.domain.messages import GateResult
+from thokdesk.domain.enums import InputKind, OrderStatus, ReasonCode, SenderTier
+from thokdesk.domain.messages import GateResult, InboundMessage
 from thokdesk.domain.world import World
 
 GUEST = "919812345678"
@@ -84,6 +85,24 @@ def released(results: list[GateResult], kind: str | None = None) -> list[GateRes
     return [r for r in results if r.released and (kind is None or r.message.kind == kind)]
 
 
+def seller_decides(rt: Runtime, order_id: str, decision: str = "approve") -> list[GateResult]:
+    """What the seller console's Approve or Reject does: the owner taps the order's action."""
+    order = rt.store.get_order(order_id)
+    assert order is not None
+    action = next(a for a in order_actions(order, rt.pipeline.secret) if a["route"] == decision)
+    return rt.pipeline.handle(
+        InboundMessage(
+            message_id=f"console-{order_id}-{decision}",
+            channel="dashboard",
+            sender_id=rt.owner_id,
+            received_at=datetime.now(tz=UTC),
+            kind=InputKind.BUTTON,
+            text=decision.title(),
+            button_payload=action["token"],
+        )
+    )
+
+
 def place_and_confirm(rt: Runtime, text: str = ORDER) -> tuple[str, list[GateResult]]:
     """Join, order and confirm the read-back. Returns the order id and the confirm results."""
     send(rt, "THOK demo")
@@ -111,6 +130,27 @@ def test_join_word_is_whole_word_and_case_insensitive(desk: GuestDesk) -> None:
     assert desk.is_join("hi, thok")
     assert not desk.is_join("thokdesk kya hai")
     assert not desk.is_join(None)
+
+
+def test_a_greeting_joins_only_as_the_whole_message(make_runtime: Callable[..., Runtime]) -> None:
+    desk = make_runtime(guest_greetings="hi, Hello,namaste").guests
+    assert desk.is_join("hi") and desk.is_join("Hello!") and desk.is_join("  namaste ")
+    assert not desk.is_join("hi need help with the qualifier exam")
+    assert not desk.is_join("hey")
+
+
+def test_greetings_are_off_by_default(desk: GuestDesk) -> None:
+    assert not desk.is_join("hi")
+
+
+def test_hi_gets_the_whole_walkthrough(make_runtime: Callable[..., Runtime]) -> None:
+    rt = make_runtime(guest_greetings="hi", public_base_url="https://desk.example")
+    results = send(rt, "hi")
+    assert len(results) == 1 and results[0].released
+    text = results[0].message.text
+    assert "How it works" in text and "https://desk.example/console/queue" in text
+    assert "no sign-in" in text and "asks instead of guessing" in text
+    assert rt.guests.is_guest(rt.world.customer_by_wa_id(GUEST))
 
 
 def test_join_is_off_unless_enabled(make_runtime: Callable[..., Runtime]) -> None:
@@ -243,15 +283,20 @@ def record_deliveries(rt: Runtime, monkeypatch: pytest.MonkeyPatch) -> list[tupl
     return sent
 
 
-def test_guest_confirm_sends_the_owner_card_to_the_guest_not_the_owner(
+def test_guest_confirm_points_the_guest_at_the_seller_console(
     guest_rt: Runtime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sent = record_deliveries(guest_rt, monkeypatch)
-    _, confirmed = place_and_confirm(guest_rt)
-    cards = [r.message for r in released(confirmed, "owner_card")]
-    assert [m.to for m in cards] == [GUEST]
-    assert cards[0].text.startswith(OWNER_LINE)
-    approved = tap(guest_rt, released(confirmed, "owner_card"), GUEST)
+    order_id, confirmed = place_and_confirm(guest_rt)
+    assert not released(confirmed, "owner_card")
+    waits = [r.message for r in released(confirmed, "seller_wait")]
+    assert [m.to for m in waits] == [GUEST]
+    assert order_id in waits[0].text
+    assert "https://desk.example/console/queue" in waits[0].text  # Hinglish order, Hinglish reply
+    assert "login nahi" in waits[0].text
+    order = guest_rt.store.get_order(order_id)
+    assert order is not None and order.status is OrderStatus.AWAITING_OWNER_APPROVAL
+    approved = seller_decides(guest_rt, order_id)
     assert released(approved, "confirmation")
     # Nothing about a guest order reaches the real owner's WhatsApp, notes included.
     assert (REAL_OWNER, "whatsapp") not in sent
@@ -259,9 +304,9 @@ def test_guest_confirm_sends_the_owner_card_to_the_guest_not_the_owner(
     assert (GUEST, "whatsapp") in sent
 
 
-def test_guest_can_approve_own_order(guest_rt: Runtime) -> None:
-    order_id, confirmed = place_and_confirm(guest_rt)
-    approved = tap(guest_rt, released(confirmed, "owner_card"), GUEST)
+def test_seller_approves_a_guest_order_from_the_console(guest_rt: Runtime) -> None:
+    order_id, _ = place_and_confirm(guest_rt)
+    approved = seller_decides(guest_rt, order_id)
     order = guest_rt.store.get_order(order_id)
     assert order is not None and order.status is OrderStatus.APPROVED
     confirmation = released(approved, "confirmation")
@@ -275,8 +320,10 @@ def test_confirmation_has_no_links_without_a_public_url(
     make_runtime: Callable[..., Runtime],
 ) -> None:
     rt = make_runtime()
-    _, confirmed = place_and_confirm(rt)
-    approved = tap(rt, released(confirmed, "owner_card"), GUEST)
+    order_id, confirmed = place_and_confirm(rt)
+    wait = released(confirmed, "seller_wait")[0].message.text
+    assert "seller console" in wait and "/console" not in wait
+    approved = seller_decides(rt, order_id)
     assert "/orders/" not in released(approved, "confirmation")[0].message.text
 
 
@@ -299,12 +346,13 @@ def test_guest_cannot_approve_another_shops_order(guest_rt: Runtime) -> None:
     assert order is not None and order.status is OrderStatus.AWAITING_OWNER_APPROVAL
 
 
-def test_guest_over_limit_is_held_and_the_card_goes_to_the_guest(guest_rt: Runtime) -> None:
+def test_guest_over_limit_is_held_and_waits_for_the_seller(guest_rt: Runtime) -> None:
     send(guest_rt, "THOK demo")
     results = send(guest_rt, "surf excel 1 kg 40 peti")
     held = released(results, "hold_notice")
     assert held and ReasonCode.CREDIT_LIMIT_EXCEEDED in held[0].message.reason_codes
-    assert [r.message.to for r in released(results, "owner_card")] == [GUEST]
+    assert not released(results, "owner_card")
+    assert [r.message.to for r in released(results, "seller_wait")] == [GUEST]
 
 
 def test_stop_removes_the_guest(guest_rt: Runtime) -> None:
@@ -333,8 +381,8 @@ def test_rate_limited_guest_is_told_once(make_runtime: Callable[..., Runtime]) -
 
 
 def test_audit_never_stores_the_raw_number(guest_rt: Runtime) -> None:
-    _, confirmed = place_and_confirm(guest_rt)
-    tap(guest_rt, released(confirmed, "owner_card"), GUEST)
+    order_id, _ = place_and_confirm(guest_rt)
+    seller_decides(guest_rt, order_id)
     send(guest_rt, "STOP")
     entries = guest_rt.store.audit_since(0, limit=None)
     events = {e["event"] for e in entries}
@@ -397,7 +445,14 @@ def test_a_guest_number_typed_into_the_web_chat_is_a_stranger(guest_rt: Runtime)
 def test_the_welcome_mentions_repeat_only_after_an_approved_order(guest_rt: Runtime) -> None:
     first = send(guest_rt, "THOK demo")[0].message.text
     assert "mera order kahan hai" in first and "pichhla order" not in first
-    _, confirmed = place_and_confirm(guest_rt)
-    tap(guest_rt, released(confirmed, "owner_card"), GUEST)
+    order_id, _ = place_and_confirm(guest_rt)
+    seller_decides(guest_rt, order_id)
     again = released(send(guest_rt, "THOK demo"))[0].message.text
     assert "pichhla order dobara bhej do" in again
+
+
+def test_meta_asks_for_the_first_greeting_when_set(make_runtime: Callable[..., Runtime]) -> None:
+    rt = make_runtime(whatsapp_display_number="919999900000", guest_greetings="hi,hello")
+    rt.whatsapp = StubWhatsApp()  # type: ignore[assignment]
+    with WebClient(create_app(rt.settings, runtime=rt)) as web:
+        assert web.get("/api/v1/meta").json()["guest_demo"]["join_text"] == "hi"

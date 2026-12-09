@@ -19,6 +19,7 @@ Copy [`.env.example`](../.env.example) to `.env` in the repository root. The def
 | `THOKDESK_SHARED_NUMBER` | `false` | When enabled, the desk leaves unknown senders to the other inbox sharing the WhatsApp number. |
 | `GUEST_DEMO` | `false` | Lets a WhatsApp sender who texts the join word try the desk as a temporary synthetic shop and approve their own orders. Senders without the join word are unaffected. |
 | `GUEST_JOIN_WORD` | `thok` | Word that starts a guest demo, matched case-insensitively as a whole word. |
+| `GUEST_GREETINGS` | empty | Comma-separated greetings (`hi,hello`) that also start a guest demo, only when they are the whole message. The first is what the website asks visitors to send. On a number shared with another inbox, its customers' greetings start the demo too. |
 | `GUEST_CREDIT_LIMIT_PAISE` | `1500000` | Credit limit of each guest shop (₹15,000), so a large order shows a credit hold. |
 | `GUEST_TTL_HOURS` | `48` | Hours after joining when a guest shop's number is removed. `STOP` removes it at once. |
 | `GUEST_MAX_ACTIVE` | `300` | Most guest shops at one time; later joiners are pointed to the web demo. |

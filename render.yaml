@@ -104,6 +104,9 @@ services:
       # temporary synthetic shop. Senders without the join word still get silence.
       - key: GUEST_DEMO
         sync: false
+      # Greetings that also start the guest demo when they are the whole message ("hi,hello").
+      - key: GUEST_GREETINGS
+        sync: false
       # The number the landing page shows for the guest demo (digits, country code first).
       - key: WHATSAPP_DISPLAY_NUMBER
         sync: false

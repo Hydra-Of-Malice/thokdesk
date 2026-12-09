@@ -169,6 +169,8 @@ export default function Landing() {
       </header>
 
       <main id="main">
+        <WhatsAppTry />
+
         <section className="hero">
           <div className="hero-copy">
             <h1 className="hero-title">
@@ -236,8 +238,6 @@ export default function Landing() {
             <HeroDiagram />
           </div>
         </section>
-
-        <WhatsAppTry />
 
         <div className="stack-strip" aria-labelledby="stack-title">
           <h2 className="stack-label" id="stack-title">

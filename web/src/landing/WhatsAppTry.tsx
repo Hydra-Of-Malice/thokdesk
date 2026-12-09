@@ -11,10 +11,10 @@ export function WhatsAppTry() {
     <section className="ld-section wa" id="whatsapp" aria-labelledby="wa-title">
       <div className="wa-grid">
         <div className="wa-copy">
-          <h2 id="wa-title">Text the desk yourself.</h2>
+          <h2 id="wa-title">Try it on WhatsApp: you order as a shop, then decide as the seller.</h2>
           <p className="wa-lede">
-            Send one message from your phone and you become a demo kirana shop. Order the way a shop would, then approve your own order as the
-            owner.
+            Send one message from your phone and you become a demo kirana shop. The reply explains the whole flow. Your order then waits in the
+            seller console, which is open to anyone: approve or reject it there and the answer comes back on WhatsApp.
           </p>
           <p className="wa-number num">{formatPhone(guest.number!)}</p>
           <ol className="wa-steps">
@@ -22,14 +22,24 @@ export function WhatsAppTry() {
               Send <b className="num">{guest.join_text}</b>.
             </li>
             <li>Send an order: a typed list, a Hindi voice note or a photo of a handwritten chit.</li>
-            <li>Confirm the read-back, then approve the order yourself. The confirmation links to its record.</li>
+            <li>Check the priced read-back and tap Yes. If an item is unclear, the desk asks instead of guessing.</li>
+            <li>
+              Play the seller: open the{' '}
+              <Link to="/console/queue" className="ld-link">
+                seller console
+              </Link>{' '}
+              (no sign-in) and approve or reject your order. The answer arrives on WhatsApp.
+            </li>
           </ol>
           <div className="wa-ctas">
             <a href={link} className="btn btn-lg btn-approve" target="_blank" rel="noreferrer">
               Open WhatsApp
             </a>
+            <Link to="/console/queue" className="btn btn-lg btn-quiet">
+              Open the seller console
+            </Link>
             <Link to="/demo" className="ld-link">
-              No phone handy? Use the web demo <ArrowRight aria-hidden />
+              Not on WhatsApp? Watch the live demo <ArrowRight aria-hidden />
             </Link>
           </div>
           <p className="wa-note">
