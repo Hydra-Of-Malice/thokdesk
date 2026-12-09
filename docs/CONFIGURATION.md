@@ -42,6 +42,9 @@ Copy [`.env.example`](../.env.example) to `.env` in the repository root. The def
 | `SIE_MODEL_EMBEDDER`, `SIE_MODEL_RERANKER` | `BAAI/bge-m3`, `Qwen/Qwen3-Reranker-4B` | Retrieve and score catalogue candidates. |
 | `SIE_MODEL_GUARD` | `Qwen/Qwen3Guard-Gen-4B` | Classify outgoing replies. |
 | `SIE_MODEL_STT`, `SIE_MODEL_OCR`, `SIE_MODEL_PDF` | `openai/whisper-large-v3-turbo`, `lightonai/LightOnOCR-2-1B`, `docling` | Cross-check voice notes and read images and PDFs. |
+| `SIE_MODEL_INTENT` | `knowledgator/gliclass-instruct-large-v1.0` | Zero-shot intent classifier for short replies. Empty turns it off. |
+| `INTENT_ROUTER`, `INTENT_ROUTER_THRESHOLD` | `true`, `0.75` | Skip the extraction model when the rules and the classifier (at or above the threshold) agree on a confirmation or greeting with no order lines. Payment claims are routed on the rules alone. |
+| `SIE_MODEL_PII` | `superlinked/pii-redact` | Masks names and places in MCP tool results. The MCP server reads `SIE_API_KEY`, `SIE_MODEL_PII` and `MCP_REDACT` (default on) from its own environment. |
 | `SARVAM_STT_MODEL`, `SARVAM_LLM_MODEL`, `SARVAM_TTS_MODEL` | `saaras:v4`, `sarvam-105b`, `bulbul:v3` | Primary transcription, optional reply polishing and voice replies. |
 | `MATCH_ACCEPT_THRESHOLD`, `MATCH_AMBIGUITY_MARGIN` | `0.80`, `0.10` | Matching defaults. A fitted calibrator can supply the acceptance threshold. |
 | `CALIBRATION_DIR` | `data/calibration` | Directory for fitted matcher artifacts. |
