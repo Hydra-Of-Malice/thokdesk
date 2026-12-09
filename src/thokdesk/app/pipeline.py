@@ -436,8 +436,18 @@ class Pipeline:
         except Exception:
             log.exception("could not record model calls for %s", message.message_id)
 
+    def _owner_in_menu(self, message: InboundMessage) -> bool:
+        """True when the owner's WhatsApp message belongs to the demo menu: a "hi", or any
+        message while the owner is in it (trying the buyer or seller side)."""
+        if message.channel != "whatsapp" or not self.menu_on or self.menu is None:
+            return False
+        assert self.guests is not None
+        if message.kind is InputKind.TEXT and self.guests.is_join(message.text):
+            return True
+        return self.menu.get(message.sender_id) is not None
+
     def _route(self, message: InboundMessage, media_bytes: bytes | None) -> list[GateResult]:
-        if self.is_owner(message.sender_id):
+        if self.is_owner(message.sender_id) and not self._owner_in_menu(message):
             if message.kind is InputKind.BUTTON:
                 return self.buttons.handle(message, None)
             return self._owner_text(message)
@@ -519,6 +529,9 @@ class Pipeline:
         if session.mode == ROLE:
             if pick in {"1", "buyer"}:
                 return self._menu_buyer(message)
+            if pick in {"3", "owner"} and self.is_owner(sender):
+                menu.forget(sender)
+                return self._owner_summary(message.channel)
             if pick in {"2", "seller"}:
                 if menu.is_seller(sender):
                     menu.set_mode(sender, SELLER)
@@ -571,10 +584,12 @@ class Pipeline:
 
     def _role_prompt(self, message: InboundMessage) -> list[GateResult]:
         assert self.menu is not None
-        text, allowances = self.menu.role_prompt()
-        return self._menu_reply(
-            message, text, allowances, buttons=[("Buyer", "buyer"), ("Seller", "seller")]
-        )
+        owner = self.is_owner(message.sender_id)
+        text, allowances = self.menu.role_prompt(owner=owner)
+        buttons = [("Buyer", "buyer"), ("Seller", "seller")]
+        if owner:
+            buttons.append(("Owner", "owner"))
+        return self._menu_reply(message, text, allowances, buttons=buttons)
 
     def _menu_buyer(self, message: InboundMessage) -> list[GateResult]:
         """Register the sender as a guest shop (if new), then the welcome and the storefronts."""

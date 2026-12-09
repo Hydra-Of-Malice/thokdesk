@@ -241,16 +241,24 @@ class DemoMenu:
 
     # ------------------------------------------------------------------ texts
 
-    def role_prompt(self) -> tuple[str, Allowances]:
+    def role_prompt(self, *, owner: bool = False) -> tuple[str, Allowances]:
+        options = [
+            "1. Buyer: pick a shop, see its list and place an order",
+            "2. Seller: enter the passcode, then approve or reject the orders that came in "
+            f"(demo passcode: {self.settings.demo_seller_code})",
+        ]
+        if owner:
+            options.append("3. Owner: your real order queue, as before")
         text = (
             "Welcome to ThokDesk, a WhatsApp order desk for distributors. This is a demo with "
             "synthetic shops and prices.\n\n"
-            "Who are you?\n"
-            "1. Buyer: pick a shop, see its list and place an order\n"
-            "2. Seller: see the orders that came in and approve or reject them\n\n"
-            "Reply 1 or 2, or tap a button. Send EXIT any time to come back here."
+            "Who are you?\n" + "\n".join(options) + "\n\n"
+            "Reply with a number or tap a button. Send EXIT any time to come back here."
         )
-        return text, Allowances(numbers=frozenset({Decimal(1), Decimal(2)}))
+        numbers = frozenset(Decimal(i) for i in range(1, len(options) + 1))
+        return text, _code_allowances(self.settings.demo_seller_code).merged(
+            Allowances(numbers=numbers)
+        )
 
     def shops_text(self) -> tuple[str, Allowances]:
         lines = ["Choose a shop. Reply with its number:"]
@@ -284,8 +292,8 @@ class DemoMenu:
     def code_prompt(self) -> tuple[str, Allowances]:
         code = self.settings.demo_seller_code
         text = (
-            "Seller login. Type the seller code to see the orders.\n"
-            f"Demo seller code: {code}\n\n"
+            "Seller login. Type the seller passcode to see the orders.\n"
+            f"Demo passcode: {code}\n\n"
             "Send EXIT to go back."
         )
         return text, _code_allowances(code)
@@ -293,7 +301,7 @@ class DemoMenu:
     def wrong_code(self) -> tuple[str, Allowances]:
         code = self.settings.demo_seller_code
         return (
-            f"That code is not right. The demo seller code is {code}. Send EXIT to go back.",
+            f"That passcode is not right. The demo passcode is {code}. Send EXIT to go back.",
             _code_allowances(code),
         )
 

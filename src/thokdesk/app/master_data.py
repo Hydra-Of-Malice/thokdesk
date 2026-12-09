@@ -78,7 +78,10 @@ class MasterData:
         """Register a new shop. ``wa_id`` must be unique and digits only (country code first)."""
         with self._lock:
             wa_id = str(fields.get("wa_id", ""))
-            self._check_wa_id(wa_id, exclude=None)
+            from thokdesk.app.guests import GUEST_AREA
+
+            # The owner may try the buyer side of the demo from their own phone.
+            self._check_wa_id(wa_id, exclude=None, allow_owner=fields.get("area") == GUEST_AREA)
             price_list_id = fields.get("price_list_id") or self._default_price_list()
             self._check_price_list(price_list_id)
             customer = Customer(
@@ -192,7 +195,7 @@ class MasterData:
             raise MasterDataError(f"no customer {customer_id}")
         return found
 
-    def _check_wa_id(self, wa_id: str, *, exclude: str | None) -> None:
+    def _check_wa_id(self, wa_id: str, *, exclude: str | None, allow_owner: bool = False) -> None:
         if not _WA_ID.match(wa_id):
             raise MasterDataError("wa_id must be 8 to 15 digits, country code first, no '+'")
         clash = next(
@@ -201,7 +204,7 @@ class MasterData:
         )
         if clash is not None:
             raise MasterDataError(f"wa_id already belongs to {clash.customer_id}")
-        if self.owner_wa_id and wa_id == self.owner_wa_id:
+        if self.owner_wa_id and wa_id == self.owner_wa_id and not allow_owner:
             raise MasterDataError("that is the owner's number")
 
     def _default_price_list(self) -> str:
