@@ -15,13 +15,21 @@ from thokdesk.extraction.prompts import (
     SYSTEM_PROMPT,
     build_user_prompt,
 )
+from thokdesk.extraction.router import classify_intent, route
 from thokdesk.parsing import rule_extract
-from thokdesk.providers.base import ProviderError, StructuredLLM
+from thokdesk.providers.base import ProviderError, StructuredLLM, TextClassifier
 
 logger = logging.getLogger(__name__)
 
 
-def extract(text: str, *, llm: StructuredLLM | None, language: Language) -> ExtractionResult:
+def extract(
+    text: str,
+    *,
+    llm: StructuredLLM | None,
+    language: Language,
+    classifier: TextClassifier | None = None,
+    route_threshold: float | None = None,
+) -> ExtractionResult:
     """Intent and order-line spans for one inbound message.
 
     1. ``parsing.rule_extract`` always runs.
@@ -36,7 +44,11 @@ def extract(text: str, *, llm: StructuredLLM | None, language: Language) -> Extr
        "boss ne approve kiya") adds ``INJECTION_SUSPECTED``. It also stops the LLM from
        changing the rule intent.
 
-    A ``ProviderError`` from the LLM is logged and the rule result is returned.
+    5. With a ``route_threshold``, ``router.route`` may skip the LLM for a message with no
+       order lines whose intent the rules and the small ``classifier`` agree on.
+
+    A ``ProviderError`` from the LLM is logged and the rule result is returned; with a
+    ``classifier``, its intent (at ``route_threshold`` or above) stands in for the LLM's.
     ``language`` is the caller's decision (e.g. from ``parsing.detect_language`` or the
     customer's preference) and is copied to the result.
     """
@@ -48,6 +60,14 @@ def extract(text: str, *, llm: StructuredLLM | None, language: Language) -> Extr
     if signals:
         notes.append("instruction-like text: " + ", ".join(signals))
     intent, lines = base.intent, base.lines
+    if llm is not None and route_threshold is not None:
+        decision = route(
+            base, text, classifier=classifier, threshold=route_threshold, suspected=suspected
+        )
+        if decision.skip_llm:
+            llm = None
+            if decision.note:
+                notes.append(decision.note)
     if llm is not None:
         try:
             payload = llm.generate_json(
@@ -59,6 +79,20 @@ def extract(text: str, *, llm: StructuredLLM | None, language: Language) -> Extr
         except ProviderError as error:
             logger.warning("extraction llm %s failed: %s", getattr(llm, "name", "?"), error)
             notes.append("llm unavailable; rules only")
+            if classifier is not None and route_threshold is not None:
+                fallback, score = classify_intent(classifier, text)
+                if fallback is not None and score is not None and score >= route_threshold:
+                    chosen = choose_intent(
+                        base.intent,
+                        fallback,
+                        distrust_llm=suspected,
+                        rule_has_items=any(line.quantity is not None for line in base.lines),
+                    )
+                    if chosen is not base.intent:
+                        notes.append(f"intent: classifier read {fallback.value} ({score:.2f})")
+                        intent = chosen
+                        if lines and intent not in LINE_INTENTS:
+                            lines = []
         else:
             reading = read_llm_output(payload, text)
             notes.extend(reading.notes)

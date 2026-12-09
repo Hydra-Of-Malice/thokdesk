@@ -291,6 +291,49 @@ class FakeGuard(_Recorder):
         return GuardVerdict(allowed=True, label="safe", model=self.name, raw="safe")
 
 
+class FakeTextClassifier(_Recorder):
+    """``TextClassifier`` that returns scripted scores keyed by normalised text.
+
+    Unscripted text scores 0 on every label, so the offline desk never routes on it.
+    """
+
+    def __init__(
+        self,
+        scripted: Mapping[str, Mapping[str, float]] | None = None,
+        *,
+        name: str = "fake-classifier",
+    ) -> None:
+        super().__init__()
+        self.name = name
+        self._scripted = {_norm(text): dict(scores) for text, scores in (scripted or {}).items()}
+
+    def classify(self, text: str, labels: list[str]) -> dict[str, float]:
+        self._record(text=text, labels=list(labels))
+        scores = self._scripted.get(_norm(text), {})
+        return {label: float(scores.get(label, 0.0)) for label in labels}
+
+
+class FakeEntityFinder(_Recorder):
+    """``EntityFinder`` that finds scripted words (case-insensitive) under their label."""
+
+    def __init__(
+        self, words: Mapping[str, str] | None = None, *, name: str = "fake-entities"
+    ) -> None:
+        super().__init__()
+        self.name = name
+        self._words = {word.casefold(): label for word, label in (words or {}).items()}
+
+    def find(self, text: str, labels: list[str]) -> list[tuple[int, int, str, float]]:
+        self._record(text=text, labels=list(labels))
+        spans: list[tuple[int, int, str, float]] = []
+        for word, label in self._words.items():
+            if label not in labels:
+                continue
+            for match in re.finditer(re.escape(word), text, re.IGNORECASE):
+                spans.append((match.start(), match.end(), label, 0.99))
+        return sorted(spans)
+
+
 ROMAN_TO_DEVANAGARI: dict[str, str] = {
     "aaj": "आज",
     "atta": "आटा",
@@ -415,6 +458,14 @@ class FailingProvider(_Recorder):
         """Always raises ``ProviderError``."""
         return self._fail("synthesize")
 
+    def classify(self, text: str, labels: list[str]) -> dict[str, float]:
+        """Always raises ``ProviderError``."""
+        return self._fail("classify")
+
+    def find(self, text: str, labels: list[str]) -> list[tuple[int, int, str, float]]:
+        """Always raises ``ProviderError``."""
+        return self._fail("find")
+
 
 DEMO_SAMPLE_READINGS: dict[str, str] = {
     # web/public/samples/chit.png, the same file as scenario photo-04's chit-04.png
@@ -440,6 +491,8 @@ def fake_provider_set(**overrides: Any) -> ProviderSet:
         "guard": FakeGuard(),
         "transliterator": FakeTransliterator(),
         "tts": FakeTextToSpeech(),
+        "intent_classifier": FakeTextClassifier(),
+        "pii_finder": FakeEntityFinder(),
     }
     unknown = set(overrides) - set(slots)
     if unknown:

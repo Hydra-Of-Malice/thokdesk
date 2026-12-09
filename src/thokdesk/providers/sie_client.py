@@ -34,6 +34,7 @@ from sie_sdk import (
     SIEConnectionError,
 )
 
+from thokdesk.providers import credits
 from thokdesk.providers.base import ProviderError
 from thokdesk.providers.retry import call_with_retry
 
@@ -214,8 +215,9 @@ class SieClient:
         try:
             if generation:
                 with self._generation_slots:
-                    return attempt()
-            return attempt()
+                    result = attempt()
+            else:
+                result = attempt()
         except ProviderError:
             raise
         except RateLimitError as exc:
@@ -226,3 +228,5 @@ class SieClient:
             ) from exc
         except Exception as exc:
             raise ProviderError(f"SIE {op} ({model}) failed: {type(exc).__name__}: {exc}") from exc
+        credits.record(credits.credits_in(result))
+        return result

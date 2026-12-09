@@ -118,6 +118,24 @@ class Guard(Protocol):
 
 
 @runtime_checkable
+class TextClassifier(Protocol):
+    """Zero-shot text classification: a score per caller-supplied label (higher is surer)."""
+
+    name: str
+
+    def classify(self, text: str, labels: list[str]) -> dict[str, float]: ...
+
+
+@runtime_checkable
+class EntityFinder(Protocol):
+    """Zero-shot span finder: ``(start, end, label, score)`` for each span of a given label."""
+
+    name: str
+
+    def find(self, text: str, labels: list[str]) -> list[tuple[int, int, str, float]]: ...
+
+
+@runtime_checkable
 class Transliterator(Protocol):
     name: str
 
@@ -152,3 +170,5 @@ class ProviderSet(BaseModel):
     guard: Any = None  # Guard
     transliterator: Any = None  # Transliterator
     tts: Any = None  # TextToSpeech
+    intent_classifier: Any = None  # TextClassifier (SIE GLiClass)
+    pii_finder: Any = None  # EntityFinder (SIE superlinked/pii-redact)
