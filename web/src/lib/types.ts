@@ -335,6 +335,8 @@ export interface PaymentClaim {
 
 export interface Stats {
   window: { days: number; from: string; to: string }
+  /** ISO time of the newest stored order, or null when there is none. */
+  last_order_at: string | null
   orders: {
     total: number
     by_status: Partial<Record<OrderStatus, number>>
@@ -461,4 +463,15 @@ export interface SellerDesk {
   storefronts: string[]
   waiting: SellerOrder[]
   decided: SellerOrder[]
+}
+
+/** GET /health: liveness of the deployed desk. */
+export interface Health {
+  status: string
+  version?: string
+  mode: string
+  whatsapp: boolean
+  kill_switch?: boolean
+  queue: number
+  error?: string
 }

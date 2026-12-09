@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "spec-check-on-spec-save",
+      "description": "Check that every Kiro spec has requirements, design and tasks, uses SHALL, and has no unticked task.",
+      "trigger": "PostFileSave",
+      "matcher": "\\.kiro/specs/",
+      "action": { "type": "command", "command": "uv run python scripts/check_kiro_specs.py" },
+      "timeout": 60
+    }
+  ]
+}

@@ -74,11 +74,9 @@ def business_stats(
     """Owner KPIs over the last ``days`` days (by order creation time, UTC calendar days)."""
     now = (now or datetime.now(UTC)).astimezone(UTC)
     start_day = (now - timedelta(days=days - 1)).date()
-    orders = [
-        o
-        for o in runtime.store.list_orders(None, STATS_SCAN_LIMIT)
-        if o.created_at.astimezone(UTC).date() >= start_day
-    ]
+    scanned = runtime.store.list_orders(None, STATS_SCAN_LIMIT)
+    newest = max((o.created_at for o in scanned), default=None)
+    orders = [o for o in scanned if o.created_at.astimezone(UTC).date() >= start_day]
     skus = runtime.world.catalogue.by_id()
     shops = {c.customer_id: c for c in runtime.world.customers}
 
@@ -116,6 +114,7 @@ def business_stats(
     decided = booked + by_status.get("rejected", 0)
     return {
         "window": {"days": days, "from": start_day.isoformat(), "to": now.date().isoformat()},
+        "last_order_at": newest.astimezone(UTC).isoformat() if newest else None,
         "orders": {
             "total": len(orders),
             "by_status": dict(by_status),

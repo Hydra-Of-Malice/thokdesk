@@ -4,6 +4,7 @@ import { api, qs } from './api'
 import type {
   CustomerDetail,
   DecisionResult,
+  Health,
   Meta,
   OrderDetail,
   OrderSummary,
@@ -61,6 +62,26 @@ export function useOrder(id: string | undefined) {
 
 export function useStats(days = 30) {
   return useQuery({ queryKey: ['stats', days], queryFn: () => api.get<Stats>(`/api/v1/stats?days=${days}`) })
+}
+
+/** Deployed desk liveness for the landing strip; polled every 60 s, no retries so failure shows. */
+export function useHealth() {
+  return useQuery({
+    queryKey: ['health'],
+    queryFn: () => api.get<Health>('/health'),
+    refetchInterval: 60_000,
+    retry: false,
+  })
+}
+
+/** Last 7 days of stats for the landing strip; polled every 60 s. */
+export function useLiveStats() {
+  return useQuery({
+    queryKey: ['stats', 'live'],
+    queryFn: () => api.get<Stats>('/api/v1/stats?days=7'),
+    refetchInterval: 60_000,
+    retry: false,
+  })
 }
 
 export function useCustomer(id: string | undefined) {

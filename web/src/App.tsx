@@ -7,7 +7,9 @@ import { ConsoleLayout } from './console/Layout'
 
 const Landing = lazy(() => import('./landing/Landing'))
 const Demo = lazy(() => import('./demo/Demo'))
+const Judge = lazy(() => import('./judge/Judge'))
 const Brief = lazy(() => import('./brief/Brief'))
+const Status = lazy(() => import('./status/Status'))
 const Buyer = lazy(() => import('./market/Buyer'))
 const Seller = lazy(() => import('./market/Seller'))
 const Today = lazy(() => import('./console/pages/Today'))
@@ -55,7 +57,9 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/demo" element={<Demo />} />
+              <Route path="/judge" element={<Judge />} />
               <Route path="/brief" element={<Brief />} />
+              <Route path="/status" element={<Status />} />
               <Route path="/buyer" element={<Buyer />} />
               <Route path="/seller" element={<Seller />} />
               <Route path="/console" element={<ConsoleLayout />}>

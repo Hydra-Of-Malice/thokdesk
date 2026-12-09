@@ -12,6 +12,7 @@ import { Haggle } from './Haggle'
 import { StoppedReply } from './StoppedReply'
 import { AfterTap } from './AfterTap'
 import { WhatsAppTry } from './WhatsAppTry'
+import { LiveStrip } from './LiveStrip'
 import { useGuestDemo } from './guest'
 import { afterFirstPaint, loadScrollTrigger, type ScrollTriggerClass } from './scroll'
 import './landing.css'
@@ -155,6 +156,9 @@ export default function Landing() {
             <Wordmark />
           </Link>
           <div className="ld-nav-cta">
+            <Link to="/judge" className="btn btn-sm btn-quiet">
+              Judges: start here
+            </Link>
             <Link to="/buyer" className="btn btn-sm btn-ghost ld-nav-demo">
               Buyer
             </Link>
@@ -163,6 +167,9 @@ export default function Landing() {
             </Link>
             <Link to="/brief" className="btn btn-sm btn-ghost ld-nav-demo">
               Brief
+            </Link>
+            <Link to="/status" className="btn btn-sm btn-ghost ld-nav-demo">
+              Status
             </Link>
             <Link to="/demo" className="btn btn-sm btn-ghost ld-nav-demo">
               Live demo
@@ -176,6 +183,7 @@ export default function Landing() {
 
       <main id="main">
         <WhatsAppTry />
+        <LiveStrip />
 
         <section className="hero">
           <div className="hero-copy">

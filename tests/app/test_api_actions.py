@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 
 from tests.app.support import WebClient
 from tests.app.test_routes import confirmed_order
@@ -84,6 +85,14 @@ def test_blocked_and_stats(client: WebClient, runtime: Runtime) -> None:
     assert stats["top_skus"] and stats["top_shops"][0]["customer_id"] == order.customer_id
     assert 0 <= stats["lines"]["coverage"] <= 1
     assert client.get("/api/v1/stats", params={"days": 0}).status_code == 422
+
+
+def test_stats_last_order_at(client: WebClient, runtime: Runtime) -> None:
+    assert client.get("/api/v1/stats").json()["last_order_at"] is None
+    order = confirmed_order(runtime)
+    stored = runtime.store.get_order(order.order_id)
+    last = client.get("/api/v1/stats").json()["last_order_at"]
+    assert datetime.fromisoformat(last) == stored.created_at
 
 
 def test_audit_polling(client: WebClient, runtime: Runtime) -> None:
