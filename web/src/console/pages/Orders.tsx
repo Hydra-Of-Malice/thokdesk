@@ -8,6 +8,8 @@ import { INPUT_LABEL, LANGUAGE_LABEL, STATUS_LABEL, humanize, n, when } from '..
 import { useFulfilment, useOrders } from '../../lib/queries'
 import type { OpsMetrics, OrderStatus, OrderSummary } from '../../lib/types'
 import { Button, Empty, ErrorNote, Loading, PageHeader, Panel, Reasons, StatusTag, useToast } from '../../components/ui'
+import { StorefrontTags } from '../ShopBits'
+import { useShop } from '../shop'
 import './orders.css'
 
 const PAGE = 25
@@ -61,7 +63,9 @@ export default function Orders() {
     offset: searching ? 0 : page * PAGE,
   })
   const ops = useOps()
-  const counts = ops.data?.orders.by_status
+  const { shop } = useShop()
+  // The desk-wide counts would not match a single shop's list, so they are left out then.
+  const counts = shop ? undefined : ops.data?.orders.by_status
   const fulfil = useFulfilment()
   const toast = useToast()
   const fulfilView = selected.length > 0 && selected.every((s) => s === 'approved' || s === 'dispatched')
@@ -154,7 +158,7 @@ export default function Orders() {
             onClick={() => update({ status: [] })}
           >
             All
-            {ops.data && <em>{n(ops.data.orders.total)}</em>}
+            {ops.data && !shop && <em>{n(ops.data.orders.total)}</em>}
           </button>
           {GROUPS.map((g) => {
             const allOn = g.statuses.every((s) => selected.includes(s))
@@ -277,6 +281,7 @@ export default function Orders() {
                       <td data-label="Shop" className="orders-shop">
                         <strong>{o.shop_name ?? o.customer_id}</strong>
                         {o.area && <span>{o.area}</span>}
+                        <StorefrontTags names={o.storefronts} />
                       </td>
                       <td data-label="Status">
                         <StatusTag status={o.status} />

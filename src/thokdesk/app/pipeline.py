@@ -36,6 +36,7 @@ from thokdesk.app.demo_menu import (
     ROLE,
     SELLER,
     SELLER_CODE,
+    SELLER_SHOP,
     SHOP,
     SHOPS,
     STOREFRONTS,
@@ -58,6 +59,7 @@ from thokdesk.app.order_status import (
 )
 from thokdesk.app.outbox import Outbox
 from thokdesk.app.records import decision_facts, record_readings
+from thokdesk.app.storefronts import filter_orders_by_storefront, storefronts_of
 from thokdesk.channels.buttons import sign_button, verify_button
 from thokdesk.config import Settings
 from thokdesk.domain.customers import Customer, LedgerSummary
@@ -523,7 +525,11 @@ class Pipeline:
             pick = payload[len(BUTTON_PREFIX) :]
         else:
             pick = menu.choice(message.text) if is_text else ""
-        if is_text and menu.is_exit(message.text):
+        if (
+            is_text
+            and menu.is_exit(message.text)
+            and not (session.mode == SELLER_SHOP and pick == "0")  # "0" is "All shops" there
+        ):
             menu.start(sender)
             return self._role_prompt(message)
         if session.mode == ROLE:
@@ -534,19 +540,29 @@ class Pipeline:
                 return self._owner_summary(message.channel)
             if pick in {"2", "seller"}:
                 if menu.is_seller(sender):
-                    menu.set_mode(sender, SELLER)
-                    return self._seller_dashboard(message)
+                    return self._seller_enter(message)
                 menu.set_mode(sender, SELLER_CODE)
                 return self._menu_reply(message, *menu.code_prompt())
             return self._role_prompt(message)
         if session.mode == SELLER_CODE:
             if is_text and menu.login(sender, message.text or ""):
                 self.audit("demo_seller_login", {"sender": hash_id(sender)})
-                return self._seller_dashboard(message)
+                return self._seller_enter(message)
             if is_text:
                 return self._menu_reply(message, *menu.wrong_code())
             return self._menu_reply(message, *menu.code_prompt())
+        if session.mode == SELLER_SHOP:
+            if message.kind is InputKind.BUTTON and not payload.startswith(BUTTON_PREFIX):
+                return self._seller_tap(message)
+            chosen = menu.seller_shop_pick(pick)
+            if chosen is None:
+                return self._menu_reply(message, *menu.seller_shop_text())
+            menu.set_seller_shop(sender, chosen)
+            menu.set_mode(sender, SELLER)
+            return self._seller_dashboard(message)
         if session.mode == SELLER:
+            if pick == "shop":
+                return self._seller_ask_shop(message)
             if message.kind is InputKind.BUTTON:
                 return self._seller_tap(message)
             return self._seller_dashboard(message)
@@ -625,21 +641,41 @@ class Pipeline:
         front = self.menu.shop_of(order.order_id) if self.menu is not None else None
         return f"{shop} from {front}" if front else shop
 
-    def _seller_dashboard(self, message: InboundMessage) -> list[GateResult]:
-        """What waits for a demo seller: guest orders only, newest cards with buttons."""
+    def _seller_enter(self, message: InboundMessage) -> list[GateResult]:
+        """A seller who is in: the dashboard, or the shop question when no shop is chosen yet."""
         assert self.menu is not None
+        if self.menu.seller_shop(message.sender_id) is None:
+            return self._seller_ask_shop(message)
+        self.menu.set_mode(message.sender_id, SELLER)
+        return self._seller_dashboard(message)
+
+    def _seller_ask_shop(self, message: InboundMessage) -> list[GateResult]:
+        assert self.menu is not None
+        self.menu.set_mode(message.sender_id, SELLER_SHOP)
+        return self._menu_reply(message, *self.menu.seller_shop_text())
+
+    def _seller_dashboard(self, message: InboundMessage) -> list[GateResult]:
+        """What waits for a demo seller: guest orders of the shop they run, newest cards with
+        buttons."""
+        assert self.menu is not None
+        shop_key = self.menu.seller_shop(message.sender_id) or ""
         queue = [
             o
             for status in (OrderStatus.AWAITING_OWNER_APPROVAL, OrderStatus.HELD)
             for o in self.store.list_orders(status, limit=None)
             if self.is_guest_order(o)
         ]
+        queue = filter_orders_by_storefront(queue, shop_key, self.world, self.store)
         queue.sort(key=lambda o: o.updated_at, reverse=True)
         rows = [
             (o.order_id, self._order_label(o), o.subtotal_paise, o.status is OrderStatus.HELD)
             for o in queue[:OWNER_LIST_MAX]
         ]
-        results = self._menu_reply(message, *self.menu.seller_summary(rows))
+        results = self._menu_reply(
+            message,
+            *self.menu.seller_summary(rows, shop_key),
+            buttons=[("Change shop", "shop")],
+        )
         for order in queue[:OWNER_CARDS_MAX]:
             results += self._seller_card(order, message.sender_id)
         return results
@@ -1194,7 +1230,11 @@ class Pipeline:
             # anyone logged in as a demo seller. The guest is told where, through the customer
             # gate. The real owner never gets a guest card.
             front = self.menu.note_order(customer.wa_id, order.order_id) if self.menu else None
-            text, allowances = seller_wait(order.order_id, self.settings, order.language, front)
+            if front is not None:
+                self.store.set_order_storefront(order.order_id, front.key)
+            text, allowances = seller_wait(
+                order.order_id, self.settings, order.language, front.name if front else None
+            )
             notice = OutboundMessage(
                 to=customer.wa_id, text=text, language=order.language, kind="seller_wait"
             )
@@ -1202,7 +1242,9 @@ class Pipeline:
                 notice, order=order, channel=order.channel, allowances=allowances
             )
             if self.menu_on and self.menu is not None and order.channel == "whatsapp":
-                for seller in self.menu.sellers():
+                recorded = self.store.order_storefront(order.order_id)
+                belongs = storefronts_of(order, self.world, recorded)
+                for seller in self.menu.sellers(belongs):
                     results += self._seller_card(order, seller)
             return results
         ledger = self.ledger(customer)

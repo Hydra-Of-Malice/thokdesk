@@ -23,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from thokdesk.app.storefronts import STOREFRONTS, Storefront, storefront_by_key
 from thokdesk.domain.enums import UnitKind
 from thokdesk.pricing import format_inr
 from thokdesk.replies import Allowances
@@ -41,49 +42,11 @@ SHOPS = "shops"
 SHOP = "shop"
 SELLER_CODE = "seller_code"
 SELLER = "seller"
+SELLER_SHOP = "seller_shop"
 BUTTON_PREFIX = "demo:"
 ITEMS_PER_SHOP = 8
 
 log = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class Storefront:
-    """A demo seller: a name and the catalogue categories it stocks."""
-
-    key: str
-    name: str
-    blurb: str
-    categories: tuple[str, ...]
-
-
-STOREFRONTS: tuple[Storefront, ...] = (
-    Storefront(
-        "sharma",
-        "Sharma Wholesale Mart",
-        "biscuits, namkeen and chocolates",
-        ("biscuits", "namkeen_chips", "chocolates"),
-    ),
-    Storefront(
-        "gupta",
-        "Gupta Kirana Traders",
-        "atta, rice, dal, oil, salt, sugar and tea",
-        ("atta_rice_dal", "edible_oil", "salt_sugar", "tea"),
-    ),
-    Storefront(
-        "agarwal",
-        "Agarwal Home Care",
-        "soap, shampoo, detergent and toothpaste",
-        ("bath_soap", "shampoo_sachets", "detergent", "toothpaste"),
-    ),
-    Storefront(
-        "bansal",
-        "Bansal Drinks and Noodles",
-        "cold drinks, juices and noodles",
-        ("cold_drinks_juices", "noodles"),
-    ),
-    Storefront("mittal", "Mittal Pooja Store", "agarbatti", ("agarbatti",)),
-)
 
 
 @dataclass(frozen=True)
@@ -136,6 +99,7 @@ class Session:
     shop: int | None = None
     seller_until: datetime | None = None
     orders_shop: dict[str, str] = field(default_factory=dict)  # order id -> storefront name
+    seller_shop: str | None = None  # storefront key; "" = all shops; None = not chosen yet
 
 
 def _dump(session: Session) -> dict[str, Any]:
@@ -144,6 +108,7 @@ def _dump(session: Session) -> dict[str, Any]:
         "shop": session.shop,
         "seller_until": session.seller_until.isoformat() if session.seller_until else None,
         "orders_shop": dict(session.orders_shop),
+        "seller_shop": session.seller_shop,
     }
 
 
@@ -154,6 +119,7 @@ def _load(data: dict[str, Any]) -> Session:
         shop=data.get("shop"),
         seller_until=datetime.fromisoformat(until) if until else None,
         orders_shop={str(k): str(v) for k, v in (data.get("orders_shop") or {}).items()},
+        seller_shop=None if data.get("seller_shop") is None else str(data["seller_shop"]),
     )
 
 
@@ -231,6 +197,7 @@ class DemoMenu:
         with self._lock:
             session = self._sessions.setdefault(wa_id, Session())
             session.mode = SELLER
+            session.seller_shop = None  # asked again after every login
             session.seller_until = self._now() + timedelta(hours=self.settings.seller_session_hours)
             self._save(wa_id)
         return True
@@ -240,28 +207,57 @@ class DemoMenu:
             session = self._sessions.get(wa_id)
             return bool(session and session.seller_until and session.seller_until > self._now())
 
-    def sellers(self) -> list[str]:
-        now = self._now()
-        with self._lock:
-            return [w for w, s in self._sessions.items() if s.seller_until and s.seller_until > now]
-
-    def note_order(self, wa_id: str, order_id: str) -> str | None:
-        """Remember which storefront a buyer's order was for; returns its name."""
+    def note_order(self, wa_id: str, order_id: str) -> Storefront | None:
+        """Remember which storefront a buyer's order was for; returns that storefront."""
         with self._lock:
             session = self._sessions.get(wa_id)
             if session is None or session.shop is None:
                 return None
-            name = STOREFRONTS[session.shop - 1].name
-            session.orders_shop[order_id] = name
+            front = STOREFRONTS[session.shop - 1]
+            session.orders_shop[order_id] = front.name
             self._save(wa_id)
-            return name
+            return front
 
     def shop_of(self, order_id: str) -> str | None:
+        """The storefront name an order was placed at: from a menu session, else from the
+        store's record (so it survives a session that was dropped)."""
         with self._lock:
             for session in self._sessions.values():
                 if order_id in session.orders_shop:
                     return session.orders_shop[order_id]
+        if self._store is not None:
+            try:
+                front = storefront_by_key(self._store.order_storefront(order_id))
+            except Exception:  # a store hiccup must not break a label
+                log.exception("could not read the order's storefront")
+                return None
+            return front.name if front else None
         return None
+
+    def sellers(self, storefronts: set[str] | None = None) -> list[str]:
+        """Numbers logged in as a seller. With ``storefronts``, only those who run all shops
+        or one of these storefront keys."""
+        now = self._now()
+        with self._lock:
+            return [
+                w
+                for w, s in self._sessions.items()
+                if s.seller_until
+                and s.seller_until > now
+                and (storefronts is None or s.seller_shop == "" or s.seller_shop in storefronts)
+            ]
+
+    def seller_shop(self, wa_id: str) -> str | None:
+        with self._lock:
+            session = self._sessions.get(wa_id)
+            return session.seller_shop if session else None
+
+    def set_seller_shop(self, wa_id: str, key: str | None) -> None:
+        """Remember which storefront a seller runs ("" = all shops, ``None`` = ask again)."""
+        with self._lock:
+            session = self._sessions.setdefault(wa_id, Session())
+            session.seller_shop = key
+            self._save(wa_id)
 
     # ------------------------------------------------------------------ parsing
 
@@ -359,26 +355,47 @@ class DemoMenu:
             _code_allowances(code),
         )
 
-    def seller_summary(self, rows: list[tuple[str, str, int, bool]]) -> tuple[str, Allowances]:
-        """``rows`` are (order id, shop label, subtotal paise, on hold) for waiting orders."""
+    @staticmethod
+    def seller_shop_pick(text: str) -> str | None:
+        """The storefront key ("" for all shops) a seller's reply picks, or ``None``."""
+        if text in {"0", "all", "all shops"}:
+            return ""
+        if text.isdigit() and 1 <= int(text) <= len(STOREFRONTS):
+            return STOREFRONTS[int(text) - 1].key
+        return None
+
+    def seller_shop_text(self) -> tuple[str, Allowances]:
+        lines = ["Which shop do you run? Reply with its number:", "0. All shops"]
+        lines += [f"{i}. {f.name}" for i, f in enumerate(STOREFRONTS, start=1)]
+        lines.append("\nSend EXIT to go back.")
+        numbers = frozenset(Decimal(i) for i in range(len(STOREFRONTS) + 1))
+        return "\n".join(lines), Allowances(numbers=numbers)
+
+    def seller_summary(
+        self, rows: list[tuple[str, str, int, bool]], shop_key: str = ""
+    ) -> tuple[str, Allowances]:
+        """``rows`` are (order id, shop label, subtotal paise, on hold) for waiting orders;
+        ``shop_key`` names the storefront the seller runs ("" = all shops)."""
         hours = self.settings.seller_session_hours
+        front = storefront_by_key(shop_key)
+        title = f"Orders for {front.name}" if front else "Orders for all shops"
         if not rows:
             text = (
-                "You are in as the seller. No demo order is waiting right now. When a buyer "
-                "confirms an order, its card comes here with Approve and Reject.\n"
-                "Send EXIT for the menu."
+                f"{title}. You are in as the seller. No demo order is waiting right now. "
+                "When a buyer confirms an order, its card comes here with Approve and Reject.\n"
+                "Send SHOP to change shop, or EXIT for the menu."
             )
-            return text, Allowances()
-        lines = [f"You are in as the seller for {hours} hours. Orders waiting for you:"]
+            return text, Allowances(phrases=(title,))
+        lines = [f"{title}. You are in as the seller for {hours} hours. Orders waiting for you:"]
         for order_id, label, paise, held in rows:
             state = "on credit hold" if held else "to approve"
             lines.append(f"• {order_id}: {label}, {format_inr(paise)} ({state})")
         lines.append("Each card is below. Tap Approve or Reject; the buyer hears back on WhatsApp.")
-        lines.append("Send EXIT for the menu.")
+        lines.append("Send SHOP to change shop, or EXIT for the menu.")
         return "\n".join(lines), Allowances(
             amounts_paise=frozenset(r[2] for r in rows),
             numbers=frozenset({Decimal(hours)}),
-            phrases=tuple(r[0] for r in rows) + tuple(r[1] for r in rows),
+            phrases=(title, *(r[0] for r in rows), *(r[1] for r in rows)),
         )
 
 
@@ -393,6 +410,7 @@ __all__ = [
     "ROLE",
     "SELLER",
     "SELLER_CODE",
+    "SELLER_SHOP",
     "SHOP",
     "SHOPS",
     "STOREFRONTS",

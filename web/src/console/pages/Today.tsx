@@ -5,6 +5,7 @@ import { Bars, Empty, ErrorNote, Loading, Panel } from '../../components/ui'
 import { compactRupees, day, LANGUAGE_LABEL, INPUT_LABEL, n, pct, time } from '../../lib/format'
 import { describe, useLive } from '../../lib/live'
 import { useMeta, useQueue, useShowGuests, useStats } from '../../lib/queries'
+import { useShop } from '../shop'
 import './today.css'
 
 function greeting() {
@@ -19,6 +20,7 @@ export default function Today() {
   const stats = useStats(30)
   const queue = useQueue()
   const live = useLive()
+  const { shop } = useShop()
 
   const s = stats.data
   const [guestsShown] = useShowGuests()
@@ -68,7 +70,7 @@ export default function Today() {
           <Figure
             label="Replies stopped by the guard"
             value={n(s.blocked_replies)}
-            note={s.blocked_replies ? 'Review them in Guard' : 'Every reply passed'}
+            note={shop ? 'Counted for the whole desk, not per shop' : s.blocked_replies ? 'Review them in Guard' : 'Every reply passed'}
             tone={s.blocked_replies ? 'khata' : undefined}
           />
         </section>

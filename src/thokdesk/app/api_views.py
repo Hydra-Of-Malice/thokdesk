@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from thokdesk.app.guests import GUEST_AREA
+from thokdesk.app.storefronts import storefront_names, storefronts_of
 from thokdesk.app.views import order_card, pending_negotiation
 from thokdesk.domain.catalogue import Sku, StockLevel
 from thokdesk.domain.customers import Customer, CustomerHistory, LedgerSummary
@@ -30,8 +31,9 @@ def shop_of(world: World, customer_id: str) -> Customer | None:
     return next((c for c in world.customers if c.customer_id == customer_id), None)
 
 
-def order_summary(order: Order, world: World) -> dict[str, Any]:
-    """One row of an order list."""
+def order_summary(order: Order, world: World, recorded: str | None = None) -> dict[str, Any]:
+    """One row of an order list. ``recorded`` is the storefront stored for the order, if any;
+    ``storefronts`` lists the names of the storefronts the order belongs to."""
     shop = shop_of(world, order.customer_id)
     return {
         "order_id": order.order_id,
@@ -45,6 +47,7 @@ def order_summary(order: Order, world: World) -> dict[str, Any]:
         "input_kind": order.input_kind.value,
         "language": order.language.value,
         "line_count": len(order.lines),
+        "storefronts": storefront_names(storefronts_of(order, world, recorded)),
         "subtotal": money(order.subtotal_paise),
         "reason_codes": [r.value for r in order.reason_codes],
         "price_request_pending": pending_negotiation(order) is not None,

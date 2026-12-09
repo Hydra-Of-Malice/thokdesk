@@ -23,6 +23,7 @@ import {
 import { TallyExport } from './TallyExport'
 import { PaymentFollowups } from './PaymentFollowups'
 import './money.css'
+import { ShopNote } from '../ShopBits'
 
 type Tab = 'invoices' | 'payments' | 'claims' | 'followups'
 type Mode = 'cash' | 'upi' | 'cheque' | 'neft'
@@ -145,6 +146,7 @@ export default function Money() {
 
   return (
     <>
+      <ShopNote />
       <PageHeader title="Money" lead="Bills you have issued, payments you have received, and payments shops say they have made.">
         <Tabs<Tab>
           value={tab}

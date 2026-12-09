@@ -10,6 +10,7 @@ import { day, humanize, n, rupees, when } from '../../lib/format'
 import type { AuditEntry, Money, Sku } from '../../lib/types'
 import { SkuSearch } from './Stock'
 import './replenishment.css'
+import { ShopNote } from '../ShopBits'
 
 // Shapes ---------------------------------------------------------------------------------
 // The server renames every *_paise field to a Money object without the suffix.
@@ -152,6 +153,7 @@ export default function Replenishment() {
 
   return (
     <div className="rs-page">
+      <ShopNote />
       <PageHeader
         title="Restock"
         lead="Drafts purchase orders to your suppliers from what shops have been buying and what is left in the godown. Nothing goes to a supplier until you approve it."

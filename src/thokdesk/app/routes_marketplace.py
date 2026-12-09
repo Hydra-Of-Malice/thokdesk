@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from fastapi.concurrency import run_in_threadpool
 
 from thokdesk.app.api_views import money, order_summary
@@ -23,6 +23,7 @@ from thokdesk.app.demo_menu import STOREFRONTS, shop_items
 from thokdesk.app.guests import GUEST_AREA
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.security import require_owner
+from thokdesk.app.storefronts import filter_orders_by_storefront, storefront_param
 from thokdesk.app.views import order_actions
 from thokdesk.app.web import get_runtime
 from thokdesk.domain.customers import Customer
@@ -96,12 +97,13 @@ def storefronts_view(runtime: Runtime) -> dict[str, Any]:
     }
 
 
-def seller_view(runtime: Runtime) -> dict[str, Any]:
+def seller_view(runtime: Runtime, storefront: str | None = None) -> dict[str, Any]:
+    """The seller page's orders; with a storefront key, only the guest orders that belong to it."""
     pipeline, world = runtime.pipeline, runtime.world
     menu = pipeline.menu
 
     def row(order: Any, *, actions: bool) -> dict[str, Any]:
-        out = order_summary(order, world)
+        out = order_summary(order, world, runtime.store.order_storefront(order.order_id))
         out["storefront"] = menu.shop_of(order.order_id) if menu is not None else None
         if actions:
             out["actions"] = [
@@ -119,7 +121,11 @@ def seller_view(runtime: Runtime) -> dict[str, Any]:
         o
         for o in runtime.store.list_orders(statuses=DECIDED, limit=200)
         if pipeline.is_guest_order(o)
-    ][:RECENT_DECIDED]
+    ]
+    waiting = filter_orders_by_storefront(waiting, storefront, world, runtime.store)
+    decided = filter_orders_by_storefront(decided, storefront, world, runtime.store)[
+        :RECENT_DECIDED
+    ]
     return {
         "storefronts": [f.name for f in STOREFRONTS],
         "waiting": [row(o, actions=True) for o in waiting],
@@ -134,6 +140,11 @@ async def storefronts(runtime: RuntimeDep) -> dict[str, Any]:
 
 
 @router.get("/seller")
-async def seller(runtime: RuntimeDep) -> dict[str, Any]:
-    """Guest demo orders waiting for the seller, and the latest ones decided."""
-    return await run_in_threadpool(seller_view, runtime)
+async def seller(
+    runtime: RuntimeDep,
+    storefront: Annotated[str | None, Query(description="A storefront key")] = None,
+) -> dict[str, Any]:
+    """Guest demo orders waiting for the seller, and the latest ones decided. With
+    ``storefront``, only the orders that belong to it."""
+    front = storefront_param(storefront)
+    return await run_in_threadpool(seller_view, runtime, front.key if front else None)

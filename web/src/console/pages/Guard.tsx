@@ -10,6 +10,7 @@ import { Button, Empty, ErrorNote, Loading, PageHeader, Reasons, Slip, Tag } fro
 import { useMeta } from '../../lib/queries'
 import { AuditLog, Delivery } from './AuditLog'
 import './guard.css'
+import { ShopNote } from '../ShopBits'
 
 /** One stopped reply as /outbound/blocked returns it (text can be null in old audit rows). */
 interface Blocked {
@@ -225,6 +226,7 @@ export default function Guard() {
   const items = blocked.data?.items ?? []
   return (
     <>
+      <ShopNote />
       <PageHeader
         title="Guard"
         lead="Every reply to a shop passes two checks before it is sent. When one fails, the shop gets a neutral note and you see the message here."

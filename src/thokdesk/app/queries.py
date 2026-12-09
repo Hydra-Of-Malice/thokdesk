@@ -11,6 +11,12 @@ from thokdesk.app.metering import EVENT as MODEL_CALLS_EVENT
 from thokdesk.app.metering import model_stats
 from thokdesk.app.pipeline import entry_event, entry_payload
 from thokdesk.app.runtime import Runtime
+from thokdesk.app.storefronts import (
+    filter_orders_by_storefront,
+    order_value_in,
+    sku_in_storefront,
+    storefront_by_key,
+)
 from thokdesk.app.views import pending_negotiation
 from thokdesk.domain.enums import LineStatus, OrderStatus
 from thokdesk.domain.orders import Order
@@ -69,14 +75,32 @@ def _money(paise: int) -> dict[str, Any]:
 
 
 def business_stats(
-    runtime: Runtime, *, days: int = 7, now: datetime | None = None
+    runtime: Runtime,
+    *,
+    days: int = 7,
+    now: datetime | None = None,
+    storefront: str | None = None,
 ) -> dict[str, Any]:
-    """Owner KPIs over the last ``days`` days (by order creation time, UTC calendar days)."""
+    """Owner KPIs over the last ``days`` days (by order creation time, UTC calendar days).
+
+    With ``storefront`` (a key), every order count, mix, line figure and negotiation count covers
+    only the orders that belong to that storefront, and every value (approved, awaiting, average,
+    per-day, per-shop) is the sum of that order's lines in the storefront's categories. Top SKUs
+    list the storefront's SKUs only. ``models`` (SIE and Sarvam calls), ``blocked_replies`` and
+    ``last_order_at`` stay desk-wide, because they are not recorded per storefront.
+    """
+    front = storefront_by_key(storefront)
     now = (now or datetime.now(UTC)).astimezone(UTC)
     start_day = (now - timedelta(days=days - 1)).date()
     scanned = runtime.store.list_orders(None, STATS_SCAN_LIMIT)
     newest = max((o.created_at for o in scanned), default=None)
     orders = [o for o in scanned if o.created_at.astimezone(UTC).date() >= start_day]
+    if front is not None:
+        orders = filter_orders_by_storefront(orders, front.key, runtime.world, runtime.store)
+
+    def value(order: Order) -> int:
+        return order_value_in(order, runtime.world, front) if front else order.subtotal_paise
+
     skus = runtime.world.catalogue.by_id()
     shops = {c.customer_id: c for c in runtime.world.customers}
 
@@ -103,9 +127,12 @@ def business_stats(
         if order.status in BOOKED_STATUSES:
             if day is not None:
                 day["approved"] += 1
-                day["value_paise"] += order.subtotal_paise
-            shop_value[order.customer_id] += order.subtotal_paise
+                day["value_paise"] += value(order)
+            shop_value[order.customer_id] += value(order)
             for line in order.lines:
+                sku = skus.get(line.sku_id) if line.sku_id else None
+                if front is not None and (sku is None or not sku_in_storefront(sku, front)):
+                    continue
                 if line.sku_id and line.filled_pieces:
                     sku_pieces[line.sku_id] += line.filled_pieces
 
@@ -123,16 +150,12 @@ def business_stats(
             "approval_rate": round(booked / decided, 4) if decided else None,
         },
         "value": {
-            "approved": _money(sum(o.subtotal_paise for o in approved)),
+            "approved": _money(sum(value(o) for o in approved)),
             "awaiting_approval": _money(
-                sum(
-                    o.subtotal_paise
-                    for o in orders
-                    if o.status is OrderStatus.AWAITING_OWNER_APPROVAL
-                )
+                sum(value(o) for o in orders if o.status is OrderStatus.AWAITING_OWNER_APPROVAL)
             ),
             "average_approved_order": _money(
-                sum(o.subtotal_paise for o in approved) // len(approved) if approved else 0
+                sum(value(o) for o in approved) // len(approved) if approved else 0
             ),
         },
         "lines": {

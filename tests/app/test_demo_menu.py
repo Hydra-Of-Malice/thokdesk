@@ -55,6 +55,15 @@ def texts(results: list[GateResult]) -> str:
     return "\n".join(r.message.text for r in released(results))
 
 
+def login(rt: Runtime, sender: str = SELLER, shop: str = "0") -> list[GateResult]:
+    """hi, Seller, the passcode, then the shop pick ("0" = all shops). Returns the dashboard."""
+    send(rt, "hi", sender)
+    send(rt, "2", sender)
+    asked = send(rt, CODE, sender)
+    assert "Which shop do you run" in texts(asked)
+    return send(rt, shop, sender)
+
+
 def buy(rt: Runtime, order: str = "1 x 2", sender: str = BUYER) -> tuple[str, list[GateResult]]:
     """hi, Buyer, shop 1, an order, Yes. Returns the order id and the confirm results."""
     send(rt, "hi", sender)
@@ -119,15 +128,16 @@ def test_seller_needs_the_code(rt: Runtime) -> None:
     assert CODE in prompt
     assert "not right" in texts(send(rt, "1111", SELLER))
     assert not rt.pipeline.menu.is_seller(SELLER)
-    assert "You are in as the seller" in texts(send(rt, CODE, SELLER))
+    asked = texts(send(rt, CODE, SELLER))
+    assert "Which shop do you run" in asked and "0. All shops" in asked
+    assert "5. Mittal Pooja Store" in asked
     assert rt.pipeline.menu.is_seller(SELLER)
+    assert "You are in as the seller" in texts(send(rt, "0", SELLER))
 
 
 def test_seller_approves_a_buyer_order_on_whatsapp(rt: Runtime) -> None:
     order_id, _ = buy(rt)
-    send(rt, "hi", SELLER)
-    send(rt, "2", SELLER)
-    dashboard = send(rt, CODE, SELLER)
+    dashboard = login(rt)
     assert order_id in texts(dashboard)
     cards = [r for r in released(dashboard, "owner_card") if r.message.to == SELLER]
     assert cards and cards[0].message.order_id == order_id
@@ -141,9 +151,7 @@ def test_seller_approves_a_buyer_order_on_whatsapp(rt: Runtime) -> None:
 
 
 def test_a_logged_in_seller_gets_new_orders_pushed(rt: Runtime) -> None:
-    send(rt, "hi", SELLER)
-    send(rt, "2", SELLER)
-    send(rt, CODE, SELLER)
+    login(rt)
     order_id, confirmed = buy(rt)
     pushed = [r for r in released(confirmed, "owner_card") if r.message.to == SELLER]
     assert pushed and pushed[0].message.order_id == order_id
@@ -153,7 +161,8 @@ def test_one_phone_can_buy_then_sell(rt: Runtime) -> None:
     order_id, _ = buy(rt)
     assert "Who are you" in texts(send(rt, "exit"))
     send(rt, "2")
-    dashboard = send(rt, CODE)
+    send(rt, CODE)
+    dashboard = send(rt, "0")
     cards = [r for r in released(dashboard, "owner_card") if r.message.to == BUYER]
     assert cards
     rt.pipeline.handle(inbound(BUYER, button=button_for(cards, BUYER, 0), channel="whatsapp"))
@@ -174,9 +183,7 @@ def test_a_demo_seller_cannot_decide_a_registered_shops_order(rt: Runtime) -> No
     card = [r for r in released(confirmed, "owner_card") if r.message.to == REAL_OWNER]
     assert card
     order_id = card[0].message.order_id
-    send(rt, "hi", SELLER)
-    send(rt, "2", SELLER)
-    send(rt, CODE, SELLER)
+    login(rt)
     rt.pipeline.handle(inbound(SELLER, button=button_for(card, REAL_OWNER, 0), channel="whatsapp"))
     order = rt.store.get_order(order_id)
     assert order is not None and order.status is OrderStatus.AWAITING_OWNER_APPROVAL
@@ -196,7 +203,8 @@ def test_the_owner_can_buy_then_decide_as_seller(rt: Runtime) -> None:
     assert released(confirmed, "seller_wait")
     send(rt, "exit", REAL_OWNER)
     assert CODE in texts(send(rt, "2", REAL_OWNER))
-    dashboard = send(rt, CODE, REAL_OWNER)
+    send(rt, CODE, REAL_OWNER)
+    dashboard = send(rt, "0", REAL_OWNER)
     cards = [r for r in released(dashboard, "owner_card") if r.message.order_id == order_id]
     assert cards
     tapped = rt.pipeline.handle(
@@ -227,9 +235,7 @@ def test_menu_off_without_the_guest_demo(settings: Settings, world: World) -> No
 
 def test_menu_state_survives_a_restart(rt: Runtime, settings: Settings, world: World) -> None:
     order_id, _ = buy(rt)
-    send(rt, "hi", SELLER)
-    send(rt, "2", SELLER)
-    send(rt, CODE, SELLER)
+    login(rt, shop="2")
     values: dict[str, Any] = {
         "guest_demo": True,
         "thokdesk_shared_number": True,
@@ -243,8 +249,93 @@ def test_menu_state_survives_a_restart(rt: Runtime, settings: Settings, world: W
         session = menu.get(BUYER)
         assert session is not None and session.mode == "shop" and session.shop == 1
         assert menu.is_seller(SELLER)
+        assert menu.seller_shop(SELLER) == "gupta"
         assert menu.shop_of(order_id) == STOREFRONTS[0].name
+        assert again.store.order_storefront(order_id) == "sharma"
         send(again, "STOP")
         assert menu.get(BUYER) is None
     finally:
         again.store.close()
+
+
+def second_order(rt: Runtime, pick: str, order: str, sender: str) -> str:
+    """hi, Buyer, shop ``pick``, an order, Yes. Returns the order id."""
+    send(rt, "hi", sender)
+    send(rt, "1", sender)
+    send(rt, pick, sender)
+    readback = send(rt, order, sender)
+    order_id = released(readback, "readback")[0].message.order_id
+    assert order_id is not None
+    rt.pipeline.handle(inbound(sender, button=button_for(readback, sender, 0), channel="whatsapp"))
+    return order_id
+
+
+def test_the_seller_dashboard_lists_only_the_chosen_shops_orders(rt: Runtime) -> None:
+    sharma_id, _ = buy(rt)  # shop 1: Sharma
+    other = "919833333333"
+    gupta_id = second_order(rt, "2", "1 x 1", other)
+    dashboard = login(rt, shop="1")
+    body = texts(dashboard)
+    assert "Orders for Sharma Wholesale Mart" in body
+    assert sharma_id in body and gupta_id not in body
+    assert {r.message.order_id for r in released(dashboard, "owner_card")} == {sharma_id}
+    # "shop" goes back to the question; "0" then shows everything.
+    assert "Which shop do you run" in texts(send(rt, "shop", SELLER))
+    everything = send(rt, "0", SELLER)
+    assert "Orders for all shops" in texts(everything)
+    assert sharma_id in texts(everything) and gupta_id in texts(everything)
+    # The Change shop button does the same.
+    assert "Which shop do you run" in texts(press(rt, "demo:shop", SELLER))
+
+
+def test_new_orders_are_pushed_only_to_sellers_of_that_shop(rt: Runtime) -> None:
+    login(rt, SELLER, shop="2")  # Gupta
+    other_seller = "919844444444"
+    login(rt, other_seller, shop="1")  # Sharma
+    all_seller = "919855555555"
+    login(rt, all_seller, shop="0")
+    order_id, confirmed = buy(rt)  # a Sharma order
+    pushed = {r.message.to for r in released(confirmed, "owner_card")}
+    assert other_seller in pushed and all_seller in pushed and SELLER not in pushed
+    assert order_id
+
+
+def test_a_stored_session_without_seller_shop_asks_the_shop_question(
+    rt: Runtime, settings: Settings, world: World
+) -> None:
+    send(rt, "hi", SELLER)
+    send(rt, "2", SELLER)
+    send(rt, CODE, SELLER)
+    session = rt.pipeline.menu.get(SELLER)
+    assert session is not None
+    data = rt.store.menu_sessions()[SELLER]
+    data.pop("seller_shop", None)
+    data["mode"] = "seller"
+    rt.store.put_menu_session(SELLER, data)
+    values: dict[str, Any] = {
+        "guest_demo": True,
+        "thokdesk_shared_number": True,
+        "guest_greetings": "hi,hello",
+        "owner_wa_id": REAL_OWNER,
+    }
+    again = build_runtime(settings.model_copy(update=values), world=world, whatsapp=None)
+    try:
+        assert again.pipeline.menu.seller_shop(SELLER) is None
+        assert again.pipeline.menu.is_seller(SELLER)
+        assert "Which shop do you run" in texts(
+            send(again, "hi", SELLER) + send(again, "2", SELLER)
+        )
+    finally:
+        again.store.close()
+
+
+def test_a_seller_can_decide_any_guest_order_whatever_shop_they_run(rt: Runtime) -> None:
+    all_seller = "919855555555"
+    login(rt, all_seller, shop="0")
+    login(rt, SELLER, shop="2")  # runs Gupta
+    order_id, confirmed = buy(rt)  # a Sharma order
+    cards = [r for r in released(confirmed, "owner_card") if r.message.to == all_seller]
+    assert cards
+    rt.pipeline.handle(inbound(SELLER, button=button_for(cards, all_seller, 0), channel="whatsapp"))
+    order = rt.store.get_order(order_id)
+    assert order is not None and order.status is OrderStatus.APPROVED

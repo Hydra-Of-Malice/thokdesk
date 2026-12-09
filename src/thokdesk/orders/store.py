@@ -38,6 +38,7 @@ from thokdesk.orders.tables import (
     invoices,
     master_records,
     metadata,
+    order_storefronts,
     order_versions,
     orders,
     owner_approval_deliveries,
@@ -559,6 +560,45 @@ class Store:
         table = demo_menu_sessions
         with self._engine.begin() as conn:
             conn.execute(delete(table).where(table.c.sender_id == sender_id))
+
+    # Order storefronts (not audited: a label for the demo menu) -------------------------------
+
+    def set_order_storefront(self, order_id: str, key: str) -> None:
+        """Record the storefront an order was placed at (insert or update)."""
+        table = order_storefronts
+        for attempt in range(2):
+            try:
+                with self._engine.begin() as conn:
+                    result = conn.execute(
+                        update(table).where(table.c.order_id == order_id).values(storefront=key)
+                    )
+                    if result.rowcount == 0:
+                        conn.execute(insert(table).values(order_id=order_id, storefront=key))
+                return
+            except IntegrityError:  # a concurrent insert of the same order
+                if attempt:
+                    raise
+
+    def order_storefront(self, order_id: str) -> str | None:
+        """The storefront recorded for one order, or ``None``."""
+        table = order_storefronts
+        with self._engine.connect() as conn:
+            return conn.execute(
+                select(table.c.storefront).where(table.c.order_id == order_id)
+            ).scalar_one_or_none()
+
+    def order_storefronts(self, order_ids: list[str]) -> dict[str, str]:
+        """Recorded storefronts for ``order_ids`` (orders with none are absent)."""
+        if not order_ids:
+            return {}
+        table = order_storefronts
+        found: dict[str, str] = {}
+        with self._engine.connect() as conn:
+            for start in range(0, len(order_ids), 500):
+                chunk = order_ids[start : start + 500]
+                for row in conn.execute(select(table).where(table.c.order_id.in_(chunk))):
+                    found[row.order_id] = row.storefront
+        return found
 
     # Owner-maintained master data -----------------------------------------------------------
 

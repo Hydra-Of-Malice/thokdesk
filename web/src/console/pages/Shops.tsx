@@ -9,6 +9,7 @@ import { LANGUAGE_LABEL, n, rupees } from '../../lib/format'
 import { useMeta } from '../../lib/queries'
 import { Button, Empty, ErrorNote, Field, Loading, Meter, PageHeader, Panel, Tag, useToast } from '../../components/ui'
 import './shops.css'
+import { ShopNote } from '../ShopBits'
 
 type CustomerList = { total: number; items: Customer[] }
 
@@ -58,6 +59,7 @@ export default function Shops() {
 
   return (
     <>
+      <ShopNote />
       <PageHeader title="Shops" lead="Every shop that orders from you, what they owe and how much credit they have left.">
         <Button variant="primary" onClick={() => setRegistering((v) => !v)} aria-expanded={registering}>
           {registering ? <X aria-hidden /> : <Plus aria-hidden />}
