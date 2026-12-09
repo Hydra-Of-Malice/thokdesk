@@ -23,6 +23,8 @@ jobs:
         run: uv run ruff format --check src tests scripts
       - name: Kiro spec check
         run: uv run python scripts/check_kiro_specs.py
+      - name: Kiro manifest check
+        run: uv run python scripts/kiro_manifest.py --check
       - name: Tests (offline)
         run: uv run pytest -q
 

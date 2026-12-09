@@ -22,6 +22,7 @@ from thokdesk.app import (
     routes_exports,
     routes_followups,
     routes_insights,
+    routes_kiro,
     routes_ledger,
     routes_legal,
     routes_marketplace,
@@ -110,6 +111,7 @@ def create_app(settings: Settings | None = None, *, runtime: Runtime | None = No
     app.include_router(routes_whatsapp.router)
     app.include_router(routes_api.router)
     app.include_router(routes_api_actions.router)
+    app.include_router(routes_kiro.router)
     app.include_router(routes_master.router)
     app.include_router(routes_ledger.router)
     app.include_router(routes_exports.router)

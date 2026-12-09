@@ -8,6 +8,14 @@
       "matcher": "\\.kiro/specs/",
       "action": { "type": "command", "command": "uv run python scripts/check_kiro_specs.py" },
       "timeout": 60
+    },
+    {
+      "name": "kiro-manifest-on-kiro-save",
+      "description": "Regenerate web/src/kiro/manifest.json (read by the /kiro page) when a file under .kiro/, the README or the MCP server is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "(\\.kiro/|README\\.md$|src/thokdesk/mcp_server\\.py$)",
+      "action": { "type": "command", "command": "uv run python scripts/kiro_manifest.py" },
+      "timeout": 60
     }
   ]
 }

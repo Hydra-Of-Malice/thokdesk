@@ -159,6 +159,9 @@ export default function Landing() {
             <Link to="/judge" className="btn btn-sm btn-quiet">
               Judges: start here
             </Link>
+            <Link to="/kiro" className="btn btn-sm btn-ghost ld-nav-demo">
+              Kiro
+            </Link>
             <Link to="/buyer" className="btn btn-sm btn-ghost ld-nav-demo">
               Buyer
             </Link>
