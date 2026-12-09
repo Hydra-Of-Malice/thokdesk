@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   ArrowUpRight,
   Boxes,
+  ChevronDown,
   ClipboardCheck,
   IndianRupee,
   LayoutDashboard,
@@ -24,6 +25,7 @@ import { useKillSwitch, useMeta, useQueue } from '../lib/queries'
 import { Button, Loading, useToast } from '../components/ui'
 import { Wordmark } from '../components/Wordmark'
 import { ReadyToasts } from './ReadyToasts'
+import { ShopProvider, useShop } from './shop'
 import { distributorName, isSynthetic, useMediaQuery, useStoredFlag } from './data'
 import { SignIn } from './SignIn'
 import './console.css'
@@ -95,9 +97,11 @@ export function ConsoleLayout() {
     return <Unreachable error={meta.error} busy={meta.isFetching} retry={() => meta.refetch()} />
   }
   return (
-    <LiveProvider enabled={!meta.error}>
-      <Shell />
-    </LiveProvider>
+    <ShopProvider known={meta.data?.storefronts}>
+      <LiveProvider enabled={!meta.error}>
+        <Shell />
+      </LiveProvider>
+    </ShopProvider>
   )
 }
 
@@ -164,6 +168,9 @@ function Shell() {
   const killed = meta.data?.kill_switch ?? false
   const synthetic = isSynthetic(meta.data)
   const name = distributorName(meta.data)
+  const { shop, setShop } = useShop()
+  const fronts = meta.data?.storefronts ?? []
+  const front = fronts.find((f) => f.key === shop)
 
   async function toggleKill() {
     const next = !killed
@@ -232,7 +239,26 @@ function Shell() {
             <Menu />
           </button>
           <div className="topbar-who">
-            <strong>{name}</strong>
+            {fronts.length > 0 ? (
+              <label className="shop-pick">
+                <span className="sr-only">Shop to look at</span>
+                <select
+                  value={front ? front.key : ''}
+                  onChange={(e) => setShop(e.target.value || null)}
+                  aria-label="Shop to look at"
+                >
+                  <option value="">All shops: {name}</option>
+                  {fronts.map((f) => (
+                    <option key={f.key} value={f.key}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden />
+              </label>
+            ) : (
+              <strong>{name}</strong>
+            )}
             {synthetic && (
               <span className="synthetic-pill" title="Every shop, order and rupee in this console is made up for the demo.">
                 <span className="synthetic-long">Synthetic demo data</span>

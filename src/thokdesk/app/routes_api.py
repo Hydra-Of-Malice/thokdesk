@@ -28,6 +28,12 @@ from thokdesk.app.guests import GUEST_AREA
 from thokdesk.app.pipeline import entry_event, entry_payload
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.security import require_owner
+from thokdesk.app.storefronts import (
+    STOREFRONTS,
+    filter_orders_by_storefront,
+    sku_in_storefront,
+    storefront_param,
+)
 from thokdesk.app.web import get_runtime
 from thokdesk.domain.enums import OrderStatus
 
@@ -75,6 +81,7 @@ async def meta(runtime: RuntimeDep) -> dict[str, Any]:
         "categories": sorted({s.category for s in runtime.world.catalogue.skus}),
         "areas": sorted({c.area for c in runtime.world.customers}),
         "guest_demo": guest_demo_meta(runtime),
+        "storefronts": [{"key": f.key, "name": f.name, "blurb": f.blurb} for f in STOREFRONTS],
     }
 
 
@@ -103,21 +110,35 @@ async def list_orders(
     customer_id: str | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    storefront: Annotated[str | None, Query(description="A storefront key")] = None,
 ) -> dict[str, Any]:
-    """Orders, most recently updated first, filtered and paged."""
+    """Orders, most recently updated first, filtered and paged. With ``storefront``, only the
+    orders that belong to it; ``total`` is then the filtered count."""
     statuses = _statuses(status)
+    front = storefront_param(storefront)
 
     def build() -> dict[str, Any]:
         store = runtime.store
-        rows = store.list_orders(
-            None, limit, offset=offset, customer_id=customer_id, statuses=statuses
-        )
-        total = store.count_orders(customer_id=customer_id, statuses=statuses)
+        if front is None:
+            rows = store.list_orders(
+                None, limit, offset=offset, customer_id=customer_id, statuses=statuses
+            )
+            total = store.count_orders(customer_id=customer_id, statuses=statuses)
+        else:
+            matches = filter_orders_by_storefront(
+                store.list_orders(None, None, customer_id=customer_id, statuses=statuses),
+                front.key,
+                runtime.world,
+                store,
+            )
+            total = len(matches)
+            rows = matches[offset : offset + limit]
+        recorded = store.order_storefronts([o.order_id for o in rows])
         return {
             "total": total,
             "limit": limit,
             "offset": offset,
-            "items": [order_summary(o, runtime.world) for o in rows],
+            "items": [order_summary(o, runtime.world, recorded.get(o.order_id)) for o in rows],
         }
 
     return await run_in_threadpool(build)
@@ -213,13 +234,18 @@ async def list_catalogue(
     in_stock: bool = False,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
+    storefront: Annotated[str | None, Query(description="A storefront key")] = None,
 ) -> dict[str, Any]:
-    """Catalogue items with live stock; filter by text, category, brand and availability."""
+    """Catalogue items with live stock; filter by text, category, brand, availability and
+    storefront (only SKUs in its categories)."""
+    front = storefront_param(storefront)
 
     def build() -> dict[str, Any]:
         stock = runtime.store.stock_snapshot()
         rows = []
         for sku in runtime.world.catalogue.skus:
+            if front is not None and not sku_in_storefront(sku, front):
+                continue
             if category and sku.category != category:
                 continue
             if brand and sku.brand.casefold() != brand.casefold():
@@ -251,13 +277,21 @@ async def get_sku(sku_id: str, runtime: RuntimeDep) -> dict[str, Any]:
 
 
 @router.get("/stock")
-async def get_stock(runtime: RuntimeDep, low_only: bool = False) -> dict[str, Any]:
-    """Stock per SKU; ``low_only`` keeps items with less than one case available."""
+async def get_stock(
+    runtime: RuntimeDep,
+    low_only: bool = False,
+    storefront: Annotated[str | None, Query(description="A storefront key")] = None,
+) -> dict[str, Any]:
+    """Stock per SKU; ``low_only`` keeps items with less than one case available, and
+    ``storefront`` keeps the SKUs in that storefront's categories."""
+    front = storefront_param(storefront)
 
     def build() -> dict[str, Any]:
         stock = runtime.store.stock_snapshot()
         rows = []
         for sku in runtime.world.catalogue.skus:
+            if front is not None and not sku_in_storefront(sku, front):
+                continue
             level = stock.get(sku.sku_id)
             view = stock_view(level)
             view["low"] = view["available_pieces"] < sku.pieces_per_case

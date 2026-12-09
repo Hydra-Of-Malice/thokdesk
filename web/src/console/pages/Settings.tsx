@@ -9,6 +9,7 @@ import { useKillSwitch, useMeta } from '../../lib/queries'
 import type { PricingPolicy, RulesPolicy } from '../../lib/types'
 import { Button, ErrorNote, Loading, PageHeader, Panel, useToast } from '../../components/ui'
 import './settings.css'
+import { ShopNote } from '../ShopBits'
 
 // Shared helpers ---------------------------------------------------------------------------
 
@@ -804,6 +805,7 @@ function KillSection() {
 export default function Settings() {
   return (
     <>
+      <ShopNote />
       <PageHeader
         title="Settings"
         lead="How far the desk may bargain on its own, when it stops to ask the shop, and the switch that pauses every reply."

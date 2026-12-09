@@ -238,3 +238,12 @@ demo_menu_sessions = Table(
 )
 """Where each WhatsApp number is in the buyer / seller demo menu (``app.demo_menu``), so a
 restart or deploy does not drop it. Removed when the number leaves the demo."""
+
+order_storefronts = Table(
+    "order_storefronts",
+    metadata,
+    Column("order_id", String(32), primary_key=True),
+    Column("storefront", String(32), nullable=False),
+)
+"""The demo storefront a guest's order was placed at (``app.storefronts``), set when the order
+reaches the sellers. Orders without a row belong to the storefronts their lines fall in."""

@@ -1,8 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { KeyRound, LogOut } from 'lucide-react'
 import { OrderSlip } from '../components/OrderSlip'
-import { Empty, ErrorNote, Loading, StatusTag, Tabs } from '../components/ui'
+import { Empty, ErrorNote, Loading, StatusTag } from '../components/ui'
 import { SignIn } from '../console/SignIn'
 import { formatPhone, useGuestDemo, waLink } from '../landing/guest'
 import { rupees, when } from '../lib/format'
@@ -12,8 +12,24 @@ import { MarketShell } from './MarketShell'
 import { Workflow } from './Workflow'
 
 const SELLER_KEY = 'thokdesk.demo-seller'
-const ALL = 'all'
-const OTHER = 'other'
+const SHOP_KEY = 'thokdesk.sellerShop'
+
+function readShop(): string | null {
+  try {
+    return localStorage.getItem(SHOP_KEY) || null
+  } catch {
+    return null
+  }
+}
+
+function writeShop(key: string | null) {
+  try {
+    if (key) localStorage.setItem(SHOP_KEY, key)
+    else localStorage.removeItem(SHOP_KEY)
+  } catch {
+    /* private mode: the choice lasts for this visit */
+  }
+}
 
 function readSeller(): boolean {
   try {
@@ -121,24 +137,26 @@ function CodeGate({ onPass }: { onPass: () => void }) {
 }
 
 function SellerDesk({ onLeave }: { onLeave: () => void }) {
-  const desk = useSellerDesk()
+  const [shop, setShopState] = useState<string | null>(readShop)
+  const fronts = useStorefronts()
+  // A remembered key the desk no longer lists means all shops.
+  const key = shop && fronts.data?.storefronts.some((f) => f.key === shop) ? shop : fronts.data ? null : shop
+  const desk = useSellerDesk(key)
   const guest = useGuestDemo()
-  const [shop, setShop] = useState<string>(ALL)
 
-  const waiting = useMemo(() => desk.data?.waiting ?? [], [desk.data])
-  const shown = useMemo(
-    () => waiting.filter((o) => shop === ALL || (shop === OTHER ? !o.storefront : o.storefront === shop)),
-    [waiting, shop],
-  )
+  function pick(next: string | null) {
+    setShopState(next)
+    writeShop(next)
+  }
+
+  const shown = desk.data?.waiting ?? []
 
   if (needsSignIn(desk.error)) return <SignIn onDone={() => desk.refetch()} />
   if (desk.isLoading) return <Loading label="Loading the orders" />
   if (desk.error) return <ErrorNote error={desk.error} retry={() => desk.refetch()} />
   if (!desk.data) return null
 
-  const fronts = desk.data.storefronts
-  const count = (name: string) => waiting.filter((o) => (name === OTHER ? !o.storefront : o.storefront === name)).length
-  const others = count(OTHER)
+  const chosen = fronts.data?.storefronts.find((f) => f.key === key)
   const total = shown.reduce((s, o) => s + (o.subtotal.paise ?? 0), 0)
 
   return (
@@ -146,7 +164,8 @@ function SellerDesk({ onLeave }: { onLeave: () => void }) {
       <div className="mk-desk-head">
         <div>
           <h2>
-            {waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'order waits' : 'orders wait'} for you` : 'No order is waiting'}
+            {shown.length ? `${shown.length} ${shown.length === 1 ? 'order waits' : 'orders wait'} for you` : 'No order is waiting'}
+            {chosen ? ` at ${chosen.name}` : ''}
           </h2>
           <p className="mk-muted">
             {shown.length ? `${rupees(total)} across the orders shown. ` : ''}The list refreshes every few seconds.
@@ -157,15 +176,16 @@ function SellerDesk({ onLeave }: { onLeave: () => void }) {
         </button>
       </div>
 
-      <Tabs<string>
-        value={shop}
-        onChange={setShop}
-        options={[
-          { value: ALL, label: `All shops ${waiting.length}` },
-          ...fronts.map((name) => ({ value: name, label: `${name} ${count(name)}` })),
-          ...(others ? [{ value: OTHER, label: `Shop not recorded ${others}` }] : []),
-        ]}
-      />
+      <div className="mk-chips" role="group" aria-label="Shop to look at">
+        <button type="button" className="mk-chip" aria-pressed={!key} onClick={() => pick(null)}>
+          All shops
+        </button>
+        {(fronts.data?.storefronts ?? []).map((f) => (
+          <button key={f.key} type="button" className="mk-chip" aria-pressed={key === f.key} onClick={() => pick(f.key)}>
+            {f.name}
+          </button>
+        ))}
+      </div>
 
       {shown.length === 0 ? (
         <Empty
@@ -192,8 +212,12 @@ function SellerDesk({ onLeave }: { onLeave: () => void }) {
         <div className="mk-orders">
           {shown.map((o) => (
             <div key={o.order_id} className="mk-order">
-              <p className="mk-order-front">{o.storefront ? `Placed at ${o.storefront}` : 'Storefront not recorded'}</p>
-              <OrderSlip summary={o} onDecided={() => setTimeout(() => desk.refetch(), 1600)} />
+              <p className="mk-order-front">{o.storefront
+                  ? `Placed at ${o.storefront}`
+                  : o.storefronts?.length
+                    ? `Items from ${o.storefronts.join(' and ')}`
+                    : 'Storefront not recorded'}</p>
+              <OrderSlip summary={o} plain onDecided={() => setTimeout(() => desk.refetch(), 1600)} />
             </div>
           ))}
         </div>

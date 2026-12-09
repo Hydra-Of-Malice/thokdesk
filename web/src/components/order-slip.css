@@ -34,6 +34,7 @@
   color: var(--ink-3);
   font-size: var(--t-sm);
 }
+.oslip-head .shop-tags { margin-top: 6px; }
 .oslip-aside {
   flex: none;
   display: grid;

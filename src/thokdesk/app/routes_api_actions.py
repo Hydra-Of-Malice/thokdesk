@@ -29,6 +29,7 @@ from thokdesk.app.queries import approval_queue, blocked_outbound, business_stat
 from thokdesk.app.routes_api import audit_view
 from thokdesk.app.runtime import Runtime
 from thokdesk.app.security import require_owner
+from thokdesk.app.storefronts import filter_orders_by_storefront, storefront_param
 from thokdesk.app.views import order_actions
 from thokdesk.app.web import get_runtime
 from thokdesk.app.worker import Job
@@ -88,13 +89,22 @@ class KillSwitchBody(BaseModel):
 
 
 @router.get("/queue")
-async def queue(runtime: RuntimeDep) -> dict[str, Any]:
-    """Everything waiting for the owner, newest first, each with its available actions."""
+async def queue(
+    runtime: RuntimeDep,
+    storefront: Annotated[str | None, Query(description="A storefront key")] = None,
+) -> dict[str, Any]:
+    """Everything waiting for the owner, newest first, each with its available actions. With
+    ``storefront``, only the orders that belong to it."""
+    front = storefront_param(storefront)
 
     def build() -> dict[str, Any]:
         items = []
-        for order in approval_queue(runtime):
-            row = order_summary(order, runtime.world)
+        orders = approval_queue(runtime)
+        if front is not None:
+            orders = filter_orders_by_storefront(orders, front.key, runtime.world, runtime.store)
+        recorded = runtime.store.order_storefronts([o.order_id for o in orders])
+        for order in orders:
+            row = order_summary(order, runtime.world, recorded.get(order.order_id))
             row["actions"] = [
                 {"decision": a["route"], "target": a["target"], "label": a["label"]}
                 for a in order_actions(order, runtime.pipeline.secret)
@@ -196,10 +206,16 @@ async def blocked(
 
 @router.get("/stats")
 async def stats(
-    runtime: RuntimeDep, days: Annotated[int, Query(ge=1, le=90)] = 7
+    runtime: RuntimeDep,
+    days: Annotated[int, Query(ge=1, le=90)] = 7,
+    storefront: Annotated[str | None, Query(description="A storefront key")] = None,
 ) -> dict[str, Any]:
-    """Owner KPIs for the last ``days`` days: volume, value, coverage, negotiation, mix, tops."""
-    return await run_in_threadpool(business_stats, runtime, days=days)
+    """Owner KPIs for the last ``days`` days: volume, value, coverage, negotiation, mix, tops.
+    With ``storefront``, the order figures cover the orders that belong to it."""
+    front = storefront_param(storefront)
+    return await run_in_threadpool(
+        business_stats, runtime, days=days, storefront=front.key if front else None
+    )
 
 
 @router.get("/audit")

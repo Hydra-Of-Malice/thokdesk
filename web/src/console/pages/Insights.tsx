@@ -11,6 +11,7 @@ import type { Customer, Money, Paged, Sku } from '../../lib/types'
 import { SkuSearch } from './Stock'
 import { Trend } from './Trend'
 import './insights.css'
+import { ShopNote } from '../ShopBits'
 
 interface ShareRow {
   area: string
@@ -67,6 +68,7 @@ export default function Insights() {
 
   return (
     <div className="in-page">
+      <ShopNote />
       <PageHeader
         title="Insights"
         lead="What sells where, which shops have gone quiet, and what to offer each shop next. Worked out from every purchase on record."

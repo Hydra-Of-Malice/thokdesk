@@ -35,4 +35,8 @@ export const SPECS: { slug: string; purpose: string }[] = [
     slug: 'scheduled-demo-reset',
     purpose: 'A cron script and Render job that reset the public demo every six hours.',
   },
+  {
+    slug: 'shop-picker',
+    purpose: 'A shop picker for the console, the /seller page and the WhatsApp seller menu, so each view follows one demo storefront.',
+  },
 ]

@@ -150,6 +150,8 @@
   font-size: var(--t-xs);
   color: var(--ink-3);
 }
+.orders-shop .shop-tags { display: flex; margin-top: 4px; }
+.orders-shop .tag { font-size: var(--t-xs); color: var(--tone); }
 .orders-kind { white-space: nowrap; }
 .orders-kind span { color: var(--ink-3); }
 .table td.orders-money {

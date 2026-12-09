@@ -31,6 +31,14 @@ export interface Meta {
   categories: string[]
   areas: string[]
   guest_demo?: GuestDemo
+  /** The demo storefronts, in menu order (the shop picker). */
+  storefronts?: StorefrontInfo[]
+}
+
+export interface StorefrontInfo {
+  key: string
+  name: string
+  blurb: string
 }
 
 /** The WhatsApp guest demo, as GET /api/v1/meta reports it. */
@@ -64,6 +72,8 @@ export interface OrderSummary {
   subtotal: Money
   reason_codes: string[]
   price_request_pending: boolean
+  /** Names of the storefronts the order belongs to. */
+  storefronts?: string[]
   /** Placed by a guest WhatsApp demo shop (a visitor trying the desk). */
   guest?: boolean
   created_at: string

@@ -8,6 +8,7 @@ import { api, qs } from '../../lib/api'
 import { humanize, n } from '../../lib/format'
 import type { Tone } from '../../lib/format'
 import { useMeta } from '../../lib/queries'
+import { useShop } from '../shop'
 import type { Paged, Sku, SkuDetail } from '../../lib/types'
 import { saveCsv } from '../data'
 import './stock.css'
@@ -205,7 +206,8 @@ export default function Stock() {
   const [selected, setSelected] = useState<string | null>(null)
   const q = useDebounced(text.trim())
 
-  const params = { q, category, limit: 200 }
+  const { shop } = useShop()
+  const params = { q, category, limit: 200, storefront: shop }
   const list = useQuery({
     queryKey: ['catalogue', 'list', params],
     queryFn: () => api.get<Paged<Sku>>(`/api/v1/catalogue${qs(params)}`),
@@ -632,11 +634,12 @@ interface StockRow {
 /** Download every product with less than one case free, for a purchase order or a call. */
 function LowStockCsv() {
   const toast = useToast()
+  const { shop } = useShop()
   const [busy, setBusy] = useState(false)
   async function save() {
     setBusy(true)
     try {
-      const res = await api.get<{ items: StockRow[] }>('/api/v1/stock?low_only=true')
+      const res = await api.get<{ items: StockRow[] }>(`/api/v1/stock${qs({ low_only: true, storefront: shop })}`)
       if (!res.items.length) {
         toast('Nothing is low on stock right now.', 'quiet')
         return

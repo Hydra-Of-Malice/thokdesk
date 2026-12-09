@@ -6,6 +6,7 @@ import { INPUT_LABEL, LANGUAGE_LABEL, reason, stampFor, when, type StampKind } f
 import { useDecision, useInbound, useOrder } from '../lib/queries'
 import type { OrderSummary, ViewAction } from '../lib/types'
 import { Button, Confidence, Reasons, Slip, Stamp, StatusTag, Tag, useToast } from './ui'
+import { StorefrontTags } from '../console/ShopBits'
 import './order-slip.css'
 
 const KIND_ICON: Record<string, typeof Mic> = {
@@ -23,12 +24,14 @@ interface Props {
   summary: OrderSummary
   focused?: boolean
   compact?: boolean
+  /** Leave out the storefront tags (the seller page already says where the order was placed). */
+  plain?: boolean
   onDecided?: (id: string, kind: Decided) => void
 }
 
 /** One order waiting for the owner, drawn as a carbon bill-book slip. */
 export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
-  { summary, focused, compact, onDecided },
+  { summary, focused, compact, plain, onDecided },
   ref,
 ) {
   const detail = useOrder(summary.order_id)
@@ -96,6 +99,7 @@ export const OrderSlip = forwardRef<HTMLDivElement, Props>(function OrderSlip(
             <p className="oslip-sub">
               {summary.area}, {when(summary.updated_at)}
             </p>
+            {!plain && <StorefrontTags names={summary.storefronts} />}
           </div>
           <div className="oslip-aside">
             <span className="oslip-no">{summary.order_id}</span>

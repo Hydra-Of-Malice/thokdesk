@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useShop } from '../console/shop'
 import { api, qs } from './api'
 import type {
   CustomerDetail,
@@ -20,9 +21,10 @@ export function useMeta() {
 }
 
 export function useQueue() {
+  const { shop } = useShop()
   return useQuery({
-    queryKey: ['queue'],
-    queryFn: () => api.get<Paged<OrderSummary>>('/api/v1/queue'),
+    queryKey: ['queue', shop],
+    queryFn: () => api.get<Paged<OrderSummary>>(`/api/v1/queue${qs({ storefront: shop })}`),
     refetchInterval: 20_000,
   })
 }
@@ -37,18 +39,19 @@ export function useStorefronts() {
 }
 
 /** Guest demo orders waiting for the seller and the latest decided (the seller page). */
-export function useSellerDesk() {
+export function useSellerDesk(storefront: string | null = null) {
   return useQuery({
-    queryKey: ['marketplace', 'seller'],
-    queryFn: () => api.get<SellerDesk>('/api/v1/marketplace/seller'),
+    queryKey: ['marketplace', 'seller', storefront],
+    queryFn: () => api.get<SellerDesk>(`/api/v1/marketplace/seller${qs({ storefront })}`),
     refetchInterval: 5_000,
   })
 }
 
 export function useOrders(params: { status?: string; customer_id?: string; limit?: number; offset?: number } = {}) {
+  const { shop } = useShop()
   return useQuery({
-    queryKey: ['orders', params],
-    queryFn: () => api.get<Paged<OrderSummary>>(`/api/v1/orders${qs(params)}`),
+    queryKey: ['orders', params, shop],
+    queryFn: () => api.get<Paged<OrderSummary>>(`/api/v1/orders${qs({ ...params, storefront: shop })}`),
   })
 }
 
@@ -61,7 +64,11 @@ export function useOrder(id: string | undefined) {
 }
 
 export function useStats(days = 30) {
-  return useQuery({ queryKey: ['stats', days], queryFn: () => api.get<Stats>(`/api/v1/stats?days=${days}`) })
+  const { shop } = useShop()
+  return useQuery({
+    queryKey: ['stats', days, shop],
+    queryFn: () => api.get<Stats>(`/api/v1/stats${qs({ days, storefront: shop })}`),
+  })
 }
 
 /** Deployed desk liveness for the landing strip; polled every 60 s, no retries so failure shows. */

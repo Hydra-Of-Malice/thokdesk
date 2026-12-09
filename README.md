@@ -231,7 +231,7 @@ It answers questions about waiting orders, why the desk decided or asked what it
 uv run python scripts/check_kiro_specs.py
 ```
 
-Eight features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
+Nine features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
 
 | Spec | What it added |
 |---|---|
@@ -243,6 +243,7 @@ Eight features were built with Kiro CLI through Kiro specs. Kiro wrote each spec
 | [`live-proof-strip`](.kiro/specs/live-proof-strip) | The "Live now" strip on the landing page, from `/health` and `/api/v1/stats`, and `last_order_at` |
 | [`public-status-page`](.kiro/specs/public-status-page) | The public `/status` page: service checks, model timings and orders per day |
 | [`pii-redaction-for-agents`](.kiro/specs/pii-redaction-for-agents) | `src/thokdesk/privacy/`: personal data masked in every MCP tool result, with `superlinked/pii-redact` and patterns |
+| [`shop-picker`](.kiro/specs/shop-picker) | A shop picker in the console header, on `/seller` and in the WhatsApp seller menu, and a `storefront` filter on the orders, queue, stats, stock, catalogue and seller endpoints |
 
 ## Repository map
 
