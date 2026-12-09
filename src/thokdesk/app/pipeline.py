@@ -31,7 +31,7 @@ from rapidfuzz import fuzz
 
 from thokdesk.app import notices
 from thokdesk.app.approvals import ButtonFlow, action_name, canonical
-from thokdesk.app.guests import OWNER_LINE, GuestDesk, GuestsFull, order_links, welcome
+from thokdesk.app.guests import GuestDesk, GuestsFull, order_links, seller_wait, welcome
 from thokdesk.app.lazy import mod
 from thokdesk.app.master_data import MasterDataError
 from thokdesk.app.metering import ACTIVE as ACTIVE_CALLS
@@ -959,21 +959,24 @@ class Pipeline:
         guest = self.guests is not None and self.guests.is_guest(customer)
         if guest and customer.sender_tier is not SenderTier.KNOWN:
             return []  # the guest left the demo; the real owner never gets guest cards
+        if guest:
+            # A guest's order waits in the seller console (open in the demo); the guest is told
+            # where, through the customer gate. The real owner never gets a guest card.
+            text, allowances = seller_wait(order.order_id, self.settings, order.language)
+            notice = OutboundMessage(
+                to=customer.wa_id, text=text, language=order.language, kind="seller_wait"
+            )
+            return self.release(notice, order=order, channel=order.channel, allowances=allowances)
         ledger = self.ledger(customer)
         card = replies.render_owner_card(
             decision,
             catalogue=self.world.catalogue,
-            to=customer.wa_id if guest else self.owner_id,
+            to=self.owner_id,
             customer=customer,
             ledger=ledger,
             button_signer=self.signer(remap),
         )
         allowances = replies.Allowances.for_owner_card(decision, customer=customer, ledger=ledger)
-        if guest:
-            # The guest also plays the owner: the card goes back to their own number, through
-            # the customer gate (so the kill switch applies), never to the real owner.
-            card = card.model_copy(update={"text": f"{OWNER_LINE}\n\n{card.text}"})
-            return self.release(card, order=order, channel=order.channel, allowances=allowances)
         return self.release(
             card,
             order=order,

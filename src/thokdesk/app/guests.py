@@ -1,11 +1,13 @@
-"""Guest WhatsApp demo: a stranger who texts the join word ("THOK demo") becomes a temporary
-synthetic shop and can take one order from message to invoice on their own phone.
+"""Guest WhatsApp demo: a stranger who texts the join word ("THOK demo") or a greeting from
+``GUEST_GREETINGS`` ("hi") becomes a temporary synthetic shop and can take one order from message
+to invoice on their own phone.
 
 A guest is an ordinary ``Customer`` (``SenderTier.KNOWN``) in the area :data:`GUEST_AREA`, created
 through :class:`~thokdesk.app.master_data.MasterData`, so every message runs through the normal
-pipeline. Two things differ, both in the pipeline: the owner approval card for a guest's order
-goes back to the guest (they also play the owner), and a guest may tap Approve or Reject on
-their own orders only.
+pipeline. Two things differ, both in the pipeline: a guest's order never reaches the real
+owner's WhatsApp; it waits in the seller console (the website's ``/console/queue``, open to anyone
+in the demo), where whoever plays the seller approves or rejects it. The guest is told where, and
+gets the answer on WhatsApp.
 
 Phone numbers are personal data. The guest's number lives only in the ``master_records`` row of
 its customer; audit entries carry ``hash_id(number)``. ``STOP``, or the time limit, removes the
@@ -38,7 +40,6 @@ GUEST_ACTOR = "guest-demo"
 GUEST_KIND = "guest"
 """``master_records`` kind holding ``{"joined_at": iso}`` per guest ``customer_id``."""
 _STOP = frozenset({"stop", "stop demo", "रोको", "बंद"})
-OWNER_LINE = "You are also the owner in this demo. Approve or reject your own order below."
 SAMPLES = (
     "lifebuoy 10 wala 1 peti, maggi masala 70 gram 3 peti",
     "टॉप रामेन 1 पेटी, लाइफबॉय 100 ग्राम 2 पेटी",
@@ -73,6 +74,9 @@ class GuestDesk:
         self._now = now
         word = re.escape(settings.guest_join_word.strip().lower())
         self._join = re.compile(rf"(?<![\w]){word}(?![\w])", re.IGNORECASE) if word else None
+        self._greetings = frozenset(
+            g.strip().lower() for g in settings.guest_greetings.split(",") if g.strip()
+        )
         self._lock = threading.Lock()
         self._recent: defaultdict[str, deque[datetime]] = defaultdict(deque)
         self._warned: set[str] = set()
@@ -83,10 +87,15 @@ class GuestDesk:
         return self.settings.guest_demo
 
     def is_join(self, text: str | None) -> bool:
-        """True when the guest demo is on and ``text`` holds the join word as a whole word."""
-        if not self.enabled or not text or self._join is None:
+        """True when the guest demo is on and ``text`` holds the join word as a whole word, or
+        the whole message is one of the greetings (``hi``, ``Hello!``): a greeting inside a
+        longer message does not count."""
+        if not self.enabled or not text:
             return False
-        return self._join.search(text) is not None
+        if self._join is not None and self._join.search(text) is not None:
+            return True
+        bare = re.sub(r"[^\w\s]", " ", text).lower().split()
+        return len(bare) == 1 and bare[0] in self._greetings
 
     @staticmethod
     def is_guest(customer: Customer | None) -> bool:
@@ -203,35 +212,80 @@ class GuestDesk:
 
 _WELCOME = {
     Language.ENGLISH: (
-        'Welcome to the ThokDesk demo. You are now "{shop}", a kirana shop ordering from a '
-        "synthetic Delhi distributor. Nothing here is a real order.\n\n"
-        "Send an order the way a shop would:\n"
+        "Welcome to the ThokDesk demo. ThokDesk is a WhatsApp order desk for a distributor. "
+        'Here you are "{shop}", a kirana shop. The distributor, its stock and its prices are '
+        "synthetic, so nothing here is a real order.\n\n"
+        "How it works:\n"
+        "• You send an order the way a shop would: text, a voice note, a photo of a handwritten "
+        "list or a PDF.\n"
+        "• The desk matches each item to the catalogue, prices it from the price list and reads "
+        "it back. If something is unclear, it asks instead of guessing.\n"
+        '• You tap "Yes, correct". The desk checks your credit and the stock.\n'
+        "• The order then waits for the seller. Play the seller yourself: open {console} (open to "
+        "anyone, no sign-in) and approve or reject it.\n"
+        "• The answer comes back here.\n\n"
+        "Try one of these:\n"
         "• {s1}\n• {s2}\n• {s3}   (unclear on purpose: watch it ask)\n\n"
-        "You can also send a voice note, a photo of a handwritten list, or a PDF order.\n"
-        "Your credit limit is {limit}: order more than that to see a hold.\n\n"
-        "You also play the owner: after you confirm, the approval card comes to you.\n"
+        "Your credit limit is {limit}: order more than that to see a hold.\n"
         "Send STOP to remove this number from the demo. It is removed after {ttl} hours anyway."
     ),
     Language.HINGLISH: (
-        'ThokDesk demo mein swagat hai. Ab aap "{shop}" hain, ek kirana dukaan jo ek synthetic '
-        "Delhi distributor se maal mangati hai. Yahan koi order asli nahi hai.\n\n"
-        "Order waise hi bhejiye jaise dukaan bhejti hai:\n"
+        "ThokDesk demo mein swagat hai. ThokDesk ek distributor ka WhatsApp order desk hai. "
+        'Yahan aap "{shop}" hain, ek kirana dukaan. Distributor, uska stock aur rate synthetic '
+        "hain, isliye yahan koi order asli nahi hai.\n\n"
+        "Kaise chalta hai:\n"
+        "• Order waise hi bhejiye jaise dukaan bhejti hai: text, voice note, haath se likhi "
+        "parchi ki photo ya PDF.\n"
+        "• Desk har item catalogue se milata hai, rate list se daam lagata hai aur order padh "
+        "kar sunata hai. Kuch saaf na ho to andaaza nahi lagata, poochhta hai.\n"
+        '• Aap "Haan, sahi hai" dabaiye. Desk credit aur stock check karta hai.\n'
+        "• Phir order seller ke paas jaata hai. Seller aap hi baniye: {console} kholiye "
+        "(sabke liye khula, login nahi) aur approve ya reject kijiye.\n"
+        "• Jawab yahin aata hai.\n\n"
+        "Inmein se koi bhejiye:\n"
         "• {s1}\n• {s2}\n• {s3}   (jaan-boojh kar adhoora: dekhiye yeh poochhta hai)\n\n"
-        "Voice note, haath se likhi parchi ki photo ya PDF order bhi bhej sakte hain.\n"
-        "Aapki credit limit {limit} hai: isse bada order bhejiye aur hold dekhiye.\n\n"
-        "Owner bhi aap hi hain: confirm karne ke baad approval card aapko hi aayega.\n"
+        "Aapki credit limit {limit} hai: isse bada order bhejiye aur hold dekhiye.\n"
         "Demo se yeh number hatane ke liye STOP bhejiye. {ttl} ghante baad yeh waise bhi "
         "hat jaata hai."
     ),
     Language.HINDI: (
-        'ThokDesk डेमो में स्वागत है। अब आप "{shop}" हैं, एक किराना दुकान जो एक synthetic दिल्ली '
-        "डिस्ट्रीब्यूटर से माल मँगाती है। यहाँ कोई ऑर्डर असली नहीं है।\n\n"
-        "ऑर्डर वैसे ही भेजिए जैसे दुकान भेजती है:\n"
+        "ThokDesk डेमो में स्वागत है। ThokDesk एक डिस्ट्रीब्यूटर का WhatsApp ऑर्डर डेस्क है। "
+        'यहाँ आप "{shop}" हैं, एक किराना दुकान। डिस्ट्रीब्यूटर, उसका स्टॉक और रेट synthetic हैं, '
+        "इसलिए यहाँ कोई ऑर्डर असली नहीं है।\n\n"
+        "कैसे चलता है:\n"
+        "• ऑर्डर वैसे ही भेजिए जैसे दुकान भेजती है: टेक्स्ट, वॉइस नोट, हाथ से लिखी पर्ची की फ़ोटो या "
+        "PDF।\n"
+        "• डेस्क हर आइटम कैटलॉग से मिलाता है, रेट लिस्ट से दाम लगाता है और ऑर्डर पढ़कर सुनाता है। कुछ "
+        "साफ़ न हो तो अंदाज़ा नहीं लगाता, पूछता है।\n"
+        '• आप "हाँ, सही है" दबाइए। डेस्क क्रेडिट और स्टॉक जाँचता है।\n'
+        "• फिर ऑर्डर सेलर के पास जाता है। सेलर आप ही बनिए: {console} खोलिए (सबके लिए खुला, लॉगिन नहीं) और "
+        "मंज़ूर या नामंज़ूर कीजिए।\n"
+        "• जवाब यहीं आता है।\n\n"
+        "इनमें से कोई भेजिए:\n"
         "• {s1}\n• {s2}\n• {s3}   (जान-बूझकर अधूरा: देखिए यह पूछता है)\n\n"
-        "वॉइस नोट, हाथ से लिखी पर्ची की फ़ोटो या PDF ऑर्डर भी भेज सकते हैं।\n"
-        "आपकी क्रेडिट लिमिट {limit} है: इससे बड़ा ऑर्डर भेजिए और होल्ड देखिए।\n\n"
-        "मालिक भी आप ही हैं: कन्फ़र्म करने के बाद मंज़ूरी का कार्ड आपको ही आएगा।\n"
+        "आपकी क्रेडिट लिमिट {limit} है: इससे बड़ा ऑर्डर भेजिए और होल्ड देखिए।\n"
         "डेमो से यह नंबर हटाने के लिए STOP भेजिए। {ttl} घंटे बाद यह वैसे भी हट जाता है।"
+    ),
+}
+
+_CONSOLE_FALLBACK = {
+    Language.ENGLISH: "the seller console on the ThokDesk website",
+    Language.HINGLISH: "ThokDesk website par seller console",
+    Language.HINDI: "ThokDesk वेबसाइट पर सेलर कंसोल",
+}
+
+_SELLER_WAIT = {
+    Language.ENGLISH: (
+        "Order #{order_id} is now with the seller. Play the seller: open {console} (open to "
+        "anyone, no sign-in), then approve or reject it. The answer comes back here."
+    ),
+    Language.HINGLISH: (
+        "Order #{order_id} ab seller ke paas hai. Seller aap hi baniye: {console} kholiye "
+        "(sabke liye khula, login nahi) aur approve ya reject kijiye. Jawab yahin aayega."
+    ),
+    Language.HINDI: (
+        "ऑर्डर #{order_id} अब सेलर के पास है। सेलर आप ही बनिए: {console} खोलिए (सबके लिए "
+        "खुला, लॉगिन नहीं) और मंज़ूर या नामंज़ूर कीजिए। जवाब यहीं आएगा।"
     ),
 }
 
@@ -261,8 +315,12 @@ def welcome(
     limit and time limit), so the commitment checker can verify it like any other reply. A
     guest who already has an approved order also hears how to repeat it."""
     limit = settings.guest_credit_limit_paise
+    console = seller_console_url(settings) or _CONSOLE_FALLBACK.get(
+        language, _CONSOLE_FALLBACK[Language.ENGLISH]
+    )
     text = _WELCOME.get(language, _WELCOME[Language.ENGLISH]).format(
         shop=customer.shop_name,
+        console=console,
         s1=SAMPLES[0],
         s2=SAMPLES[1],
         s3=SAMPLES[2],
@@ -275,9 +333,26 @@ def welcome(
     allowances = Allowances(
         amounts_paise=frozenset({limit}),
         numbers=frozenset({Decimal(settings.guest_ttl_hours)}),
-        phrases=(customer.shop_name, *SAMPLES),
+        phrases=(customer.shop_name, console, *SAMPLES),
     )
     return text, allowances
+
+
+def seller_console_url(settings: Settings) -> str:
+    """The seller's queue on the website (``""`` without ``PUBLIC_BASE_URL``)."""
+    base = settings.public_base_url.rstrip("/")
+    return f"{base}/console/queue" if base else ""
+
+
+def seller_wait(order_id: str, settings: Settings, language: Language) -> tuple[str, Allowances]:
+    """What a guest hears after confirming: the order waits for the seller in the console."""
+    console = seller_console_url(settings) or _CONSOLE_FALLBACK.get(
+        language, _CONSOLE_FALLBACK[Language.ENGLISH]
+    )
+    text = _SELLER_WAIT.get(language, _SELLER_WAIT[Language.ENGLISH]).format(
+        order_id=order_id, console=console
+    )
+    return text, Allowances(phrases=(order_id, console))
 
 
 def order_links(base_url: str, order_id: str) -> str:
@@ -297,10 +372,11 @@ __all__ = [
     "GUEST_ACTOR",
     "GUEST_AREA",
     "GUEST_KIND",
-    "OWNER_LINE",
     "SAMPLES",
     "GuestDesk",
     "GuestsFull",
     "order_links",
+    "seller_console_url",
+    "seller_wait",
     "welcome",
 ]

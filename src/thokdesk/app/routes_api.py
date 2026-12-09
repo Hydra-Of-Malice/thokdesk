@@ -84,10 +84,12 @@ def guest_demo_meta(runtime: Runtime) -> dict[str, Any]:
     settings = runtime.settings
     number = "".join(ch for ch in settings.whatsapp_display_number if ch.isdigit())
     enabled = bool(settings.guest_demo and runtime.whatsapp is not None and number)
+    greetings = [g.strip() for g in settings.guest_greetings.split(",") if g.strip()]
+    join_text = greetings[0] if greetings else f"{settings.guest_join_word.strip().upper()} demo"
     return {
         "enabled": enabled,
         "number": number if enabled else None,
-        "join_text": f"{settings.guest_join_word.strip().upper()} demo",
+        "join_text": join_text,
         "ttl_hours": settings.guest_ttl_hours,
         "credit_limit_paise": settings.guest_credit_limit_paise,
     }

@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     # still leaves them to the other inbox.
     guest_demo: bool = False
     guest_join_word: str = "thok"  # matched case-insensitively as a whole word
+    # Comma-separated greetings that also start the demo, only as the whole message ("hi").
+    guest_greetings: str = ""
     guest_credit_limit_paise: int = 1_500_000  # ₹15,000, so a large order shows a credit hold
     guest_ttl_hours: int = 48  # guest shops are removed this long after joining
     guest_max_active: int = 300
