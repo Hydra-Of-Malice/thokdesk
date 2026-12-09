@@ -301,7 +301,7 @@ def test_guest_confirm_points_the_guest_at_the_seller_console(
     assert [m.to for m in waits] == [GUEST]
     assert order_id in waits[0].text
     assert "https://desk.example/console/queue" in waits[0].text  # Hinglish order, Hinglish reply
-    assert "login nahi" in waits[0].text
+    assert "sabke liye khula" in waits[0].text
     order = guest_rt.store.get_order(order_id)
     assert order is not None and order.status is OrderStatus.AWAITING_OWNER_APPROVAL
     approved = seller_decides(guest_rt, order_id)

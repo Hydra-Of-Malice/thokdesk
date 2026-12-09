@@ -7,7 +7,10 @@ Order of checks (the first failure decides; later steps do not run):
    ``NO_APPROVAL_RECORD`` for an unapproved promise). A checker crash also holds it.
 3. Guard model, if one is configured: an unsafe verdict holds the message (``GUARD_BLOCKED``).
    Fail closed: a guard error or timeout holds it too, recorded as a verdict with
-   ``label="error"`` and the exception in ``raw``.
+   ``label="error"`` and the exception in ``raw``. Kinds in :data:`GUARD_EXEMPT_KINDS` skip
+   this step: they are fixed templates with no model output and no sender text in them (the
+   WhatsApp demo menu), and the guard model held them for quoting the public demo passcode.
+   The commitment checker still checks every figure in them.
 
 A held message is **replaced by nothing**: ``GateResult.released`` is ``False`` and the caller
 must not send ``GateResult.message`` (it is kept only for the audit log and the dashboard). For a
@@ -28,6 +31,10 @@ from thokdesk.domain import (
 from thokdesk.providers.base import Guard
 from thokdesk.replies.allowances import Allowances
 from thokdesk.replies.commitment import CommitmentChecker, message_surface
+
+GUARD_EXEMPT_KINDS = frozenset({"menu"})
+"""Message kinds built only from fixed text and catalogue data, never from a model or the
+sender's words: the guard model does not see them (the commitment checker still does)."""
 
 
 class OutboundGate:
@@ -65,7 +72,7 @@ class OutboundGate:
             return GateResult(
                 released=False, message=message, violations=violations, reason_codes=codes
             )
-        if self.guard is None:
+        if self.guard is None or message.kind in GUARD_EXEMPT_KINDS:
             return GateResult(released=True, message=message)
         verdict = _guard_verdict(self.guard, message)
         if not verdict.allowed:
