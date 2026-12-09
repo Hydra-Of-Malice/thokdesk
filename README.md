@@ -207,6 +207,14 @@ uv sync --extra mcp
 THOKDESK_API_URL=http://localhost:8000 uv run thokdesk mcp   # stdio; Kiro starts it from mcp.json
 ```
 
+Three features were built with Kiro CLI through Kiro specs. Kiro wrote each spec (requirements in EARS form, design, task list) and then the code and tests; the changes were reviewed before merging:
+
+| Spec | What it added |
+|---|---|
+| [`demo-voice-sample`](.kiro/specs/demo-voice-sample) | The Hindi voice note sample on `/demo`, with an offline fallback in `scripts/make_demo_samples.py` |
+| [`scheduled-demo-reset`](.kiro/specs/scheduled-demo-reset) | `scripts/demo_reset.py` and the `thokdesk-demo-reset` Render cron job |
+| [`cost-per-order-estimate`](.kiro/specs/cost-per-order-estimate) | The `MODEL_PRICES` setting and the cost-per-order estimate in `/api/v1/stats` |
+
 ## Repository map
 
 | Path | What it holds |
