@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -2475,7 +2475,7 @@ wheels = [
 
 [[package]]
 name = "sie-sdk"
-version = "0.11.5"
+version = "0.11.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -2487,9 +2487,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c2/64/ff0a358ee7a4769cdedc0a8324de3d226f97df5ea2818649f72c062db5ac/sie_sdk-0.11.5.tar.gz", hash = "sha256:60de059e39451df31271af8bd354c622b8822ee9e20c40aa5a3c037b8ed6f3bb", size = 355431, upload-time = "2026-12-01T13:16:01.416Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/13/91/01d28ee0607d11736e15c15642a80d633b20378fb9563fb7ec0d7b0c4baf/sie_sdk-0.11.6.tar.gz", hash = "sha256:9f55ab7523cca4f129ced80370b17969794fcdf3884528bfccdcb6c85ed73c8c", size = 359997, upload-time = "2026-12-04T14:39:25.779Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/98/5d/e7f5cba92ea2e986610ec01c90d8d0e1b6460833b15969b0037197af897e/sie_sdk-0.11.5-py3-none-any.whl", hash = "sha256:63bf96f5a3549e503d285b6c87f2098e4a835ad03281515fcf2ccbe92d912c68", size = 199384, upload-time = "2026-12-01T13:15:46.806Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/76/25c5bf53f4b10d5a1fa585851437eadbda5116eff05c416487cd9be716e9/sie_sdk-0.11.6-py3-none-any.whl", hash = "sha256:d5758af7f7264c316cceb7122b2571d7491573c74fd545c7045c8849b6412a0a", size = 201361, upload-time = "2026-12-04T14:39:09.798Z" },
 ]
 
 [[package]]
@@ -2654,7 +2654,7 @@ requires-dist = [
     { name = "rapidfuzz", specifier = ">=3.9" },
     { name = "sarvamai", specifier = "==0.1.50" },
     { name = "segno", specifier = ">=1.6.6" },
-    { name = "sie-sdk", specifier = "==0.11.5" },
+    { name = "sie-sdk", specifier = "==0.11.6" },
     { name = "sqlalchemy", specifier = ">=2.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
