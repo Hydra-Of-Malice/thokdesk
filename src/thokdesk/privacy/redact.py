@@ -36,6 +36,7 @@ PII_LABELS = ["person", "street address", "city", "email address", "phone number
 
 TEXT_KEYS: frozenset[str] = frozenset(
     {
+        # free text a person wrote or the desk sent
         "text",
         "heard",
         "shop_wrote",
@@ -43,13 +44,19 @@ TEXT_KEYS: frozenset[str] = frozenset(
         "message",
         "body",
         "reply",
+        # who and where
         "shop",
+        "shop_name",
+        "sender_name",
         "owner_name",
-        "address",
         "contact_name",
-        "name",
+        "address",
+        "area",
     }
 )
+"""Keys whose strings also go to the PII model. Product ``name`` fields are left out on purpose:
+on a bare product name ("Zed Black 3 in 1 Agarbatti") the model tagged brands as people and
+places, while on whole messages it left brands alone. Numbers and ids are masked everywhere."""
 
 _MODEL_LABELS = {
     "person": "PERSON",

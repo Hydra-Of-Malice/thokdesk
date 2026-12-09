@@ -184,7 +184,7 @@ def test_ids_amounts_dates_and_scalars_are_unchanged() -> None:
 
 def test_repeated_string_costs_one_model_call() -> None:
     finder = ScriptedFinder([])
-    redact_json({"shop": ["Ramesh Store", "Ramesh Store"], "name": "Ramesh Store"}, finder)
+    redact_json({"shop": ["Ramesh Store", "Ramesh Store"], "shop_name": "Ramesh Store"}, finder)
     assert finder.calls == 1
 
 
@@ -209,6 +209,15 @@ def test_text_keys_cover_the_documented_fields() -> None:
         "owner_name",
         "address",
         "contact_name",
-        "name",
+        "shop_name",
+        "area",
     }
     assert expected <= TEXT_KEYS
+    assert "name" not in TEXT_KEYS  # bare product names: the model tags brands as people
+
+
+def test_product_names_get_patterns_but_not_the_model() -> None:
+    finder = ScriptedFinder([])
+    data = {"usual_items": [{"name": "Zed Black 3 in 1 Agarbatti 20 sticks (₹10 pack)"}]}
+    assert redact_json(data, finder) == data
+    assert finder.calls == 0
