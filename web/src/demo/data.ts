@@ -52,6 +52,14 @@ export const SAMPLES: Scenario[] = [
     file: { url: '/samples/po-4471.pdf', name: 'po-4471.pdf', type: 'application/pdf' },
   },
   {
+    key: 'voice',
+    label: 'Hindi voice note',
+    shop: '919999900022',
+    text: '',
+    shows: 'Synthetic Hindi voice note: Parle-G and Maggi order spoken in Hindi, transcribed and priced by the pipeline',
+    file: { url: '/samples/voice-hindi.ogg', name: 'voice-hindi.ogg', type: 'audio/ogg' },
+  },
+  {
     key: 'unsure',
     label: 'Unsure pack',
     shop: '919999900023',
